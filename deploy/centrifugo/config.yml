@@ -1,0 +1,42 @@
+client:
+  subscription_token:
+    enabled: true
+  allowed_origins:
+    - http://localhost:5173
+
+admin:
+  enabled: true
+  handler_prefix: "/admin"
+
+health:
+  enabled: true
+
+channel:
+  proxy:
+    publish:
+      endpoint: http://host.docker.internal:8081/publish
+  namespaces:
+    - name: quiz
+      history_size: 100
+      history_ttl: "300s"
+      force_recovery: true
+      presence: true
+      join_leave: true
+      force_push_join_leave: true
+    
+    - name: quizstate
+      history_size: 1
+      history_ttl: "1h"
+      force_recovery: true
+      force_recovery_mode: cache
+
+    - name: chat
+      history_size: 50
+      history_ttl: "300s"
+      force_recovery: true
+      publish_proxy_enabled: true
+      
+engine:
+  type: redis
+  redis:
+    address: "redis://redis:6379"

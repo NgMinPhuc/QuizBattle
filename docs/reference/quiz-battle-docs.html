@@ -1,0 +1,1235 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quiz Battle — Tài liệu dự án</title>
+<style>
+:root{--bg:#f7f8fa;--card:#fff;--text:#1f2430;--muted:#6b7280;--accent:#8b5cf6;--soft:#f1eaff;--border:#e5e7eb;--codebg:#f1f5f9;--ok:#047857;--okbg:#d1fae5;--warn:#b45309;--warnbg:#fef3c7;--bad:#b91c1c;--badbg:#fee2e2}
+@media(prefers-color-scheme:dark){:root{--bg:#12141a;--card:#1b1e27;--text:#e6e8ee;--muted:#9aa1b0;--accent:#a78bfa;--soft:#2a2347;--border:#2b2f3b;--codebg:#10141b;--ok:#6ee7b7;--okbg:#12372c;--warn:#fcd34d;--warnbg:#3a2e0e;--bad:#fca5a5;--badbg:#3b1616}}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font:16.5px/1.7 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+.layout{display:flex;max-width:1260px;margin:0 auto}
+nav{position:sticky;top:0;align-self:flex-start;height:100vh;width:270px;padding:28px 16px;overflow:auto;flex-shrink:0}
+nav h2{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 10px;padding-left:10px}
+nav a{display:block;padding:4px 10px;border-radius:6px;color:var(--text);text-decoration:none;font-size:14px}
+nav a:hover{background:var(--soft);color:var(--accent)}
+nav a.home{margin-top:14px;background:#111827;color:#fff;text-align:center}
+main{flex:1;min-width:0;padding:30px 24px 90px}
+.hero{background:linear-gradient(135deg,#8b5cf6,#10b981);color:#fff;border-radius:16px;padding:28px 30px;margin-bottom:24px}
+.hero h1{margin:0 0 6px;font-size:28px}.hero p{margin:0;opacity:.95}
+.meta{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;font-size:13px}
+.meta span{background:rgba(255,255,255,.2);border-radius:99px;padding:2px 12px}
+section{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:26px 28px;margin-bottom:20px}
+h2{margin:0 0 4px;font-size:23px}
+h2 small{color:var(--muted);font-size:14px;font-weight:400;margin-left:6px}
+h3{margin:22px 0 6px;font-size:17px;color:var(--accent)}
+h4{margin:14px 0 4px;font-size:15px}
+.lead{color:var(--muted);margin:0 0 12px}
+ul,ol{padding-left:22px;margin:6px 0}li{margin:3px 0}
+pre{background:var(--codebg);border:1px solid var(--border);border-radius:10px;padding:13px;overflow-x:auto;font:12.8px/1.55 ui-monospace,Menlo,monospace;margin:10px 0}
+code{font:13px ui-monospace,Menlo,monospace;background:var(--codebg);padding:1px 6px;border-radius:5px}
+pre code{background:none;padding:0}
+.table-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:10px;margin:10px 0}
+table{width:100%;border-collapse:collapse;font-size:14.5px}
+th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--border);vertical-align:top}
+th{background:var(--soft);white-space:nowrap}tr:last-child td{border-bottom:0}
+td:first-child{white-space:nowrap}
+.note{background:var(--soft);border-left:4px solid var(--accent);padding:10px 14px;border-radius:6px;margin:12px 0;font-size:15.5px}
+.warn{background:var(--warnbg);border-left:4px solid var(--warn);padding:10px 14px;border-radius:6px;margin:12px 0;font-size:15.5px}
+.pill{display:inline-block;font-size:11.5px;font-weight:700;padding:0 8px;border-radius:99px;white-space:nowrap}
+.pill.ok{background:var(--okbg);color:var(--ok)}.pill.b{background:var(--warnbg);color:var(--warn)}.pill.no{background:var(--badbg);color:var(--bad)}.pill.n{background:var(--soft);color:var(--accent)}
+.screens{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.screen{border:1px solid var(--border);border-radius:12px;padding:12px 14px;background:var(--bg)}
+.screen b{color:var(--accent)}
+.screen ul{font-size:14.5px;margin:4px 0 0}
+svg.dia{width:100%;height:auto;margin:10px 0;border:1px solid var(--border);border-radius:12px;background:var(--card)}
+svg.dia .bx{fill:var(--soft);stroke:var(--accent);stroke-width:2}
+svg.dia .bx.ok{fill:var(--okbg);stroke:var(--ok)}
+svg.dia .bx.ext{fill:var(--card);stroke:var(--muted)}
+svg.dia text{fill:var(--text);font:600 13px -apple-system,Segoe UI,sans-serif;text-anchor:middle}
+svg.dia text.sm{font-weight:400;font-size:11.5px;fill:var(--muted)}
+svg.dia text.lb{font-weight:600;font-size:12px;fill:var(--accent)}
+svg.dia .ar{stroke:#2563eb;stroke-width:2;fill:none;marker-end:url(#ah)}
+svg.dia .ar.d{stroke:#c2410c;stroke-dasharray:6 4;marker-end:url(#ah2)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px 18px}
+.card h3{margin:0 0 4px}.card p,.card ul{font-size:15.5px;margin:0}
+pre{background:var(--codebg);border:1px solid var(--border);border-radius:10px;padding:14px;overflow-x:auto;font:13px/1.55 ui-monospace,Menlo,monospace;margin:10px 0}
+code{font:13px ui-monospace,Menlo,monospace;background:var(--codebg);padding:1px 6px;border-radius:5px}
+pre code{background:none;padding:0}
+.table-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:10px;margin:10px 0;background:var(--card)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--border);vertical-align:top}
+th{background:var(--soft)}tr:last-child td{border-bottom:0}
+.note{background:var(--soft);border-left:4px solid var(--accent);padding:10px 14px;border-radius:6px;margin:12px 0;font-size:15.5px}
+.warn{background:var(--warnbg);border-left:4px solid var(--warn);padding:10px 14px;border-radius:6px;margin:12px 0;font-size:15.5px}
+.pill{display:inline-block;font-size:12px;font-weight:700;padding:1px 9px;border-radius:99px;white-space:nowrap}
+.pill.ok{background:var(--okbg);color:var(--ok)}.pill.b{background:var(--warnbg);color:var(--warn)}.pill.no{background:var(--badbg);color:var(--bad)}.pill.n{background:var(--soft);color:var(--accent)}
+details.more{border:1px solid var(--border);border-radius:12px;background:var(--card);margin:10px 0}
+details.more>summary{cursor:pointer;padding:12px 16px;font-weight:600}
+details.more .in{padding:0 16px 14px}
+svg.dia{width:100%;height:auto;margin:10px 0;border:1px solid var(--border);border-radius:12px;background:var(--card)}
+svg.dia .grp{fill:none;stroke:var(--muted);stroke-width:2;stroke-dasharray:7 5}
+svg.dia .g1{fill:#ede9fe;stroke:#8b5cf6}.g2{}
+svg.dia .g2{fill:#dcfce7;stroke:#16a34a}
+svg.dia .g3{fill:#fce7f3;stroke:#10b981}
+svg.dia .g4{fill:#f1f5f9;stroke:#64748b}
+svg.dia .ext{fill:var(--card);stroke:var(--muted);stroke-width:2}
+svg.dia .ai{fill:var(--warnbg);stroke:var(--warn);stroke-width:2;stroke-dasharray:6 4}
+@media(prefers-color-scheme:dark){svg.dia .g1{fill:#2a2347}svg.dia .g2{fill:#12372c}svg.dia .g3{fill:#3b1530}svg.dia .g4{fill:#1f2430}}
+svg.dia text{fill:var(--text);font:600 13px -apple-system,Segoe UI,sans-serif;text-anchor:middle}
+svg.dia text.t{font-weight:700;font-size:14px}
+svg.dia text.i{font-weight:400;font-size:12.5px;text-anchor:start}
+svg.dia text.sm{font-weight:400;font-size:11.5px;fill:var(--muted)}
+svg.dia text.lb{font-weight:600;font-size:12px;fill:var(--accent)}
+svg.dia .ar{stroke:#2563eb;stroke-width:2;fill:none;marker-end:url(#ah)}
+svg.dia .ar.d{stroke:#c2410c;stroke-dasharray:6 4;marker-end:url(#ah2)}
+.seq{position:relative;margin:12px 0;padding:0 8px 8px;border:1px solid var(--border);border-radius:10px;background:var(--codebg);overflow:hidden}
+.seq .heads{display:flex;padding-top:10px}
+.seq .heads div{flex:1;text-align:center;font-weight:700;font-size:12.5px}
+.seq .heads span{display:inline-block;background:var(--card);border:1px solid var(--border);border-radius:8px;padding:2px 10px}
+.seq .body{position:relative;padding-bottom:4px}
+.seq .lane{position:absolute;top:0;bottom:0;width:0;border-left:2px dashed var(--border)}
+.seq .row{position:relative;height:44px}
+.seq .row.note{height:32px;background:none;border:0;margin:0;padding:0}
+.seq .row.note span{position:absolute;left:50%;transform:translateX(-50%);top:4px;font-size:12px;color:var(--muted);font-style:italic;background:var(--codebg);padding:0 8px;white-space:nowrap;border:1px dashed var(--border);border-radius:6px}
+.seq .lbl{position:absolute;top:0;text-align:center;font-size:11.5px;line-height:1.2;padding:0 4px}
+.seq .ln{position:absolute;top:34px;height:0;border-top:2px solid #2563eb}
+.seq .ln.dash{border-top-style:dashed;border-top-color:#c2410c}
+.seq .ln:after{content:"";position:absolute;top:-6px;border:5px solid transparent}
+.seq .ln.r:after{right:-1px;border-left:9px solid #2563eb;border-right:0}
+.seq .ln.l:after{left:-1px;border-right:9px solid #2563eb;border-left:0}
+.seq .ln.dash.r:after{border-left-color:#c2410c}
+.seq .ln.dash.l:after{border-right-color:#c2410c}
+.flowrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0}
+.flowrow span{background:var(--soft);color:var(--accent);border-radius:8px;padding:5px 12px;font-size:14px;font-weight:600}
+.flowrow span.rule{background:var(--okbg);color:var(--ok)}
+.flowrow i{color:var(--muted);font-style:normal}
+table.wf td:first-child{white-space:normal}
+.seq{font-size:14px}
+@media(max-width:900px){nav{display:none}main{padding:14px}body{font-size:16px}}
+@media print{nav{display:none}section{break-inside:avoid}}
+</style>
+<link rel="stylesheet" href="../assets/theme.css">
+</head>
+<body>
+<a class="homebtn" href="../index.html" style="position:fixed;top:10px;right:14px;z-index:9;background:#111827;color:#fff;padding:6px 14px;border-radius:99px;text-decoration:none;font-size:14px">‹ Trang chung</a>
+<style>@media print{.homebtn{display:none}}</style>
+<div class="layout">
+<nav>
+<h2>Mục lục</h2>
+<a href="#s0">0. Tóm tắt quyết định</a>
+<a href="#s1">1. Giới thiệu</a>
+<a href="#s2">2. Người dùng &amp; user story</a>
+<a href="#s3">3. Yêu cầu chức năng</a>
+<a href="#s4">4. Yêu cầu phi chức năng</a>
+<a href="#s5">5. Luật chơi</a>
+<a href="#s6">6. Màn hình &amp; điều hướng</a>
+<a href="#s7">7. Kiến trúc &amp; triển khai</a>
+<a href="#s8">8. Mô hình dữ liệu</a>
+<a href="#s9">9. REST API</a>
+<a href="#s10">10. Realtime</a>
+<a href="#s11">11. Bảo mật</a>
+<a href="#s12">12. Observability</a>
+<a href="#s13">13. Vận hành</a>
+<a href="#s14">14. Kiểm thử</a>
+<a href="#s15">15. OJT yêu cầu gì, Quiz Battle làm gì</a>
+<a href="#s16">16. Câu hỏi "đoán ảnh" (nhóm B)</a>
+<a href="#s17">17. Thêm AI agent: có nên không, làm gì</a>
+<a href="#s18">18. Câu hỏi mở, rủi ro, ngoài phạm vi</a>
+</nav>
+<main>
+
+<div class="hero">
+<h1>Quiz Battle — Tài liệu dự án</h1>
+<p>Mô tả sản phẩm làm gì, hoạt động ra sao và được xây thế nào. Đây là tài liệu của dự án, không phải kế hoạch công việc (kế hoạch ở file riêng).</p>
+<div class="meta"><span>Phiên bản 0.14</span><span>22/12/2026</span><span>Trạng thái: bản nháp, chờ mentor xem</span></div>
+</div>
+
+<section id="s0">
+<h2>0. Tóm tắt quyết định</h2>
+<p class="lead">Trạng thái hiện tại của dự án. Điểm còn chờ xác nhận nằm ở <a href="#s18">mục 18</a>.</p>
+<div class="table-wrap"><table>
+<tr><th>Chủ đề</th><th>Quyết định</th></tr>
+<tr><td>Sản phẩm</td><td>Đố vui kiểu <b>Quizizz</b> do người dùng tạo; <b>live</b> (cùng lúc, tối đa 50 người) hoặc <b>async</b> (chơi lúc nào cũng được)</td></tr>
+<tr><td>Vào game</td><td>Game nào cũng có PIN và link; công tắc "Hiện ở trang Cộng đồng" mặc định tắt</td></tr>
+<tr><td>Host</td><td>Chỉ cấu hình và xuất bản, không điều khiển giữa trận; dùng lại quiz cho nhiều lớp</td></tr>
+<tr><td>Công nghệ</td><td>Go (một ứng dụng) · React + Vite + Tailwind · PostgreSQL · Redis · SeaweedFS (ảnh)</td></tr>
+<tr><td>Đăng nhập</td><td>JWT ngắn hạn + refresh token (cookie httpOnly); mật khẩu bcrypt</td></tr>
+<tr><td>Giao thức</td><td>REST cho lệnh · WebSocket (Centrifugo) cho tin realtime · gRPC tới realtime gateway</td></tr>
+<tr><td>Realtime</td><td>Gateway mỏng (tự viết) + Centrifugo + thư viện client, không biết luật game</td></tr>
+<tr><td>Chat</td><td>Lồng trong game, là app thứ hai trên cùng realtime service</td></tr>
+<tr><td>Công bằng</td><td>Server quyết định luật, giờ, điểm; không gửi đáp án đúng trước khi hết giờ</td></tr>
+<tr><td>Trạng thái game</td><td>Trong bộ nhớ, mỗi game một luồng xử lý; bản chụp lưu Redis</td></tr>
+<tr><td>Cổng vào</td><td>Traefik (quá 2 giờ chưa chạy thì dùng Caddy)</td></tr>
+<tr><td>Ưu tiên</td><td>Cơ bản (bắt buộc) → nhóm A (làm chắc) → nhóm B (nếu kịp)</td></tr>
+</table></div>
+</section>
+
+<section id="s1">
+<h2>1. Giới thiệu</h2>
+<h3>1.1. Mục đích</h3>
+<p>Quiz Battle là game đố vui lấy <b>Quizizz (Wayground)</b> làm mẫu: vừa chơi cùng lúc do server dẫn nhịp (như Kahoot), vừa cho mỗi người tự chơi theo nhịp riêng; câu hỏi có nhiều loại (chọn một, đúng/sai, chọn nhiều, điền chữ); có power-up và chuỗi đúng để giữ nhịp thú vị. Người dùng soạn bộ câu hỏi rồi tạo game; người chơi vào chơi và trả lời trong thời gian giới hạn, càng nhanh càng nhiều điểm, cuối cùng có bảng xếp hạng. Sản phẩm là sản phẩm thực tập (OJT) nhưng được làm như dự án thật để sau này đưa vào kho game của team.</p>
+<h3>1.2. Hai kiểu chơi, hai kiểu hiển thị</h3>
+<div class="table-wrap"><table>
+<tr><th></th><th>Live (mục tiêu chính)</th><th>Async (không realtime)</th></tr>
+<tr><td>Cách chơi</td><td>Mọi người chơi <b>cùng lúc</b>, cùng câu, cùng đồng hồ; có bảng xếp hạng sau mỗi câu</td><td>Mỗi người chơi <b>lúc nào cũng được</b> trong thời gian game mở, đồng hồ riêng từng câu; điểm đưa vào bảng xếp hạng chung</td></tr>
+<tr><td>Bắt đầu</td><td>Tự bắt đầu theo giờ host đặt (hoặc khi phòng đủ người)</td><td>Chơi ngay khi vào, không cần chờ ai</td></tr>
+<tr><td>Số người</td><td>Tối đa 50</td><td>Không giới hạn cứng</td></tr>
+<tr><td>Kết thúc</td><td>Sau câu cuối</td><td>Mỗi người xong lượt của mình; game đóng ở hạn host đặt</td></tr>
+</table></div>
+<div class="table-wrap"><table>
+<tr><th></th><th>Hiện ở Cộng đồng (bật)</th><th>Không hiện (mặc định)</th></tr>
+<tr><td>Tìm thấy</td><td>Có trong trang Cộng đồng</td><td>Chỉ người có PIN / link</td></tr>
+<tr><td>Vào</td><td>Bấm vào là chơi, hoặc PIN / link</td><td>PIN 6 số hoặc link</td></tr>
+</table></div>
+<h3>1.3. Phạm vi</h3>
+<ul>
+<li><b>Trong phạm vi:</b> đăng nhập, soạn câu hỏi, tạo game (live/async, gắn nhãn lớp, hiện hoặc ẩn ở Cộng đồng), chơi, xếp hạng, lịch sử; chat trong game; service realtime độc lập (gateway + Centrifugo); chạy bằng docker compose.</li>
+<li><b>Ngoài phạm vi:</b> mạng xã hội đầy đủ (kết bạn, theo dõi, bài đăng, inbox riêng), video/voice (kể cả host phát camera), thanh toán, ứng dụng di động bản địa.</li>
+</ul>
+<h3>1.4. Thuật ngữ</h3>
+<div class="table-wrap"><table>
+<tr><th>Thuật ngữ</th><th>Nghĩa</th></tr>
+<tr><td>Quiz</td><td>Bộ câu hỏi do một người dùng sở hữu</td></tr>
+<tr><td>Question / Choice</td><td>Một câu hỏi và các đáp án của nó</td></tr>
+<tr><td>Game (session)</td><td>Một lần chơi của một quiz, từ lúc host xuất bản đến lúc kết thúc</td></tr>
+<tr><td>Host</td><td>Người tạo game (bất kỳ người dùng nào). Cấu hình toàn bộ lúc tạo; <b>không điều khiển</b> giữa trận; được chơi game của mình</td></tr>
+<tr><td>Player</td><td>Người tham gia trả lời</td></tr>
+<tr><td>Live / Async</td><td>Chơi cùng lúc có đếm giờ chung / chơi lúc nào cũng được, lấy điểm lên bảng xếp hạng</td></tr>
+<tr><td>Cộng đồng (listed)</td><td>Công tắc của host: game có hiện trong trang Cộng đồng hay không; mặc định tắt</td></tr>
+<tr><td>Nhãn lớp</td><td>Chữ tự do gắn trên game (ví dụ "7A1") để lọc và so kết quả</td></tr>
+<tr><td>PIN</td><td>Mã 6 chữ số, game nào cũng có</td></tr>
+<tr><td>Attempt</td><td>Lượt chơi của một người trong game async</td></tr>
+<tr><td>Reveal</td><td>Bước công bố đáp án đúng sau khi hết giờ</td></tr>
+<tr><td>Streak</td><td>Số câu đúng liên tiếp</td></tr>
+<tr><td>Gateway</td><td><code>realtime-gateway</code>: service Go mỏng cấp token, kiểm tra kênh và publish tin, nói chuyện với backend bằng gRPC</td></tr>
+<tr><td>Namespace</td><td>Nhóm kênh realtime của một app (<code>quiz</code>, <code>chat</code>)</td></tr>
+</table></div>
+</section>
+
+<section id="s2">
+<h2>2. Người dùng &amp; user story</h2>
+<div class="table-wrap"><table>
+<tr><th>Vai trò</th><th>Mô tả</th></tr>
+<tr><td colspan="2"><b>Không có hai loại tài khoản.</b> Host và Player là vai trò <i>theo từng game</i>, như Quizizz: ai đăng nhập cũng tạo được game (thành host của game đó) và cũng chơi được game của người khác. Host được chơi chính game mình tạo, tính điểm như người chơi thường.</td></tr>
+<tr><td>Host</td><td>Giáo viên, người tổ chức. Chuẩn bị câu hỏi và <b>cấu hình hết một lần</b> khi tạo game; sau đó không phải ngồi điều khiển.</td></tr>
+<tr><td>Player</td><td>Học sinh, bạn bè. Cần vào nhanh, chơi trên điện thoại, thấy điểm của mình.</td></tr>
+</table></div>
+<h3>User story</h3>
+<div class="table-wrap"><table>
+<tr><th>ID</th><th>Là…</th><th>Tôi muốn…</th><th>Để…</th><th>Mức</th></tr>
+<tr><td>US-01</td><td>Người dùng</td><td>đăng ký, đăng nhập, thấy tên mình</td><td>có tài khoản và lịch sử</td><td><span class="pill ok">Cơ bản</span></td></tr>
+<tr><td>US-02</td><td>Host</td><td>tạo, sửa, xoá bộ câu hỏi gồm nhiều loại câu: chọn một trong 2–4, đúng/sai, chọn nhiều đáp án đúng, điền chữ</td><td>chuẩn bị nội dung chơi</td><td><span class="pill ok">Cơ bản</span></td></tr>
+<tr><td>US-03</td><td>Host</td><td>tạo game: chọn quiz, live hay async, nhãn lớp, hiện ở Cộng đồng hay không, số người, giờ bắt đầu / hạn đóng</td><td>cấu hình một lần rồi để hệ thống tự chạy</td><td><span class="pill ok">Cơ bản</span></td></tr>
+<tr><td>US-04</td><td>Host</td><td>nhận PIN và link khi tạo game; sửa hoặc huỷ game khi chưa bắt đầu</td><td>mời đúng người, chỉnh lại nếu nhầm</td><td><span class="pill ok">Cơ bản</span></td></tr>
+<tr><td>US-05</td><td>Player</td><td>xem trang Cộng đồng (game đang mở) và bấm vào chơi, hoặc bấm "Chơi ngay" để được xếp vào một game</td><td>chơi ngay mà không cần ai mời hay hẹn trước</td><td><span class="pill ok">Cơ bản</span></td></tr>
+<tr><td>US-06</td><td>Player</td><td>nhập PIN và nickname để vào game</td><td>tham gia game của bạn bè / lớp</td><td><span class="pill ok">Cơ bản</span></td></tr>
+<tr><td>US-07</td><td>Player</td><td>(live) thấy câu hỏi và đồng hồ đếm ngược rồi trả lời theo loại câu (bấm nút, tích nhiều ô, hoặc gõ chữ)</td><td>trả lời trong thời gian cho phép cùng mọi người</td><td><span class="pill ok">Cơ bản</span></td></tr>
+<tr><td>US-08</td><td>Player</td><td>biết đúng hay sai, được bao nhiêu điểm, hạng mấy sau mỗi câu</td><td>biết mình đang ở đâu</td><td><span class="pill ok">Cơ bản</span></td></tr>
+<tr><td>US-09</td><td>Player</td><td>(async) chơi lúc mình rảnh, mỗi câu có đồng hồ riêng</td><td>không cần hẹn giờ với người khác mà vẫn có điểm xếp hạng</td><td><span class="pill ok">Cơ bản</span></td></tr>
+<tr><td>US-10</td><td>Player</td><td>xem bảng xếp hạng của game (live: sau mỗi câu và cuối; async: cập nhật liên tục)</td><td>so điểm với người khác</td><td><span class="pill ok">Cơ bản</span></td></tr>
+<tr><td>US-11</td><td>Player</td><td>mất mạng hoặc tải lại trang vẫn quay về đúng câu đang chơi</td><td>không làm hỏng trận và không mất lượt</td><td><span class="pill ok">Cơ bản</span></td></tr>
+<tr><td>US-12</td><td>Người dùng</td><td>xem lịch sử các game đã chơi và đã tạo</td><td>xem lại kết quả</td><td><span class="pill ok">Cơ bản</span></td></tr>
+<tr><td>US-13</td><td>Player</td><td>chat và gửi emote trong game</td><td>tương tác vui hơn</td><td><span class="pill n">A</span></td></tr>
+<tr><td>US-15</td><td>Người dùng</td><td>xem bảng xếp hạng toàn hệ thống</td><td>so tài lâu dài</td><td><span class="pill n">A</span></td></tr>
+<tr><td>US-16</td><td>Người xem</td><td>vào xem game live (chọn “Người xem” ở sảnh chờ, hoặc vào muộn khi game đã chạy)</td><td>theo dõi mà không chơi</td><td><span class="pill ok">Cơ bản</span></td></tr>
+<tr><td>US-17</td><td>Người dùng</td><td>xem lại một game đã chơi từng câu</td><td>rút kinh nghiệm</td><td><span class="pill b">B</span></td></tr>
+<tr><td>US-18</td><td>Host</td><td>nhờ AI soạn bộ câu hỏi từ chủ đề hoặc tài liệu</td><td>tiết kiệm thời gian soạn</td><td><span class="pill b">B</span></td></tr>
+<tr><td>US-19</td><td>Host</td><td>tạo câu hỏi "đoán ảnh": ảnh mờ dần rõ lên theo thời gian</td><td>trả lời sớm được nhiều điểm hơn, trận vui hơn</td><td><span class="pill b">B</span></td></tr>
+<tr><td>US-20</td><td>Player</td><td>dùng power-up trong lúc chơi (nhân đôi điểm có rủi ro, loại bớt đáp án sai, bảo vệ chuỗi đúng)</td><td>có thêm quyết định chiến thuật nhỏ mà không rời câu hỏi</td><td><span class="pill n">A</span></td></tr>
+<tr><td>US-21</td><td>Host</td><td>xem báo cáo game: tỷ lệ đúng từng câu, câu khó nhất, bảng điểm từng người, xuất CSV</td><td>biết người chơi hiểu phần nào, chỉnh bộ câu hỏi</td><td><span class="pill n">A</span></td></tr>
+<tr><td>US-22</td><td>Player</td><td>làm lại các câu mình sai ở cuối lượt để lấy lại một phần điểm ("chuộc lỗi")</td><td>biến lỗi sai thành một khoảnh khắc vui, ở lại đến cuối</td><td><span class="pill b">B</span></td></tr>
+<tr><td>US-23</td><td>Host</td><td>dùng lại một bộ câu hỏi cho nhiều lớp, xem các lần đã mở theo lớp</td><td>quản lý và so kết quả giữa các lớp</td><td><span class="pill ok">Cơ bản</span></td></tr>
+</table></div>
+</section>
+
+<section id="s3">
+<h2>3. Yêu cầu chức năng</h2>
+<p class="lead">Chia theo nhóm trong backend. Mức: Cơ bản (bắt buộc), A (làm chắc), B (nếu kịp).</p>
+
+<h3>3.1. Người dùng &amp; xã hội</h3>
+<div class="table-wrap"><table>
+<tr><th>ID</th><th>Yêu cầu</th><th>Mức</th></tr>
+<tr><td>FR-U1</td><td>Đăng ký với username duy nhất (3–20 ký tự chữ, số, gạch dưới) và mật khẩu ≥ 8 ký tự</td><td><span class="pill ok">Cơ bản</span></td></tr>
+<tr><td>FR-U2</td><td>Đăng nhập; trả access token (15 phút) và refresh token (cookie httpOnly, 7 ngày)</td><td><span class="pill ok">Cơ bản</span></td></tr>
+<tr><td>FR-U3</td><td>Làm mới token; đăng xuất thu hồi refresh token</td><td><span class="pill ok">Cơ bản</span></td></tr>
+<tr><td>FR-U4</td><td>Lịch sử đấu: danh sách phiên, điểm, hạng, thắng/thua</td><td><span class="pill ok">Cơ bản</span></td></tr>
+<tr><td>FR-U5</td><td>Bảng xếp hạng toàn hệ thống theo tổng điểm các game đã chơi</td><td><span class="pill n">A</span></td></tr>
+<tr><td>FR-U6</td><td>Emote trong game (bộ biểu tượng cố định, giới hạn tần suất)</td><td><span class="pill n">A</span></td></tr>
+<tr><td>FR-U7</td><td>Chat trong game live (app <code>chat</code> trên realtime service, kênh <code>chat:room.{sessionId}</code>)</td><td><span class="pill n">A</span></td></tr>
+<tr><td>FR-U8</td><td>Người xem game live: chọn vai trò ở sảnh chờ (chỉ đổi được khi game chưa bắt đầu); vào muộn thì mặc định là người xem. Chỉ đọc, không trả lời, không tính điểm, không tính vào giới hạn 50 người chơi</td><td><span class="pill ok">Cơ bản</span></td></tr>
+<tr><td>FR-U9</td><td>Đăng nhập Google (OAuth 2.0)</td><td><span class="pill b">B</span></td></tr>
+</table></div>
+
+<h3>3.2. Nội dung</h3>
+<div class="table-wrap"><table>
+<tr><th>ID</th><th>Yêu cầu</th><th>Mức</th></tr>
+<tr><td>FR-C1</td><td>CRUD quiz: tiêu đề, mô tả; chỉ chủ sở hữu được sửa/xoá</td><td><span class="pill ok">Cơ bản</span></td></tr>
+<tr><td>FR-C2</td><td><b>Bốn loại câu hỏi cơ bản:</b> (1) <code>single</code> chọn một trong 2–4 đáp án; (2) <code>truefalse</code> đúng/sai; (3) <code>multi</code> chọn nhiều, giao diện ô vuông, 2–6 ô, một hoặc nhiều ô đúng; (4) <code>text</code> điền chữ ngắn. Mỗi câu có thời gian 5–120 giây (mặc định 20) và thứ tự.</td><td><span class="pill ok">Cơ bản</span></td></tr>
+<tr><td>FR-C3</td><td>Kiểm tra khi lưu theo từng loại: <code>single</code> đúng một đáp án đúng; <code>multi</code> ít nhất một ô đúng; <code>text</code> ít nhất một đáp án chấp nhận; không để trống; không quá giới hạn độ dài.</td><td><span class="pill ok">Cơ bản</span></td></tr>
+<tr><td>FR-C4</td><td>Chấm câu <code>multi</code>: đúng khi chọn <b>đúng toàn bộ</b> các ô đúng và không chọn ô sai. Chấm câu <code>text</code>: so với danh sách đáp án chấp nhận sau khi chuẩn hoá (bỏ khoảng trắng thừa, không phân biệt hoa/thường); tuỳ chọn mỗi câu: bỏ qua dấu tiếng Việt, hoặc so sánh dạng số.</td><td><span class="pill ok">Cơ bản</span></td></tr>
+<tr><td>FR-C5</td><td>Câu hỏi có ảnh minh hoạ; lời giải thích hiển thị ở bước reveal</td><td><span class="pill n">A</span></td></tr>
+<tr><td>FR-C6</td><td>Thư viện câu hỏi: chia sẻ quiz công khai, tìm kiếm, nhân bản về tài khoản mình để sửa</td><td><span class="pill b">B</span></td></tr>
+<tr><td>FR-C7</td><td>Các loại câu thêm (như Quizizz): khảo sát (poll, không chấm điểm), sắp xếp thứ tự, ghép cặp, điền vào chỗ trống trong câu, chọn vị trí trên ảnh; điểm từng phần cho câu <code>multi</code></td><td><span class="pill b">B</span></td></tr>
+<tr><td>FR-C8</td><td>Câu "đoán ảnh": tải một ảnh lên, hệ thống tự tạo 4 bản mờ dần (mờ nhiều → rõ); xem mục 16</td><td><span class="pill b">B</span></td></tr>
+<tr><td>FR-C9</td><td>Nhập câu hỏi từ CSV / JSON</td><td><span class="pill b">B</span></td></tr>
+<tr><td>FR-C10</td><td>AI soạn bản nháp (xem mục 17)</td><td><span class="pill b">B</span></td></tr>
+</table></div>
+
+<h3>3.3. Game</h3>
+<div class="table-wrap"><table>
+<tr><th>ID</th><th>Yêu cầu</th><th>Mức</th></tr>
+<tr><td>FR-G1</td><td><b>Tạo game</b> (host): chọn quiz; chế độ <code>live</code> / <code>async</code>; nhãn lớp <code>class_label</code> (tuỳ chọn, ≤ 30 ký tự); <code>listed</code> (hiện ở Cộng đồng, mặc định tắt); số người tối đa (live: 2–50, mặc định 50) và tối thiểu (mặc định 2); live: giờ bắt đầu <code>start_at</code>; async: hạn đóng <code>closes_at</code> (mặc định 7 ngày). Game nào cũng sinh PIN 6 số và link, không trùng với game đang mở. Bốn thiết lập chính hiện sẵn, phần còn lại gập vào "Cài đặt thêm" (FR-G17).</td><td><span class="pill ok">Cơ bản</span></td></tr>
+<tr><td>FR-G2</td><td>Sau khi xuất bản, host <b>không điều khiển</b> trận. Chỉ được sửa cấu hình hoặc huỷ khi game chưa bắt đầu (live) / chưa có ai chơi (async).</td><td><span class="pill ok">Cơ bản</span></td></tr>
+<tr><td>FR-G3</td><td>Trang Cộng đồng: các game <code>listed</code> đang mở (live chưa bắt đầu, async chưa đóng), có tìm theo tên; bấm vào để tham gia. Nút <b>"Chơi ngay"</b> xếp người chơi vào một game ở đây. Mọi game, listed hay không, đều vào được bằng PIN hoặc link.</td><td><span class="pill ok">Cơ bản</span></td></tr>
+<tr><td>FR-G4</td><td>Vào game bằng nickname (2–20 ký tự, không trùng trong game). Live: sảnh chờ hiện danh sách người realtime; Ở sảnh chờ, người vào chọn <b>Người chơi</b> hoặc <b>Người xem</b>. Sau khi game đã bắt đầu thì không nhận người chơi mới, ai vào muộn chỉ vào được chế độ người xem. Async: chỉ nhập nickname, không có vai trò người xem. Client biết kiểu chơi từ <code>mode</code> (tra PIN trước khi vào, và có trong phản hồi vào game).</td><td><span class="pill ok">Cơ bản</span></td></tr>
+<tr><td>FR-G5</td><td>Live: tự bắt đầu khi tới <code>start_at</code> hoặc khi phòng đầy; nếu tới giờ mà chưa đủ người tối thiểu thì game bị huỷ (CANCELLED).</td><td><span class="pill ok">Cơ bản</span></td></tr>
+<tr><td>FR-G6</td><td>Máy trạng thái (mục 5.1); mọi chuyển trạng thái do server thực hiện, <b>server tự chuyển câu khi hết giờ</b>.</td><td><span class="pill ok">Cơ bản</span></td></tr>
+<tr><td>FR-G7</td><td>Mỗi câu: gửi nội dung câu hỏi <b>không kèm đáp án đúng</b> (với câu <code>text</code> không gửi danh sách đáp án chấp nhận); giờ kết thúc do server quyết định.</td><td><span class="pill ok">Cơ bản</span></td></tr>
+<tr><td>FR-G8</td><td>Nhận đáp án theo loại câu (một đáp án, nhiều đáp án hoặc chữ); tối đa một lần mỗi người mỗi câu; từ chối khi đã hết giờ (cho phép trễ ≤ 300 ms do mạng). Server <b>chỉ công bố đáp án sau khi qua <code>ends_at</code> + 300 ms</b>; khi chấm điểm lấy <code>t = min(t, T)</code>.</td><td><span class="pill ok">Cơ bản</span></td></tr>
+<tr><td>FR-G9</td><td>Chấm điểm và xếp hạng theo mục 5.2.</td><td><span class="pill ok">Cơ bản</span></td></tr>
+<tr><td>FR-G10</td><td><b>Live:</b> sau mỗi câu có reveal (đáp án đúng, phân bố lựa chọn hoặc các câu trả lời chữ hay gặp nhất) và bảng xếp hạng; cuối game có kết quả cuối.</td><td><span class="pill ok">Cơ bản</span></td></tr>
+<tr><td>FR-G11</td><td><b>Async:</b> mỗi lượt (attempt) có tiến trình riêng, số lượt tối đa mỗi người là <code>max_attempts</code> (mặc định 1); <b>vào game chưa tính giờ</b>, lượt và đồng hồ chỉ bắt đầu khi người chơi bấm "Bắt đầu lượt"; đồng hồ từng câu do server đo từ lúc gửi câu cho người đó; bảng xếp hạng cập nhật khi có người nộp câu và người chơi mở xem khi muốn; game đóng tại <code>closes_at</code>.</td><td><span class="pill ok">Cơ bản</span></td></tr>
+<tr><td>FR-G12</td><td>Mất kết nối, rời, tải lại trang: theo mục 5.4; trả snapshot trạng thái để vào lại (câu hiện tại, giờ còn lại, điểm, hạng).</td><td><span class="pill ok">Cơ bản</span></td></tr>
+<tr><td>FR-G13</td><td>Ghi <b>từng câu trả lời vào PostgreSQL ngay khi nhận</b> (ràng buộc duy nhất chặn trả lời hai lần, không mất đáp án nếu server sập); điểm và hạng cuối ghi khi game hoặc lượt chơi kết thúc.</td><td><span class="pill ok">Cơ bản</span></td></tr>
+<tr><td>FR-G14</td><td>Streak: đúng liên tiếp nhân thêm điểm.</td><td><span class="pill n">A</span></td></tr>
+<tr><td>FR-G15</td><td><b>Power-up</b> (mỗi loại dùng một lần mỗi lượt, host bật/tắt được): nhân đôi điểm câu này (sai thì bị trừ 500 điểm, không xuống dưới 0); loại bớt hai đáp án sai (chỉ cho câu <code>single</code>); bảo vệ chuỗi (sai không mất streak).</td><td><span class="pill n">A</span></td></tr>
+<tr><td>FR-G17</td><td><b>Cài đặt thêm</b> khi tạo game: thời gian mỗi câu theo từng câu hoặc đồng loạt; xáo thứ tự câu; xáo thứ tự đáp án; số lượt chơi mỗi người (async, <code>max_attempts</code> mặc định 1; chơi nhiều lần thì lấy điểm cao nhất); hiện đáp án đúng sau mỗi câu; hiện bảng xếp hạng cho người chơi; bật/tắt power-up; <b>khoá chat khi câu hỏi đang mở</b> (FR-G27).</td><td><span class="pill n">A</span></td></tr>
+<tr><td>FR-G18</td><td><b>Báo cáo cho host:</b> tỷ lệ đúng từng câu, câu khó nhất, điểm và thời gian từng người, xuất CSV.</td><td><span class="pill n">A</span></td></tr>
+<tr><td>FR-G19</td><td>Mọi người nhận câu và đáp án theo cùng một thứ tự khi không xáo (hoán đổi bằng seed của game).</td><td><span class="pill n">A</span></td></tr>
+<tr><td>FR-G20</td><td>Chống gian lận cơ bản: giới hạn tốc độ gửi, đánh dấu đáp án nhanh bất thường.</td><td><span class="pill n">A</span></td></tr>
+<tr><td>FR-G21</td><td>Live: hiện số người đã trả lời ở mỗi câu (không lộ ai chọn gì).</td><td><span class="pill n">A</span></td></tr>
+<tr><td>FR-G22</td><td>Loại trực tiếp; nhiều vòng.</td><td><span class="pill b">B</span></td></tr>
+<tr><td>FR-G23</td><td><b>Chuộc lỗi (redemption):</b> cuối lượt, làm lại các câu đã sai để lấy lại một phần điểm.</td><td><span class="pill b">B</span></td></tr>
+<tr><td>FR-G24</td><td>Câu "đoán ảnh": server công bố từng chặng ảnh đúng giờ; ảnh rõ hơn không được lộ trước chặng của nó.</td><td><span class="pill b">B</span></td></tr>
+<tr><td>FR-G25</td><td>Dùng lại quiz: một quiz mở được nhiều game. Trang quiz liệt kê các lần đã mở, lọc theo nhãn lớp, kèm số người và tỷ lệ đúng.</td><td><span class="pill ok">Cơ bản</span></td></tr>
+<tr><td>FR-G26</td><td>"Mở lại cho lớp khác": điền sẵn cài đặt của game cũ, host đổi nhãn lớp và giờ; tạo game mới với PIN và bảng điểm riêng.</td><td><span class="pill ok">Cơ bản</span></td></tr>
+<tr><td>FR-G27</td><td><b>Khoá chat khi câu hỏi đang mở</b> (live, mặc định tắt): trong bước <code>QUESTION_OPEN</code> không ai gửi được tin chữ, kể cả người xem và người đã trả lời; emote cố định vẫn gửi được (đi qua REST, không qua kênh chat); tự mở lại khi hết giờ. Phải chặn ở server, không chỉ ẩn ô nhập. Cách chặn: backend gọi <code>SetChannelLock</code>; gateway từ chối tin chữ khi Centrifugo hỏi qua publish proxy (mục 7.2). Gateway chỉ biết "kênh đang khoá", không biết câu hỏi. Cờ khoá lưu ở Redis, có thời hạn (thời gian câu + 5 giây) để không bị khoá mãi nếu backend sập.</td><td><span class="pill n">A</span></td></tr>
+</table></div>
+
+<h3>3.4. Realtime service</h3>
+<div class="table-wrap"><table>
+<tr><th>ID</th><th>Yêu cầu</th><th>Mức</th></tr>
+<tr><td>FR-R1</td><td>Service riêng (<code>realtime-gateway</code> + Centrifugo); backend chỉ giao tiếp qua gRPC của gateway, không giữ khoá của Centrifugo</td><td><span class="pill ok">Cơ bản</span></td></tr>
+<tr><td>FR-R2</td><td>Nhiều app, mỗi app một namespace với quyền riêng</td><td><span class="pill ok">Cơ bản</span></td></tr>
+<tr><td>FR-R3</td><td>Định dạng tin chuẩn chung; thư viện client JS dùng chung</td><td><span class="pill ok">Cơ bản</span></td></tr>
+<tr><td>FR-R4</td><td>Thêm app thứ hai (<code>chat</code>) chỉ bằng một khối YAML ở gateway, không sửa code</td><td><span class="pill ok">Cơ bản</span></td></tr>
+<tr><td>FR-R5</td><td>Khôi phục tin khi nối lại; rate limit và metrics theo app</td><td><span class="pill b">Nâng cao</span></td></tr>
+</table></div>
+<h3>3.5. Realtime là lõi: 5 tiêu chí nghiệm thu</h3>
+<div class="table-wrap"><table>
+<tr><th>#</th><th>Tiêu chí</th><th>Cách chứng minh khi demo</th></tr>
+<tr><td>1</td><td><b>Dùng lại được</b></td><td>Thêm app chat chỉ bằng YAML, không sửa code</td></tr>
+<tr><td>2</td><td><b>Không mất tin</b></td><td>Cắt mạng 10 giây (Toxiproxy), nối lại, tin được bù đủ và đúng thứ tự</td></tr>
+<tr><td>3</td><td><b>Chịu tải</b></td><td>k6 giả lập 1.000 kết nối WebSocket, độ trễ tin p95 &lt; 300 ms</td></tr>
+<tr><td>4</td><td><b>Scale ngang</b></td><td>2 Centrifugo + 2 gateway, tắt một bản, game vẫn chạy</td></tr>
+<tr><td>5</td><td><b>Nhìn thấy được</b></td><td>Grafana: số kết nối, tin mỗi giây, độ trễ, tin bị chặn theo app</td></tr>
+</table></div>
+<h3>3.6. Lộ trình 5 tuần (realtime đi trước)</h3>
+<div class="table-wrap"><table>
+<tr><th>Tuần</th><th>Realtime</th><th>Game</th></tr>
+<tr><td>1</td><td>Học Centrifugo, thử kênh, token, history, proxy</td><td>PRD, wireframe</td></tr>
+<tr><td>2</td><td>Gateway, realtime-client, định dạng tin, 2 app</td><td>Đăng nhập, tạo và vào game</td></tr>
+<tr><td>3</td><td>Khôi phục tin, rate limit, khoá chat</td><td>Game live hoàn chỉnh</td></tr>
+<tr><td>4</td><td>Metrics, dashboard, scale 2 bản</td><td>Async, người xem, vào lại, lịch sử</td></tr>
+<tr><td>5</td><td>Test tải, test tắt từng service</td><td>Sửa lỗi, tính năng thêm nếu còn giờ</td></tr>
+</table></div>
+<p>Thiếu thời gian thì bỏ các mục game nhóm B trước, không bỏ 5 tiêu chí trên. Các tiêu chí 2–5 được làm như phần bắt buộc dù đề OJT xếp vào nâng cao.</p>
+</section>
+
+<section id="s4">
+<h2>4. Yêu cầu phi chức năng</h2>
+<p class="lead">Các con số là mục tiêu thiết kế để đo và điều chỉnh, chưa phải cam kết.</p>
+<div class="table-wrap"><table>
+<tr><th>Nhóm</th><th>Yêu cầu</th></tr>
+<tr><td>Hiệu năng</td><td>Tin realtime từ lúc backend publish đến lúc client nhận: p95 &lt; 300 ms trong mạng nội bộ. Game live tối đa 50 người chơi (mặc định 50, chỉnh được trong cấu hình; cần kiểm thử tải để xác nhận). Bảng xếp hạng phát realtime chỉ gồm top 5, hạng riêng gửi qua kênh user. Game async không giới hạn cứng vì mỗi người chơi độc lập. API thường p95 &lt; 200 ms.</td></tr>
+<tr><td>Công bằng</td><td>Thời gian trả lời do server đo. Đáp án đúng không rời server trước bước reveal.</td></tr>
+<tr><td>Độ tin cậy</td><td>Người chơi mất mạng hoặc tải lại trang vào lại được game và đúng câu đang chơi. Backend khởi động lại thì phục hồi phòng đang chạy từ snapshot Redis (mục tiêu, nhóm A).</td></tr>
+<tr><td>Bảo mật</td><td>Xem mục 11.</td></tr>
+<tr><td>Triển khai</td><td>Một lệnh <code>docker compose up</code> (hoặc <code>make up</code>) chạy toàn hệ thống từ máy sạch.</td></tr>
+<tr><td>Bảo trì</td><td>Có CONVENTIONS.md, rules cho AI coding agent trong repo; CI chạy lint và test mỗi MR.</td></tr>
+<tr><td>Quan sát</td><td>Log JSON có cấu trúc; metrics số game, số người online, độ trễ tin (nhóm A).</td></tr>
+<tr><td>Tương thích</td><td>Trình duyệt hiện đại (Chrome, Safari, Firefox, Edge bản mới). Màn người chơi dùng tốt trên điện thoại.</td></tr>
+</table></div>
+</section>
+
+<section id="s5">
+<h2>5. Luật chơi</h2>
+<h3>5.1. Vòng đời game</h3>
+<p><b>Live</b> (server tự chạy theo giờ, không cần host):</p>
+<pre><code>(host xuất bản) LOBBY ──tới start_at hoặc đầy──▶ QUESTION_INTRO (3s) ──▶ QUESTION_OPEN (T giây)
+                   │                                                       │ hết giờ (hoặc ai cũng đã trả lời)
+                   │                                                       ▼
+        CANCELLED ◀┘                          FINISHED ◀── hết câu ── LEADERBOARD (5s) ◀── REVEAL (5s)
+   (tới giờ mà thiếu người, hoặc host huỷ)                              └── còn câu ──▶ QUESTION_INTRO (câu kế)</code></pre>
+<ul>
+<li>Các khoảng nghỉ (3 s, 5 s, 5 s) là giá trị mặc định, chỉnh trong cấu hình.</li>
+<li>"Ai cũng đã trả lời" chỉ tính người chơi đang kết nối và chưa rời. Mọi người chơi đều rời thì game kết thúc sớm.</li>
+<li>Phòng đầy trước <code>start_at</code> thì đếm ngược 10 giây rồi mới vào câu 1.</li>
+<li>Host có thể sửa hoặc huỷ game khi còn ở LOBBY. Sau khi bắt đầu, host không can thiệp được.</li>
+<li>Sảnh chờ: tối đa 50 người chơi (tính cả host nếu host vào chơi). Host muốn chơi game mình tạo thì vào như người chơi bình thường.</li>
+<li>Vào sảnh, mỗi người chọn <b>Người chơi</b> hoặc <b>Người xem</b>, và đổi được tự do khi game còn ở LOBBY (đổi sang Người chơi sẽ bị từ chối nếu đã đủ 50). Khi game bắt đầu, vai trò bị khoá. Ai vào sau đó chỉ vào được làm người xem, không chơi tiếp giữa chừng.</li>
+<li>Người xem nhận cùng sự kiện <code>quiz:room</code> (câu hỏi, đáp án, bảng xếp hạng) nhưng không gửi được đáp án, không có tên trong bảng xếp hạng và không bị giới hạn 50 người.</li>
+<li>Nickname điền sẵn bằng username, đổi được trước khi vào sảnh (cả khi vào từ Cộng đồng).</li>
+</ul>
+<p><b>Async</b> (mỗi người một tiến trình riêng):</p>
+<pre><code>Game:     OPEN ──tới closes_at hoặc host huỷ──▶ CLOSED
+Attempt:  (người chơi bấm vào) IN_PROGRESS: câu 1 ─▶ câu 2 ─▶ … ─▶ FINISHED
+          mỗi câu có đồng hồ riêng T giây; hết giờ không trả lời = 0 điểm và sang câu kế</code></pre>
+<ul>
+<li>Đồng hồ của một câu chỉ chạy từ lúc server cấp câu đó (<code>served_at</code>). Đóng trang chỉ có thể làm lỡ <b>câu đang mở</b>; các câu chưa mở không bị trôi. Câu quá giờ được chốt 0 điểm ở lần người chơi gọi lại (hoặc khi game đóng).</li>
+<li>Mỗi người được <code>max_attempts</code> lượt (mặc định 1); bảng xếp hạng lấy lượt điểm cao nhất. Điểm và thứ tự câu tính giống live (cùng seed).</li>
+<li>Khi game đóng, lượt đang dở được chốt: các câu chưa làm tính 0 điểm.</li>
+</ul>
+
+<h3>5.2. Điểm và xếp hạng</h3>
+<pre><code>Sai hoặc không trả lời:  0
+Đúng:  điểm = round( base × (1 − 0.5 × t / T) )
+       base = 1000, t = thời gian trả lời do server đo, T = giới hạn thời gian của câu
+       → trả lời tức thì ≈ 1000, sát giờ ≈ 500
+
+Streak (nhóm A):  2 câu đúng liên tiếp ×1.1 · 3 câu ×1.2 · từ 4 câu ×1.3
+Xếp hạng:  điểm giảm dần; bằng điểm thì tổng thời gian trả lời nhỏ hơn xếp trên
+Thắng = hạng 1; bằng cả điểm và thời gian thì đồng hạng (hoà)</code></pre>
+<p>Ví dụ: câu 20 giây, trả lời đúng sau 5 giây → <code>1000 × (1 − 0.5 × 5/20) = 875</code> điểm.</p>
+<p>Async: bảng xếp hạng gồm cả người đang chơi (tính theo điểm hiện có, đánh dấu "đang chơi") và người đã xong.</p>
+
+<h3>5.2b. Điểm theo loại câu</h3>
+<div class="table-wrap"><table class="wf">
+<tr><th>Loại</th><th>Người chơi gửi</th><th>Đúng khi</th></tr>
+<tr><td><code>single</code></td><td>1 mã đáp án</td><td>đúng đáp án duy nhất</td></tr>
+<tr><td><code>truefalse</code></td><td>Đúng hoặc Sai</td><td>trùng đáp án</td></tr>
+<tr><td><code>multi</code></td><td>Danh sách ô đã tích</td><td>tập ô tích <b>bằng đúng</b> tập ô đúng (thừa hoặc thiếu đều tính sai). Điểm từng phần là nhóm B</td></tr>
+<tr><td><code>text</code></td><td>Chuỗi chữ (tối đa 100 ký tự)</td><td>sau khi chuẩn hoá khớp một đáp án chấp nhận. Chuẩn hoá: bỏ khoảng trắng đầu/cuối và trùng lặp, không phân biệt hoa/thường; tuỳ chọn bỏ dấu tiếng Việt hoặc so số</td></tr>
+</table></div>
+<p>Công thức điểm theo thời gian ở mục 5.2 áp dụng cho mọi loại; power-up nhân đôi và chuỗi đúng cộng dồn sau cùng. Câu <code>text</code> không hiện đáp án chấp nhận cho tới bước reveal, và phản hồi sai không tiết lộ đáp án gần đúng.</p>
+
+<h3>5.3. PIN và trang Cộng đồng</h3>
+<ul>
+<li><b>Mọi game</b> có PIN 6 số và link chứa PIN. Sai PIN trả lỗi chung "không tìm thấy"; có giới hạn số lần thử.</li>
+<li><b>Hiện ở Cộng đồng</b> (mặc định tắt): bật thì ai đăng nhập cũng thấy và bấm vào chơi được; PIN không hiện trong danh sách.</li>
+</ul>
+
+<h3>5.4. Mất kết nối và rời game</h3>
+<div class="table-wrap"><table>
+<tr><th>Tình huống</th><th>Xử lý (giá trị mặc định, chỉnh được trong cấu hình)</th></tr>
+<tr><td>Live: player mất kết nối</td><td>Giữ chỗ tới hết game. Câu đang mở coi như chưa trả lời (0 điểm); nối lại được thì tiếp tục từ trạng thái hiện tại. Không cho người mới vào sau khi game đã bắt đầu.</td></tr>
+<tr><td>Live: player chủ động rời</td><td>Điểm hiện có vẫn giữ trong bảng xếp hạng; các câu sau tính 0. Không vào lại được.</td></tr>
+<tr><td>Async: mất kết nối / đóng trang</td><td>Đồng hồ vẫn chạy ở server; mở lại thì tiếp tục đúng câu và giờ còn lại.</td></tr>
+<tr><td>Host mất kết nối</td><td>Không ảnh hưởng: game tự chạy.</td></tr>
+<tr><td>Host huỷ trước khi bắt đầu</td><td>CANCELLED; người đã vào sảnh chờ nhận thông báo.</td></tr>
+<tr><td>Server khởi động lại</td><td>Phục hồi game live đang chạy từ bản chụp Redis (nhóm A); game async không phụ thuộc vì trạng thái ở DB. Khi khởi động, <code>game-api</code> còn nạp lại giờ bắt đầu của mọi game <code>lobby</code> (cơ bản).</td></tr>
+</table></div>
+
+</section>
+
+<section id="s6">
+<h2>6. Màn hình &amp; điều hướng</h2>
+<div class="screens">
+<div class="screen"><b>Chung</b><ul><li>Đăng ký / đăng nhập</li><li>Các lần đã mở của một quiz (lọc theo lớp, mở lại)</li><li>Trang chủ: Cộng đồng, Nhập PIN, Tạo game, Quiz của tôi, Lịch sử</li><li>Xếp hạng toàn hệ thống (A)</li></ul></div>
+<div class="screen"><b>Soạn câu hỏi</b><ul><li>Danh sách quiz của tôi</li><li>Trình soạn: câu, đáp án, tích đáp án đúng, thời gian</li><li>Nhập CSV (B), AI soạn (B)</li></ul></div>
+<div class="screen"><b>Tạo game (host)</b><ul><li>Bước 1: chọn quiz</li><li>Bước 2: chế độ live/async, nhãn lớp, công tắc Cộng đồng, số người, giờ bắt đầu hoặc hạn đóng</li><li>Bước 3: xem lại và xuất bản</li><li>Sau đó: PIN + link, trang theo dõi (số người đã vào, sửa/huỷ khi chưa bắt đầu)</li></ul></div>
+<div class="screen"><b>Chơi live (mobile)</b><ul><li>Sảnh chờ: danh sách người, đếm ngược tới giờ bắt đầu, chat / emote (A)</li><li>Trả lời theo loại câu: 4 nút lớn (chọn một), Đúng/Sai, ô vuông tích nhiều + nút Gửi, ô nhập chữ + nút Gửi; đếm ngược</li><li>Thanh power-up ở vùng ngón cái (A)</li><li>Đã trả lời / hết giờ</li><li>Kết quả câu: đúng/sai, điểm, hạng; bảng xếp hạng</li><li>Kết quả cuối</li></ul></div>
+<div class="screen"><b>Chơi async (mobile)</b><ul><li>Trang game: mô tả, số câu, hạn đóng, bảng xếp hạng hiện tại, nút Bắt đầu lượt</li><li>Câu hỏi với đồng hồ riêng</li><li>Kết quả cuối lượt + vị trí trong bảng xếp hạng</li></ul></div>
+<div class="screen"><b>Trạng thái lỗi</b><ul><li>PIN sai hoặc game đã đóng</li><li>Game đã bắt đầu, không vào được</li><li>Mất kết nối: banner "Đang nối lại…"</li><li>Game bị huỷ</li></ul></div>
+</div>
+<h3>Luồng điều hướng</h3>
+<pre><code>Host:          Đăng nhập → Quiz của tôi → [Soạn] → Tạo game (3 bước) → Xuất bản → (theo dõi, sửa/huỷ khi chưa bắt đầu)
+Player (Cộng đồng): Đăng nhập → Cộng đồng → bấm vào → (live: Sảnh chờ → câu hỏi…)  hoặc  (async: Trang game → Bắt đầu lượt → câu hỏi…) → Kết quả
+Player (PIN): Nhập PIN → tra mode → live: nickname + vai trò → Sảnh chờ
+                                     async: nickname → Trang game → Bắt đầu lượt → câu hỏi</code></pre>
+</section>
+
+<section id="s7">
+<h2>7. Kiến trúc &amp; triển khai</h2>
+<h3>7.0. Đọc trước: Centrifugo và gateway khác nhau thế nào</h3>
+<p><b>"Realtime message service" OJT yêu cầu = cả cụm</b> Centrifugo + realtime-gateway + thư viện client JS. Centrifugo là server có sẵn lo phần đẩy tin; nó không phải thứ mình viết.</p>
+<div class="table-wrap"><table>
+<tr><th>Thành phần</th><th>Nó làm gì</th><th>Việc của mình</th></tr>
+<tr><td>Centrifugo</td><td>Giữ kết nối WebSocket, phân phối tin theo kênh, lưu history để khôi phục</td><td><b>Cấu hình</b> (namespace, quyền, khoá)</td></tr>
+<tr><td>realtime-gateway</td><td>"Cửa" để backend dùng realtime: ký token, kiểm tra kênh theo app, bọc định dạng tin, publish</td><td><b>Viết</b> (Go, nhỏ)</td></tr>
+<tr><td>realtime-client</td><td>Kết nối, nối lại, lấy lại token, loại tin trùng ở trình duyệt</td><td><b>Viết</b> (thư viện JS bọc centrifuge-js)</td></tr>
+<tr><td>game-api</td><td>Luật, giờ, điểm; quyết định ai được vào kênh nào</td><td><b>Viết</b> (không thuộc realtime service)</td></tr>
+</table></div>
+<p>Hai chiều tin đi:</p>
+<pre><code>Gửi xuống:  game-api ──gRPC──▶ gateway ──HTTP──▶ Centrifugo ──WebSocket──▶ trình duyệt
+Gửi lên:    trình duyệt ──REST──▶ game-api          (đáp án, lệnh; không đi qua gateway)
+Chat:       trình duyệt ──WebSocket──▶ Centrifugo ──hỏi──▶ gateway ──▶ Centrifugo phát cho phòng</code></pre>
+<h3>7.1. Mô hình thành phần</h3>
+<p class="lead">Backend game là <b>một ứng dụng Go duy nhất</b> (monolithic), bên trong chia thành các nhóm chức năng liên quan. Realtime (gateway mỏng + Centrifugo) là service riêng theo yêu cầu OJT.</p>
+
+<svg class="dia m7" viewBox="0 0 1100 764" role="img" aria-label="Mô hình thành phần">
+<style>.m7 text{text-anchor:middle;fill:var(--text);font-family:-apple-system,Segoe UI,sans-serif}
+.m7 .h{font-size:15px;font-weight:700}.m7 .s{font-size:12.5px;font-weight:400;fill:var(--muted)}.m7 .s.d{fill:var(--text)}
+.m7 .l{font-size:13px;font-weight:700}.m7 .al{text-anchor:start}.m7 .ld{fill:#ea580c}
+.m7 .z{font-size:12.5px;font-weight:800;letter-spacing:.06em}.m7 .zr{fill:#10b981}.m7 .zb{fill:#8b5cf6}
+.m7 .zone{stroke-width:2;stroke-dasharray:8 6}.m7 .rt{fill:#10b98110;stroke:#10b981}.m7 .be{fill:#8b5cf60d;stroke:#8b5cf6}
+.m7 .write{fill:var(--card);stroke:#8b5cf6;stroke-width:2.5}
+.m7 .conf{fill:#f59e0b22;stroke:#d97706;stroke-width:2.5;stroke-dasharray:7 4}
+.m7 .mod{fill:#8b5cf614;stroke:#8b5cf666;stroke-width:1.5}
+.m7 .item,.m7 .base{fill:#64748b18;stroke:#64748b55;stroke-width:1}
+.m7 .ext{fill:#64748b22;stroke:#64748b;stroke-width:2}.m7 .later{stroke-dasharray:6 5}
+.m7 .a{fill:none;stroke-width:2.5;marker-end:url(#m7g)}
+.m7 .a.down{stroke:#ea580c;marker-end:url(#m7o)}.m7 .a.up{stroke:#2563eb;marker-end:url(#m7b)}
+.m7 .a.imp,.m7 .a.db{stroke:#64748b;stroke-width:2}.m7 .a.imp{stroke-dasharray:4 4}</style>
+<defs><marker id="m7o" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L11,5 L0,10 z" fill="#ea580c"/></marker><marker id="m7b" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L11,5 L0,10 z" fill="#2563eb"/></marker><marker id="m7g" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L11,5 L0,10 z" fill="#64748b"/></marker></defs>
+<rect class="zone rt" x="10" y="10" width="1080" height="190" rx="18"/>
+<text class="z zr" x="550" y="36">REALTIME MESSAGE SERVICE · không biết gì về game</text>
+<rect class="write" x="40" y="60" width="210" height="116" rx="12"/>
+<text class="h" x="145.0" y="86">realtime-client</text>
+<text class="s" x="145.0" y="108">Thư viện JS</text>
+<text class="s" x="145.0" y="128">kết nối · nối lại</text>
+<text class="s" x="145.0" y="148">loại tin trùng</text>
+<rect class="conf" x="440" y="60" width="220" height="116" rx="12"/>
+<text class="h" x="550.0" y="86">Centrifugo</text>
+<text class="s" x="550.0" y="108">Có sẵn, chỉ cấu hình</text>
+<text class="s" x="550.0" y="128">giữ WebSocket</text>
+<text class="s" x="550.0" y="148">namespace quiz, chat</text>
+<rect class="write" x="830" y="60" width="230" height="116" rx="12"/>
+<text class="h" x="945.0" y="86">realtime-gateway</text>
+<text class="s" x="945.0" y="108">Go · gRPC</text>
+<text class="s" x="945.0" y="128">ký token · kiểm tra kênh</text>
+<text class="s" x="945.0" y="148">bọc định dạng · publish</text>
+<rect class="write" x="40" y="260" width="210" height="330" rx="12"/>
+<text class="h" x="145.0" y="286">web</text>
+<text class="s" x="145.0" y="308">React + Vite</text>
+<text class="s" x="145.0" y="328">chạy trên trình duyệt</text>
+<rect class="item" x="60" y="340" width="170" height="42" rx="10"/>
+<text class="h" x="145.0" y="366"></text>
+<text class="s d" x="145" y="366">Tạo game</text>
+<rect class="item" x="60" y="396" width="170" height="42" rx="10"/>
+<text class="h" x="145.0" y="422"></text>
+<text class="s d" x="145" y="422">Chơi live / async</text>
+<rect class="item" x="60" y="452" width="170" height="42" rx="10"/>
+<text class="h" x="145.0" y="478"></text>
+<text class="s d" x="145" y="478">Soạn câu hỏi</text>
+<rect class="item" x="60" y="508" width="170" height="42" rx="10"/>
+<text class="h" x="145.0" y="534"></text>
+<text class="s d" x="145" y="534">Lịch sử, xếp hạng</text>
+<rect class="zone be" x="360" y="260" width="730" height="330" rx="18"/>
+<text class="z zb" x="725" y="286">GAME-API · Go, một ứng dụng · toàn bộ nghiệp vụ game</text>
+<rect class="write" x="380" y="300" width="690" height="52" rx="10"/>
+<text class="h" x="725.0" y="326">Lớp giao tiếp: REST · xác thực · client gRPC</text>
+<rect class="mod" x="380" y="368" width="222" height="108" rx="12"/>
+<text class="h" x="491.0" y="394">Người dùng</text>
+<text class="s" x="491.0" y="416">Tài khoản, đăng nhập</text>
+<text class="s" x="491.0" y="436">Lịch sử, xếp hạng</text>
+<text class="s" x="491.0" y="456">Người xem, chat</text>
+<rect class="mod" x="614" y="368" width="222" height="108" rx="12"/>
+<text class="h" x="725.0" y="394">Nội dung</text>
+<text class="s" x="725.0" y="416">Quiz, câu hỏi</text>
+<text class="s" x="725.0" y="436">Nhập CSV</text>
+<text class="s" x="725.0" y="456">AI soạn (nhóm B)</text>
+<rect class="mod" x="848" y="368" width="222" height="108" rx="12"/>
+<text class="h" x="959.0" y="394">Game</text>
+<text class="s" x="959.0" y="416">Tạo game, vào game</text>
+<text class="s" x="959.0" y="436">Engine live, lượt async</text>
+<text class="s" x="959.0" y="456">Chấm điểm, mất kết nối</text>
+<rect class="base" x="380" y="492" width="339" height="34" rx="8"/>
+<text class="h" x="549.5" y="518"></text>
+<text class="s d" x="549" y="514">Nền tảng: cấu hình · rate limit · đồng hồ</text>
+<rect class="base" x="731" y="492" width="339" height="34" rx="8"/>
+<text class="h" x="900.5" y="518"></text>
+<text class="s d" x="900" y="514">Observability: log · metrics · health (mục 12)</text>
+<rect class="base" x="380" y="540" width="690" height="34" rx="8"/>
+<text class="h" x="725.0" y="566"></text>
+<text class="s d" x="725" y="562">Repository: truy cập dữ liệu</text>
+<rect class="ext" x="380" y="640" width="159" height="62" rx="12"/>
+<text class="h" x="460" y="666">PostgreSQL</text>
+<text class="s" x="460" y="688">dữ liệu bền</text>
+<rect class="ext" x="557" y="640" width="159" height="62" rx="12"/>
+<text class="h" x="637" y="666">Redis</text>
+<text class="s" x="637" y="688">snapshot, rate limit</text>
+<rect class="ext" x="734" y="640" width="159" height="62" rx="12"/>
+<text class="h" x="814" y="666">SeaweedFS</text>
+<text class="s" x="814" y="688">ảnh câu hỏi (S3)</text>
+<rect class="ext later" x="911" y="640" width="159" height="62" rx="12"/>
+<text class="h" x="991" y="666">LLM API</text>
+<text class="s" x="991" y="688">soạn câu (nhóm B)</text>
+<path class="a down" d="M500 176 V222 H310 V256"/>
+<path class="a down" d="M272 390 H256"/>
+<text class="l ld" x="405" y="212">③ WebSocket</text>
+<text class="s" x="405" y="242">câu hỏi · xếp hạng</text>
+<path class="a down" d="M830 118 H666"/>
+<path class="a up" d="M660 150 H824"/>
+<text class="s" x="745" y="170">duyệt chat (proxy)</text>
+<text class="l ld" x="748" y="106">② HTTP</text>
+<path class="a down" d="M945 260 V182"/>
+<text class="l ld al" x="957" y="236">① gRPC</text>
+<path class="a up" d="M250 326 H266"/>
+<path class="a up" d="M348 326 H374"/>
+<rect class="conf" x="272" y="262" width="76" height="168" rx="10"/>
+<text class="h" x="310" y="290">Traefik</text>
+<text class="s d" x="310" y="330">/api</text>
+<text class="s d" x="310" y="394">/connection</text>
+<text class="s" x="310" y="452">REST ở trên,</text>
+<text class="s" x="310" y="470">WebSocket dưới</text>
+<path class="a imp" d="M145 260 V182"/>
+<text class="s al" x="157" y="236">web import</text>
+<path class="a db" d="M460 590 V634"/>
+<path class="a db" d="M637 590 V634"/>
+<path class="a db" d="M814 590 V634"/>
+<path class="a db later" d="M991 590 V634"/>
+<rect class="write" x="30" y="730" width="22" height="16" rx="4"/>
+<text class="s al" x="60" y="743">Mình viết</text>
+<rect class="conf" x="175" y="730" width="22" height="16" rx="4"/>
+<text class="s al" x="205" y="743">Có sẵn, chỉ cấu hình</text>
+<rect class="ext" x="385" y="730" width="22" height="16" rx="4"/>
+<text class="s al" x="415" y="743">Hạ tầng ngoài</text>
+<path class="a down" d="M560 738 H600"/>
+<text class="s al" x="610" y="743">Tin đẩy xuống</text>
+<path class="a up" d="M750 738 H790"/>
+<text class="s al" x="800" y="743">Lệnh gửi lên</text>
+</svg>
+
+<h4>Quy tắc của mô hình</h4>
+<ul>
+<li>Nhóm Observability là phần cắt ngang: nhóm nào cũng ghi log và đo qua nó, nó không gọi ngược lên nghiệp vụ.</li>
+<li>Nhóm trên chỉ gọi nhóm dưới: <b>giao tiếp → nhóm chức năng → nền tảng → dữ liệu</b>. Không gọi ngược.</li>
+<li>Nhóm Game dùng nhóm Nội dung (lấy câu hỏi) và nhóm Người dùng (xếp hạng), nhưng nhóm Nội dung không biết gì về Game.</li>
+<li>Chỉ <b>một chỗ</b> trong backend được gọi realtime: client gRPC ở lớp giao tiếp, đứng sau interface <code>Publisher</code>. Trình duyệt không bao giờ tự phát tin vào kênh quiz.</li>
+<li>Backend quyết định <i>ai được vào kênh nào</i>; gateway kiểm tra <i>kênh có hợp lệ với app không</i> và ký token. Chỉ gateway giữ khoá của Centrifugo.</li>
+<li>Realtime service không đọc dữ liệu game, không biết luật.</li>
+</ul>
+
+<h4>Vì sao chọn monolithic cho backend</h4>
+<ul>
+<li>Một người làm trong 5 tuần: tách nhiều service chỉ thêm việc mạng, triển khai, debug.</li>
+<li>Luật, giờ, điểm, game gắn chặt với nhau; để cùng một chỗ thì không phải đồng bộ giữa các service.</li>
+<li>Ranh giới nhóm vẫn rõ nên sau này tách được nếu cần. Chỗ cần tách theo OJT (realtime) đã tách.</li>
+</ul>
+
+<h4>Về gateway</h4>
+<div class="warn"><b>Gateway mỏng, dùng gRPC</b> (chốt 22/12). Nó làm năm việc: cấp token, kiểm tra kênh theo <code>apps.yaml</code>, bọc định dạng tin chuẩn và publish, duyệt tin do client gửi (publish proxy), ngắt user khỏi kênh. Không chứa luật game và không nằm trên đường WebSocket của người chơi, nên ít việc và ít điểm lỗi hơn một gateway đầy đủ. Lý do giữ: có "service realtime do mình viết", độc lập với game, dùng lại cho app khác. Nếu gRPC làm kẹt quá nửa ngày thì đổi sang REST vì đã có interface <code>Publisher</code>. Nếu mentor chỉ cần cấu hình Centrifugo thì bỏ gateway được.</div>
+
+<details class="more"><summary>Giao thức giữa các thành phần</summary><div class="in">
+<div class="table-wrap"><table class="wf">
+<tr><th>Luồng</th><th>Giao thức</th><th>Ghi chú</th></tr>
+<tr><td>Frontend → Backend</td><td>REST / JSON</td><td>Đăng nhập, tạo game, vào game, gửi đáp án. Đáp án gửi bằng REST để server tự chấm, tự đo giờ.</td></tr>
+<tr><td>Backend → Gateway</td><td>gRPC</td><td>Cấp token, publish, ngắt user. Hợp đồng chặt bằng file proto.</td></tr>
+<tr><td>Gateway → Centrifugo</td><td>HTTP API của Centrifugo</td><td>Publish tin vào kênh.</td></tr>
+<tr><td>Centrifugo → Frontend</td><td>WebSocket</td><td>Centrifugo tự dùng SSE hoặc HTTP-streaming nếu WebSocket bị chặn.</td></tr>
+<tr><td>Backend → Dữ liệu</td><td>SQL / Redis / S3</td><td>Ảnh qua S3 API của SeaweedFS</td></tr>
+</table></div>
+</div></details>
+
+<details class="more"><summary>Kênh realtime</summary><div class="in">
+<div class="table-wrap"><table class="wf">
+<tr><th>Kênh</th><th>Ai nghe</th><th>Nội dung</th></tr>
+<tr><td><code>quiz:room.{sessionId}</code></td><td>Mọi người trong game</td><td>Live: câu hỏi, đồng hồ, đáp án, bảng xếp hạng. Async: chỉ cập nhật bảng xếp hạng</td></tr>
+<tr><td><code>quiz:user.{userId}</code></td><td>Chính người đó</td><td>Kết quả và hạng riêng trong game live</td></tr>
+<tr><td><code>chat:room.{sessionId}</code></td><td>Người trong game live</td><td>Chat (app thứ hai)</td></tr>
+</table></div>
+</div></details>
+
+<h4>Luồng một game live</h4>
+<div class="seq">
+Host | Player | Backend | Gateway | Centrifugo
+Host -> Backend : POST /sessions (quiz, live, class_label, start_at)
+Backend --> Host : PIN + link
+note: tới giờ start_at → backend tự bắt đầu, host không bấm gì
+Player -> Backend : POST /sessions/join-by-pin (PIN, nickname)
+Backend -> Gateway : gRPC IssueSubscriptionToken
+Gateway --> Backend : token kênh
+Backend --> Player : token realtime + tên kênh
+Player -> Centrifugo : WebSocket subscribe quiz:room.ID
+Backend -> Gateway : gRPC Publish câu hỏi (không có đáp án đúng)
+Gateway -> Centrifugo : HTTP publish (bọc định dạng chuẩn)
+Centrifugo --> Player : WS câu hỏi + giờ kết thúc
+Player -> Backend : POST /answers
+Backend --> Player : 202 đã ghi nhận
+note: hết giờ → backend chấm điểm, tự chuyển câu
+Backend -> Gateway : gRPC Publish đáp án + bảng xếp hạng
+Gateway -> Centrifugo : HTTP publish
+Centrifugo --> Player : WS đáp án + bảng xếp hạng
+</div>
+<p>Game <b>async</b> dùng REST thuần: "Bắt đầu lượt" trả câu 1 và <code>ends_at</code>; mỗi lần gửi đáp án trả kết quả và câu kế. WebSocket chỉ dùng để cập nhật bảng xếp hạng, rớt mạng không làm kẹt lượt chơi.</p>
+<h3>7.2. Triển khai</h3>
+<svg class="dia" viewBox="0 0 900 400" role="img" aria-label="Triển khai">
+<defs>
+<marker id="ah" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#2563eb"/></marker>
+<marker id="ah2" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#c2410c"/></marker>
+</defs>
+<rect class="bx ext" x="10" y="120" width="100" height="60" rx="10"/><text x="60" y="155">Trình duyệt</text>
+<rect class="bx" x="170" y="120" width="110" height="60" rx="10"/><text x="225" y="148">Traefik</text><text class="sm" x="225" y="164">:80 / :443</text>
+<rect class="bx ext" x="360" y="20" width="140" height="56" rx="10"/><text x="430" y="46">web</text><text class="sm" x="430" y="62">file tĩnh Vite</text>
+<rect class="bx" x="360" y="120" width="140" height="60" rx="10"/><text x="430" y="146">game-api</text><text class="sm" x="430" y="162">Go :8080</text>
+<rect class="bx" x="360" y="230" width="140" height="60" rx="10"/><text x="430" y="256">realtime-gateway</text><text class="sm" x="430" y="272">gRPC :9090 · HTTP :8081</text>
+<rect class="bx" x="360" y="330" width="140" height="60" rx="10"/><text x="430" y="356">centrifugo</text><text class="sm" x="430" y="372">:8000</text>
+<rect class="bx ok" x="620" y="100" width="140" height="56" rx="10"/><text x="690" y="126">PostgreSQL</text><text class="sm" x="690" y="142">:5432</text>
+<rect class="bx ok" x="620" y="190" width="140" height="56" rx="10"/><text x="690" y="216">Redis</text><text class="sm" x="690" y="232">:6379</text>
+<path class="ar" d="M110 150 H170"/>
+<path class="ar" d="M280 135 L360 55"/><text class="lb" x="300" y="80">/</text>
+<path class="ar" d="M280 150 H360"/><text class="lb" x="320" y="142">/api</text>
+<path class="ar" d="M250 180 L360 358"/><text class="lb" x="270" y="300">/connection</text>
+<rect class="bx ok" x="620" y="20" width="140" height="56" rx="10"/><text x="690" y="46">SeaweedFS</text><text class="sm" x="690" y="62">S3 :8333</text>
+<path class="ar" d="M500 128 L620 55"/><text class="lb" x="548" y="86">S3</text>
+<path class="ar" d="M500 140 L620 128"/>
+<path class="ar" d="M500 165 L620 212"/>
+<path class="ar d" d="M430 180 V230"/><text class="lb" x="445" y="210" style="text-anchor:start">gRPC</text>
+<path class="ar d" d="M430 290 V330"/><text class="lb" x="445" y="316" style="text-anchor:start">HTTP API</text>
+<path class="ar" d="M385 330 V290"/><text class="lb" x="377" y="316" style="text-anchor:end">duyệt chat</text>
+<path class="ar" d="M500 262 L620 225"/>
+<path class="ar" d="M500 360 L620 240"/>
+</svg>
+<div class="table-wrap"><table>
+<tr><th>Container</th><th>Vai trò</th><th>Cổng nội bộ</th></tr>
+<tr><td>traefik</td><td>Cổng vào duy nhất; định tuyến theo đường dẫn; giới hạn tốc độ</td><td>80 (443)</td></tr>
+<tr><td>web</td><td>Giao diện đã build (Vite)</td><td>80</td></tr>
+<tr><td>game-api</td><td>Backend Go</td><td>8080</td></tr>
+<tr><td>realtime-gateway</td><td>Service Go mỏng: cấp token, kiểm tra kênh theo cấu hình app, bọc định dạng tin chuẩn, publish; nhận gRPC từ game-api (9090); HTTP nội bộ (8081) cho publish proxy, <code>/healthz</code>, <code>/metrics</code>; không mở ra ngoài</td><td>9090, 8081</td></tr>
+<tr><td>centrifugo</td><td>Giữ kết nối WebSocket với trình duyệt và phân phối tin; chỉ gateway được gọi API của nó</td><td>8000</td></tr>
+<tr><td>postgres</td><td>Dữ liệu bền</td><td>5432</td></tr>
+<tr><td>seaweedfs</td><td>Kho ảnh câu hỏi, giao tiếp kiểu S3; chỉ game-api gọi, không mở ra ngoài</td><td>8333</td></tr>
+<tr><td>redis</td><td>Broker cho Centrifugo, bộ đếm <code>seq</code> của gateway, snapshot game live, giới hạn tốc độ</td><td>6379</td></tr>
+</table></div>
+<h4>Định tuyến Traefik</h4>
+<div class="table-wrap"><table>
+<tr><th>Đường dẫn</th><th>Tới</th></tr>
+<tr><td><code>/</code></td><td>web</td></tr>
+<tr><td><code>/api/*</code></td><td>game-api</td></tr>
+<tr><td><code>/connection/*</code></td><td>centrifugo (WebSocket)</td></tr>
+</table></div>
+<p>Cùng một origin nên không cần cấu hình CORS. Cổng gRPC của gateway, API và admin của Centrifugo không mở ra ngoài.</p>
+<h4>Realtime gateway (mỏng)</h4>
+<p>Mục tiêu: có một service realtime <b>độc lập với game</b> và dùng lại được cho app khác. Gateway làm năm việc dưới đây, không chứa luật game.</p>
+<div class="table-wrap"><table>
+<tr><th>Việc</th><th>Cách làm</th></tr>
+<tr><td>Cấp token</td><td>Backend (đã xác thực người dùng và kiểm tra họ thuộc game) gọi gRPC; gateway ký token kết nối và token đăng ký kênh bằng khoá của Centrifugo. Backend không giữ khoá này.</td></tr>
+<tr><td>Kiểm tra kênh</td><td>Mỗi app khai báo mẫu kênh trong YAML. Gateway từ chối app lạ, kênh không khớp mẫu, hoặc kênh <code>user.{id}</code> của người khác.</td></tr>
+<tr><td>Publish</td><td>Backend gửi <code>app, channel, type, data</code>; gateway bọc thành định dạng chuẩn (<code>v, app, type, id, seq, ts, data</code>, <code>seq</code> tăng bằng Redis INCR theo kênh) rồi gọi API HTTP của Centrifugo.</td></tr>
+<tr><td>Duyệt tin client gửi</td><td>Namespace <code>chat</code> bật <a href="https://centrifugal.dev/docs/server/proxy">publish proxy</a>: Centrifugo hỏi gateway trước khi phát. Gateway kiểm tra khoá kênh và rate limit, rồi trả lại tin đã bọc định dạng chuẩn hoặc từ chối. <b>Tên người gửi không lấy từ client:</b> backend gửi <code>display_name</code> khi xin token kênh, gateway lưu theo (kênh, user) và tự gắn vào tin.</td></tr>
+<tr><td>Đá người</td><td><code>Disconnect</code>: ngắt một user khỏi kênh (ví dụ khi game bị huỷ).</td></tr>
+</table></div>
+<pre><code>service Realtime {
+  rpc IssueConnectionToken(ConnTokenRequest) returns (TokenResponse);          // user_id, ttl
+  rpc IssueSubscriptionToken(SubTokenRequest) returns (TokenResponse);         // user_id, app, channel, display_name
+  rpc Publish(PublishRequest) returns (PublishResponse);                       // app, channel, type, data
+  rpc SetChannelLock(LockRequest) returns (google.protobuf.Empty);             // app, channel, locked
+  rpc Disconnect(DisconnectRequest) returns (google.protobuf.Empty);           // user_id, channel
+}</code></pre>
+<pre><code># gateway/apps.yaml — thêm app = thêm một khối, không sửa code
+apps:
+  quiz:
+    channels: ["quiz:room.{id}", "quiz:user.{userId}"]
+    client_publish: false           # chỉ backend được publish
+  chat:
+    channels: ["chat:room.{id}"]
+    client_publish: true            # thành viên được gửi, gateway duyệt qua publish proxy
+    rate_limit: "5/s"</code></pre>
+<p><b>Phân vai:</b> backend quyết định <i>ai được vào kênh nào</i> (luật game); gateway quyết định <i>kênh đó có hợp lệ với app không</i> và ký token. Trình duyệt vẫn nối WebSocket thẳng vào Centrifugo (qua Traefik), gateway không nằm trên đường này.</p>
+<div class="warn"><b>Cần giữ đồng bộ:</b> quy định kênh nằm ở hai nơi (YAML của gateway và namespace trong cấu hình Centrifugo). Giảm rủi ro bằng cách sinh cấu hình Centrifugo từ YAML hoặc có test kiểm tra hai bên khớp nhau. Nếu gRPC làm kẹt quá nửa ngày thì đổi sang REST: backend gọi gateway qua interface <code>Publisher</code> nên chỉ thay phần hiện thực.</div>
+<h3>7.3. Cấu trúc thư mục</h3>
+<p>Gom cả realtime service vào <code>realtime/</code> để thấy rõ nó độc lập với game; khi chạy vẫn là hai container (Centrifugo, gateway) và một thư viện JS.</p>
+<pre><code>quiz-battle/
+├─ apps/       game-api/ · web/                 (game)
+├─ realtime/                                    (realtime message service)
+│  ├─ gateway/ · client/ · proto/ · centrifugo/
+│  └─ apps.yaml · README.md
+├─ deploy/     docker-compose.yml, traefik/
+├─ docs/       prd.md, architecture.md
+└─ CONVENTIONS.md · AGENTS.md · Makefile · README.md</code></pre>
+</section>
+
+<section id="s8">
+<h2>8. Mô hình dữ liệu</h2>
+<p>Dữ liệu nằm ở <b>ba chỗ</b>, trong đó chỉ có <b>một database</b> là PostgreSQL.</p>
+<div class="table-wrap"><table>
+<tr><th>Nơi lưu</th><th>Lưu gì</th><th>Mất thì sao</th></tr>
+<tr><td><b>PostgreSQL</b></td><td>Mọi dữ liệu bền: tài khoản, quiz, game, câu trả lời (9 bảng)</td><td>Mất dữ liệu thật, phải backup</td></tr>
+<tr><td><b>Redis</b></td><td>Dữ liệu tạm: snapshot game live, PIN, bộ đếm, broker của Centrifugo</td><td>Game live đang chạy bị gián đoạn; dữ liệu trong PostgreSQL còn nguyên</td></tr>
+<tr><td><b>SeaweedFS</b> (kho object)</td><td>File ảnh câu hỏi</td><td>Mất ảnh, phải backup cùng PostgreSQL</td></tr>
+</table></div>
+
+<h3>8.1. PostgreSQL: 9 bảng</h3>
+<pre><code>users ─┬─ refresh_tokens
+       └─ quizzes ─ questions ─ choices
+              └─ game_sessions ─┬─ session_players   (ai vào game)
+                                ├─ attempts          (mỗi lượt chơi)
+                                └─ session_answers   (mỗi câu đã trả lời)</code></pre>
+<h4>Tài khoản (2 bảng)</h4>
+<div class="table-wrap"><table>
+<tr><th>Bảng</th><th>Cột chính</th><th>Ràng buộc / ghi chú</th></tr>
+<tr><td>users</td><td>id, username, password_hash (null nếu chỉ dùng Google), google_sub (null), total_score, created_at</td><td>username duy nhất</td></tr>
+<tr><td>refresh_tokens</td><td>id, user_id, family_id, token_hash, expires_at, used_at (null), replaced_by (null), revoked_at (null)</td><td>token_hash duy nhất; lưu hash, không lưu token gốc; <code>family_id</code> gom các token của một lần đăng nhập (mục 11)</td></tr>
+</table></div>
+<h4>Nội dung (3 bảng)</h4>
+<div class="table-wrap"><table>
+<tr><th>Bảng</th><th>Cột chính</th><th>Ràng buộc / ghi chú</th></tr>
+<tr><td>quizzes</td><td>id, owner_id, title, description, is_public, created_at, updated_at, deleted_at (null)</td><td><code>is_public</code> là chia sẻ vào thư viện (nhóm B), khác <code>listed</code> của game</td></tr>
+<tr><td>questions</td><td>id, quiz_id, position, type (single | truefalse | multi | text; B: poll | order | match), text, image_url (null), image_stages (null, B), time_limit_sec, explanation, ignore_diacritics, numeric</td><td>(quiz_id, position) duy nhất</td></tr>
+<tr><td>choices</td><td>id, question_id, position, text, is_correct</td><td>single: đúng một is_correct; multi: ít nhất một; text: mỗi dòng là một <b>đáp án chấp nhận</b>, không bao giờ gửi xuống client</td></tr>
+</table></div>
+<h4>Chơi game (4 bảng)</h4>
+<div class="table-wrap"><table>
+<tr><th>Bảng</th><th>Cột chính</th><th>Ràng buộc / ghi chú</th></tr>
+<tr><td>game_sessions</td><td>id, quiz_id, host_id, title, mode, pin, listed, class_label (null), max_players, min_players, max_attempts, start_at, closes_at, seed, lock_chat_on_question, settings (jsonb), questions_snapshot (jsonb), status, started_at, ended_at</td><td>mode: live | async; status: lobby / running / finished / cancelled (live), open / closed / cancelled (async); pin duy nhất trong các game đang mở. <code>settings</code> giữ các tuỳ chọn ở FR-G17 (xáo câu, hiện đáp án, power-up…) <code>questions_snapshot</code> là bản chụp câu hỏi và đáp án lúc tạo game: sửa hoặc xoá quiz không ảnh hưởng game đang mở và lịch sử. Vì vậy <code>question_id</code>, <code>choice_ids</code> ở bảng trả lời trỏ vào bản chụp, không đặt khoá ngoại.</td></tr>
+<tr><td>session_players</td><td>session_id, user_id, nickname, final_score, final_rank, left_at</td><td>(session_id, nickname) và (session_id, user_id) duy nhất; <code>final_score</code> là lượt cao nhất</td></tr>
+<tr><td>attempts</td><td>id, session_id, user_id, attempt_no, status (in_progress / finished), score, started_at, finished_at</td><td>(session_id, user_id, attempt_no) duy nhất; game live luôn là lượt 1</td></tr>
+<tr><td>session_answers</td><td>id, session_id, question_id, user_id, attempt_no, choice_ids (mảng), answer_text, is_correct, powerup (null), response_ms, points, served_at, answered_at</td><td>(session_id, question_id, user_id, attempt_no) <b>duy nhất</b>: chặn trả lời hai lần ở tầng DB</td></tr>
+</table></div>
+<p><b>Không cần bảng riêng:</b> người xem (chỉ tồn tại lúc game chạy, giữ trong bộ nhớ và snapshot); chat và emote (history ngắn hạn của Centrifugo, không lưu lâu dài); lịch sử đấu, bảng xếp hạng, báo cáo cho host (truy vấn từ 4 bảng chơi game và <code>users.total_score</code>).</p>
+
+<h3>8.2. Redis</h3>
+<div class="table-wrap"><table>
+<tr><th>Khoá</th><th>Nội dung</th><th>Hết hạn</th></tr>
+<tr><td><code>session:{id}:snapshot</code></td><td>Bản chụp trạng thái game live (JSON), ghi mỗi lần đổi bước</td><td>2 giờ sau khi kết thúc</td></tr>
+<tr><td><code>pin:{pin}</code></td><td>Đánh dấu PIN đang dùng → id game</td><td>theo game</td></tr>
+<tr><td><code>rt:seq:{channel}</code></td><td>Bộ đếm <code>seq</code> của gateway</td><td>theo kênh</td></tr>
+<tr><td><code>rate:{user}:{action}</code></td><td>Bộ đếm giới hạn tốc độ</td><td>vài giây</td></tr>
+</table></div>
+<p>Ngoài ra Centrifugo dùng Redis làm broker và lưu history ngắn hạn cho khôi phục tin.</p>
+
+<h3>8.3. Ảnh câu hỏi: SeaweedFS</h3>
+<ul>
+<li><b>Lưu ở SeaweedFS</b>, kho object mã nguồn mở (Apache 2.0) nói giao thức S3, chạy một container trong docker compose. PostgreSQL chỉ lưu đường dẫn (<code>image_url</code>).</li>
+<li><b>Vì sao không dùng MinIO:</b> bản cộng đồng đã ngừng phát triển và bị lưu trữ năm 2026.</li>
+<li>Tải lên: <code>POST /api/uploads</code>; chỉ nhận JPEG, PNG, WebP, tối đa 2 MB; <code>game-api</code> kiểm tra nội dung thật, thu nhỏ, đặt tên ngẫu nhiên rồi ghi vào bucket <code>quiz-images</code>.</li>
+<li>Hiển thị: <code>GET /api/media/{tên}</code>, <code>game-api</code> đọc từ SeaweedFS và trả về kèm <code>Cache-Control: public, max-age=31536000, immutable</code>. Trình duyệt không gọi thẳng kho ảnh.</li>
+<li>Code dùng thư viện S3 (<code>aws-sdk-go-v2</code>) sau interface <code>ImageStore</code> (<code>Save</code>, <code>Open</code>, <code>Delete</code>): đổi sang S3 thật hay kho khác chỉ cần đổi cấu hình.</li>
+<li>Bắt buộc đặt khoá truy cập (<code>AWS_ACCESS_KEY_ID</code>, <code>AWS_SECRET_ACCESS_KEY</code>): không đặt thì ai vào được mạng nội bộ cũng đọc ghi được.</li>
+<li>Kiểm tra kích thước điểm ảnh (tối đa 4096×4096) trước khi giải nén, tránh tràn bộ nhớ. Ảnh không còn câu hỏi hay game nào trỏ tới thì được dọn định kỳ.</li>
+<li>Tích hợp ở giai đoạn làm ảnh (nhóm A), không cần cho phần cơ bản.</li>
+<li>Giới hạn: một node, không có bản dự phòng; dữ liệu ở volume <code>seaweed_data</code>, phải backup cùng PostgreSQL.</li>
+</ul>
+<pre><code>seaweedfs:
+  image: chrislusf/seaweedfs:4.57   # ghim phiên bản, kiểm tra lại khi cài
+  environment:
+    AWS_ACCESS_KEY_ID: ${S3_ACCESS_KEY}
+    AWS_SECRET_ACCESS_KEY: ${S3_SECRET_KEY}
+  volumes: [ "seaweed_data:/data" ]</code></pre>
+</section>
+
+<section id="s9">
+<h2>9. REST API</h2>
+<p>Trình duyệt gọi backend bằng REST/JSON (không dùng gRPC-Web). API mô tả bằng OpenAPI để sinh type TypeScript.</p>
+<p class="lead">Tiền tố <code>/api</code>. Dữ liệu JSON. Yêu cầu <code>Authorization: Bearer &lt;access_token&gt;</code> trừ khi ghi chú khác.</p>
+<div class="table-wrap"><table>
+<tr><th>Method &amp; đường dẫn</th><th>Mô tả</th><th>Xác thực</th></tr>
+<tr><td>POST /auth/register</td><td>Đăng ký</td><td>Không</td></tr>
+<tr><td>POST /auth/login</td><td>Đăng nhập, trả access token, set cookie refresh</td><td>Không</td></tr>
+<tr><td>POST /auth/refresh</td><td>Đổi refresh cookie lấy access token mới</td><td>Cookie</td></tr>
+<tr><td>POST /auth/logout</td><td>Thu hồi refresh token (chạy được cả khi access token đã hết hạn)</td><td>Cookie</td></tr>
+<tr><td>GET /me</td><td>Thông tin người dùng</td><td>Có</td></tr>
+<tr><td>GET, POST /quizzes</td><td>Danh sách của tôi; tạo</td><td>Có</td></tr>
+<tr><td>GET, PUT, DELETE /quizzes/{id}</td><td>Xem (kèm câu hỏi), sửa, xoá</td><td>Có (chủ sở hữu)</td></tr>
+<tr><td>POST /sessions</td><td>Host tạo game (cấu hình đầy đủ) → id, PIN, link</td><td>Có</td></tr>
+<tr><td>GET /sessions?status=open</td><td>Trang Cộng đồng: game <code>listed</code> đang mở (phân trang, tìm theo tên)</td><td>Có</td></tr>
+<tr><td>GET /sessions/{id}</td><td>Chi tiết game (cấu hình, trạng thái, số người); game không listed chỉ chủ game và người đã vào</td><td>Có</td></tr>
+<tr><td>PATCH, DELETE /sessions/{id}</td><td>Host sửa / huỷ game khi chưa bắt đầu</td><td>Có (host)</td></tr>
+<tr><td>GET /sessions/by-pin/{pin}</td><td>Tra PIN trước khi vào: <code>session_id</code>, <code>mode</code>, tiêu đề, <code>start_at</code> hoặc <code>closes_at</code> (giới hạn số lần thử; sai trả lỗi chung)</td><td>Có</td></tr>
+<tr><td>POST /sessions/{id}/attempts</td><td>Async: bắt đầu lượt của mình, đồng hồ chạy từ đây (hết số lượt thì <code>ALREADY_PLAYED</code>)</td><td>Có (đã vào game)</td></tr>
+<tr><td>GET /quizzes/{id}/sessions?class=</td><td>Các lần đã mở của quiz: nhãn lớp, thời gian, số người, tỷ lệ đúng</td><td>Có (chủ sở hữu)</td></tr>
+<tr><td>POST /sessions/{id}/join</td><td>Vào game <code>listed</code> từ trang Cộng đồng → <code>mode</code>, token realtime + tên kênh (chưa bắt đầu lượt async)</td><td>Có</td></tr>
+<tr><td>POST /sessions/join-by-pin</td><td>Vào game bất kỳ bằng PIN + nickname (giới hạn số lần thử), trả <code>mode</code></td><td>Có</td></tr>
+<tr><td>GET /sessions/{id}/state</td><td>Snapshot để vào lại: câu hiện tại, giờ còn lại, điểm, hạng</td><td>Có (người chơi, người xem, host)</td></tr>
+<tr><td>POST /sessions/{id}/answers</td><td>Gửi đáp án (live: câu chung; async: câu của lượt mình)</td><td>Có (người chơi)</td></tr>
+<tr><td>PATCH /sessions/{id}/role</td><td>Đổi Người chơi / Người xem khi còn LOBBY</td><td>Có (đã vào game)</td></tr>
+<tr><td>POST /sessions/{id}/realtime-token</td><td>Xin lại token kết nối và token kênh khi hết hạn</td><td>Có (đã vào game)</td></tr>
+<tr><td>POST /sessions/{id}/emotes</td><td>Gửi emote (nhóm A); backend giới hạn tần suất rồi publish</td><td>Có (đã vào game)</td></tr>
+<tr><td>POST /sessions/{id}/powerups</td><td>Dùng power-up cho câu đang mở (nhóm A); "loại bớt" trả về 2 đáp án cần ẩn</td><td>Có (người chơi)</td></tr>
+<tr><td>GET /sessions/{id}/report?format=json|csv</td><td>Báo cáo cho host (nhóm A)</td><td>Có (host)</td></tr>
+<tr><td>POST /sessions/quick-join</td><td>"Chơi ngay": chọn game live <code>listed</code> sắp bắt đầu nhất còn chỗ, không có thì game async; không có nữa thì trả <code>GAME_NOT_FOUND</code></td><td>Có</td></tr>
+<tr><td>POST /sessions/{id}/leave</td><td>Rời game</td><td>Có</td></tr>
+<tr><td>GET /sessions/{id}/leaderboard</td><td>Bảng xếp hạng của game</td><td>Có</td></tr>
+<tr><td>GET /me/history · GET /sessions/{id}/result</td><td>Lịch sử (đã chơi, đã tạo); kết quả một game</td><td>Có</td></tr>
+<tr><td>POST /uploads</td><td>Tải ảnh câu hỏi (nhóm A), trả <code>image_url</code></td><td>Có</td></tr>
+<tr><td>GET /media/{tên}</td><td>Lấy file ảnh; tên ngẫu nhiên, khó đoán</td><td>Không</td></tr>
+<tr><td>GET /leaderboard</td><td>Bảng xếp hạng toàn hệ thống (nhóm A)</td><td>Có</td></tr>
+<tr><td>GET /healthz</td><td>Kiểm tra sống</td><td>Không</td></tr>
+</table></div>
+
+<h3>Ví dụ</h3>
+<h4>Đăng nhập</h4>
+<pre><code>POST /api/auth/login
+{ "username": "minh", "password": "********" }
+
+200 OK   (Set-Cookie: refresh=...; HttpOnly; Secure; SameSite=Lax)
+{ "access_token": "eyJ...", "expires_in": 900, "user": { "id": 7, "username": "minh" } }</code></pre>
+<h4>Tạo game (host)</h4>
+<pre><code>POST /api/sessions
+{ "quiz_id": 12, "title": "Ôn tập lịch sử", "mode": "live", "class_label": "7A1", "listed": false,
+  "max_players": 50, "min_players": 2, "start_at": "2026-12-25T19:00:00+07:00" }
+
+201 Created
+{ "session_id": 301, "pin": "482913", "join_url": "https://host/join/482913", "status": "lobby" }
+
+// game async, hiện ở Cộng đồng:
+{ "quiz_id": 12, "title": "Thử thách 10 câu", "mode": "async", "listed": true,
+  "closes_at": "2026-12-31T23:59:00+07:00" }
+201 Created   { "session_id": 302, "pin": "730154", "status": "open" }</code></pre>
+<h4>Vào game</h4>
+<pre><code>GET  /api/sessions/by-pin/482913
+200 OK   { "session_id": 301, "mode": "live", "title": "Ôn tập lịch sử", "start_at": "2026-12-25T19:00:00+07:00" }
+// async: "mode": "async", "closes_at" thay cho "start_at"; phản hồi join bên dưới cũng có "mode"
+
+POST /api/sessions/301/join              (game ở Cộng đồng)
+POST /api/sessions/join-by-pin           (bằng PIN)  { "pin": "482913", "nickname": "An" }
+
+200 OK
+{ "session_id": 301, "mode": "live", "role": "player",
+  "realtime": { "url": "wss://host/connection/websocket", "token": "eyJ...",
+                "channels": [ { "name": "quiz:room.301", "token": "eyJ..." },
+                              { "name": "quiz:user.7",   "token": "eyJ..." },
+                              { "name": "chat:room.301", "token": "eyJ..." } ] } }
+// token do realtime-gateway ký theo yêu cầu của game-api (gRPC)</code></pre>
+<h4>Gửi đáp án</h4>
+<pre><code>POST /api/sessions/301/answers
+// single / truefalse / multi: danh sách mã đáp án; text: chuỗi chữ
+{ "question_id": 55, "choice_ids": [210] }          // single, truefalse
+{ "question_id": 56, "choice_ids": [211, 213] }     // multi (ô vuông)
+{ "question_id": 57, "text": "Hà Nội" }              // text (điền chữ)
+
+202 Accepted
+{ "accepted": true }          // live: đúng/sai và điểm gửi qua kênh riêng khi hết giờ; async: trả <code>200</code> kèm kết quả và câu kế tiếp</code></pre>
+
+<h3>Mã lỗi</h3>
+<pre><code>{ "error": { "code": "ANSWER_ALREADY_SUBMITTED", "message": "..." } }</code></pre>
+<div class="table-wrap"><table>
+<tr><th>HTTP</th><th>code</th><th>Khi nào</th></tr>
+<tr><td>400</td><td>VALIDATION_FAILED</td><td>Dữ liệu sai định dạng</td></tr>
+<tr><td>401</td><td>UNAUTHENTICATED / TOKEN_EXPIRED</td><td>Thiếu hoặc hết hạn token</td></tr>
+<tr><td>403</td><td>FORBIDDEN</td><td>Không phải host / chủ sở hữu</td></tr>
+<tr><td>404</td><td>GAME_NOT_FOUND / QUIZ_NOT_FOUND</td><td>PIN sai (không tiết lộ PIN có tồn tại), game đã đóng</td></tr>
+<tr><td>409</td><td>ANSWER_ALREADY_SUBMITTED · NICKNAME_TAKEN · ROOM_FULL · GAME_ALREADY_STARTED · ALREADY_PLAYED · INVALID_STATE</td><td>Xung đột trạng thái</td></tr>
+<tr><td>410</td><td>QUESTION_CLOSED</td><td>Đáp án đến sau khi hết giờ</td></tr>
+<tr><td>429</td><td>RATE_LIMITED</td><td>Gửi quá nhanh</td></tr>
+</table></div>
+</section>
+
+<section id="s10">
+<h2>10. Realtime</h2>
+<h3>10.1. Kênh và quyền</h3>
+<div class="table-wrap"><table>
+<tr><th>Kênh</th><th>Subscribe</th><th>Publish</th></tr>
+<tr><td><code>quiz:room.{sessionId}</code></td><td>Host, người chơi, người xem của game</td><td>Chỉ backend (qua gateway)</td></tr>
+<tr><td><code>quiz:user.{userId}</code></td><td>Chính user đó</td><td>Chỉ backend (qua gateway)</td></tr>
+<tr><td><code>chat:room.{sessionId}</code></td><td>Người trong game live</td><td>Thành viên</td></tr>
+</table></div>
+<ul>
+<li>Namespace <code>quiz</code>: client không được tự publish; mọi thao tác đi qua REST để backend kiểm luật. Namespace <code>chat</code>: thành viên được publish. Game async nhận câu hỏi và kết quả bằng REST (mỗi người một nhịp); kênh <code>room</code> chỉ báo cập nhật bảng xếp hạng.</li>
+<li>Subscribe vào kênh cần <b>token đăng ký kênh</b>. Backend kiểm tra người đó thuộc game rồi nhờ <code>realtime-gateway</code> (gRPC) ký token khi gọi <code>/join</code>, nên chỉ đúng người đúng game mới nghe được.</li>
+<li>Tên các tuỳ chọn cấu hình namespace (quyền, history, recovery) theo phiên bản Centrifugo đang dùng; kiểm tra docs khi cấu hình.</li>
+</ul>
+
+<h3>10.2. Định dạng tin chuẩn</h3>
+<pre><code>{
+  "v": 1,
+  "app": "quiz",
+  "type": "question.opened",
+  "id": "01JGX...",      // ULID, để loại tin trùng
+  "seq": 12,              // tăng dần trong kênh, phát hiện mất tin
+  "ts": 1766390400123,    // thời gian server (ms)
+  "data": { ... }
+}</code></pre>
+<p>Thư viện <code>realtime-client</code>: kết nối, tự nối lại, lấy lại token khi hết hạn, kiểm tra <code>seq</code> do gateway cấp (tin có thể đến lệch thứ tự chút ít, nên chỉ khi khoảng trống còn sau 1 giây mới gọi lại <code>GET /state</code>), loại tin trùng theo <code>id</code>.</p>
+
+<h3>10.3. Danh mục sự kiện</h3>
+<p>Mọi <code>data</code> đều có <code>session_id</code> để nhiều tab không lẫn tin. Không dùng <code>Disconnect</code> trên kênh <code>user</code> khi huỷ một game.</p>
+<div class="table-wrap"><table>
+<tr><th>type</th><th>Kênh</th><th>data chính</th></tr>
+<tr><td>lobby.player_joined / left</td><td>room</td><td>nickname, tổng số người</td></tr>
+<tr><td>game.starting</td><td>room</td><td>start_at (đếm ngược)</td></tr>
+<tr><td>game.started</td><td>room</td><td>tổng số câu</td></tr>
+<tr><td>game.cancelled</td><td>room</td><td>lý do</td></tr>
+<tr><td>question.opened</td><td>room</td><td>index, total, text, type, choices[{id, text}] (không có với <code>text</code>), max_select (multi), max_len (text), image_url, time_limit_ms, opened_at, ends_at, server_now (<b>không có đáp án đúng</b>)</td></tr>
+<tr><td>question.progress</td><td>room</td><td>(A) answered, total</td></tr>
+<tr><td>question.closed</td><td>room</td><td>index</td></tr>
+<tr><td>question.stage</td><td>room</td><td>(đoán ảnh) stage 1–4, image_url của chặng đó</td></tr>
+<tr><td>answer.revealed</td><td>room</td><td>correct_choice_ids hoặc accepted_answers (text), distribution hoặc top_answers (text, live), explanation</td></tr>
+<tr><td>user.answer_result</td><td>user</td><td>correct, points, streak, rank</td></tr>
+<tr><td>leaderboard.updated</td><td>room</td><td>top 5 [{rank, nickname, score, delta, playing}]</td></tr>
+<tr><td>game.finished</td><td>room</td><td>top 5; người khác lấy hạng qua <code>GET /sessions/{id}/result</code></td></tr>
+<tr><td>player.disconnected / reconnected</td><td>room</td><td>nickname</td></tr>
+<tr><td>emote.sent</td><td>room</td><td>nickname, emote_id</td></tr>
+</table></div>
+
+<h3>10.4. Đồng hồ</h3>
+<p>Client không tự đếm theo giờ máy mình. Áp dụng cho cả live và async. Khi nhận câu hỏi (sự kiện <code>question.opened</code> hoặc phản hồi REST), client tính độ lệch <code>offset = server_now − giờ_máy_lúc_nhận</code> rồi hiển thị thời gian còn lại là <code>ends_at − (giờ_máy + offset)</code>. Server mới là bên quyết định đáp án có hợp lệ hay không. Người xem vào giữa game cũng dùng cách này để hiện đúng câu và thời gian còn lại của câu đang mở.</p>
+</section>
+
+<section id="s11">
+<h2>11. Bảo mật</h2>
+<div class="table-wrap"><table>
+<tr><th>Chủ đề</th><th>Biện pháp</th></tr>
+<tr><td>Mật khẩu</td><td>bcrypt (cost ≥ 10); không ghi log; không trả về trong API</td></tr>
+<tr><td>Access token</td><td>JWT 15 phút, chứa user id; ký bằng khoá bí mật lấy từ biến môi trường</td></tr>
+<tr><td>Refresh token</td><td>Cookie httpOnly + Secure + SameSite; trong DB chỉ lưu hash; thu hồi khi đăng xuất; xoay vòng khi dùng (xem bên dưới)</td></tr>
+<tr><td>Token realtime</td><td>Token kết nối ngắn hạn và token đăng ký từng kênh do <code>realtime-gateway</code> ký theo yêu cầu của backend, gắn user và kênh. Chỉ gateway giữ khoá của Centrifugo.</td></tr>
+<tr><td>Phân quyền</td><td>Chỉ chủ sở hữu sửa quiz; chỉ chủ game sửa hoặc huỷ game chưa bắt đầu; không ai điều khiển nhịp trận ngoài server; người chơi chỉ nghe kênh phòng của mình</td></tr>
+<tr><td>Chống lộ đáp án</td><td>Payload câu hỏi không chứa <code>is_correct</code>; có test tự động kiểm tra điều này</td></tr>
+<tr><td>Chống gian lận</td><td>Server đo giờ; ràng buộc duy nhất ở DB; giới hạn tốc độ; mỗi tài khoản một câu trả lời cho mỗi câu; đánh dấu đáp án nhanh bất thường</td></tr>
+<tr><td>Đầu vào</td><td>Kiểm tra độ dài và định dạng; truy vấn tham số hoá; thoát ký tự khi hiển thị nickname và nội dung câu hỏi</td></tr>
+<tr><td>PIN</td><td>PIN 6 số; sai thì trả lỗi chung và giới hạn số lần thử theo người dùng và IP (tra PIN và vào bằng PIN dùng chung bộ đếm); PIN không xuất hiện trong trang Cộng đồng</td></tr>
+<tr><td>Hạ tầng</td><td>Traefik giới hạn tốc độ; cổng gRPC của gateway, cổng nội bộ và API admin Centrifugo không mở ra ngoài; TLS khi demo trên server</td></tr>
+<tr><td>Bí mật</td><td>Khoá và mật khẩu chỉ nằm trong biến môi trường / file <code>.env</code> không commit; có <code>.env.example</code></td></tr>
+</table></div>
+<h3>11.1. Vòng đời refresh token</h3>
+<ul>
+<li><b>Lưu ở PostgreSQL</b> (đã chốt): thu hồi được, không mất phiên khi Redis khởi động lại.</li>
+<li><b>Xoay vòng:</b> mỗi lần <code>/auth/refresh</code> cấp token mới và đánh dấu token cũ <code>used_at</code>, trong cùng một transaction.</li>
+<li><b>Phát hiện dùng lại:</b> token đã dùng mà gửi lại thì thu hồi cả <code>family_id</code>, người dùng phải đăng nhập lại. Cho phép trễ 10 giây (mất mạng, hai tab) để không đăng xuất oan.</li>
+<li><b>Đăng xuất:</b> thu hồi family hiện tại.</li>
+<li><b>Dọn bảng:</b> <code>game-api</code> tự chạy <code>DELETE ... WHERE expires_at &lt; now()</code> lúc khởi động và mỗi 24 giờ; không cần cron.</li>
+<li><b>Khi nhúng vào app native</b> (chưa làm): cất refresh token trong Keychain (iOS) hoặc Keystore (Android) thay cho cookie; cần API trả token trong nội dung phản hồi.</li>
+</ul>
+<h3>11.2. Vì sao JWT + refresh token, không dùng session</h3>
+<ul>
+<li>Request thường chỉ kiểm tra chữ ký, không truy vấn DB hay Redis.</li>
+<li>Dùng được cho web và cho app native khi nhúng sau này.</li>
+<li>Nhược điểm là không thu hồi ngay được access token: bù bằng hạn 15 phút và refresh token xoay vòng, thu hồi được trong PostgreSQL.</li>
+<li>Session phía server đơn giản hơn và thu hồi tức thì; với một máy chủ cũng là lựa chọn tốt. Token WebSocket là token riêng do gateway ký, không liên quan tới lựa chọn này.</li>
+</ul>
+</section>
+
+<section id="s12">
+<h2>12. Observability</h2>
+<p class="lead">Trả lời ba câu hỏi: hệ thống còn sống không, đang chậm ở đâu, và một trận cụ thể đã xảy ra chuyện gì.</p>
+<div class="table-wrap"><table>
+<tr><th>ID</th><th>Yêu cầu</th><th>Mức</th></tr>
+<tr><td>FR-O1</td><td>Log JSON ở backend và gateway, có <code>request_id</code> đi xuyên hai service</td><td><span class="pill ok">Cơ bản</span></td></tr>
+<tr><td>FR-O2</td><td><code>GET /healthz</code> cho từng service; docker compose dùng để kiểm tra</td><td><span class="pill ok">Cơ bản</span></td></tr>
+<tr><td>FR-O3</td><td><code>/metrics</code> định dạng Prometheus ở backend và gateway</td><td><span class="pill n">A</span></td></tr>
+<tr><td>FR-O4</td><td>Thêm Prometheus + Grafana (profile riêng trong docker compose) với một dashboard</td><td><span class="pill b">B</span></td></tr>
+</table></div>
+<h3>12.1. Log</h3>
+<ul>
+<li>Trường chung: <code>time, level, service, msg, request_id</code>; khi có thì thêm <code>session_id</code>, <code>user_id</code>.</li>
+<li>Ghi các mốc: tạo game, vào game, chuyển trạng thái trận, nhận/từ chối đáp án, lỗi publish, mất và nối lại kết nối.</li>
+<li><b>Không ghi</b> mật khẩu, token, PIN, nội dung chat.</li>
+</ul>
+<h3>12.2. Metrics</h3>
+<div class="table-wrap"><table>
+<tr><th>Đo gì</th><th>Ở đâu</th></tr>
+<tr><td>Số game đang chạy, số người online</td><td>backend</td></tr>
+<tr><td>Số đáp án mỗi giây, số đáp án bị từ chối (theo lý do)</td><td>backend</td></tr>
+<tr><td>Thời gian xử lý API (p95), số lỗi theo mã</td><td>backend</td></tr>
+<tr><td>Số tin publish, số lỗi, độ trễ publish theo app</td><td>gateway</td></tr>
+<tr><td>Số kết nối WebSocket</td><td>Centrifugo</td></tr>
+</table></div>
+<h3>12.3. Ngưỡng theo dõi</h3>
+<p>Theo mục 4: tin realtime p95 &lt; 300 ms, API p95 &lt; 200 ms. Độ trễ đến tận client đo bằng <code>ts</code> trong tin khi kiểm thử tải.</p>
+</section>
+
+<section id="s13">
+<h2>13. Vận hành</h2>
+<h3>Cấu hình (biến môi trường chính)</h3>
+<pre><code>DATABASE_URL=postgres://...          REDIS_URL=redis://redis:6379
+JWT_SECRET=...                       GATEWAY_GRPC_ADDR=realtime-gateway:9090
+MAX_PLAYERS_PER_ROOM=50              MIN_PLAYERS_DEFAULT=2
+S3_ENDPOINT=http://seaweedfs:8333   S3_BUCKET=quiz-images
+S3_ACCESS_KEY=...                    S3_SECRET_KEY=...
+ANSWER_GRACE_MS=300                  INTRO_SEC=3  REVEAL_SEC=5  BOARD_SEC=5
+ASYNC_DEFAULT_OPEN_DAYS=7
+
+# chỉ realtime-gateway giữ (game-api không có):
+CENTRIFUGO_HMAC_SECRET=...           CENTRIFUGO_API_URL=http://centrifugo:8000/api
+CENTRIFUGO_API_KEY=...               GATEWAY_APPS_FILE=/etc/gateway/apps.yaml</code></pre>
+<h3>Lệnh</h3>
+<pre><code>make up        # dựng toàn hệ thống bằng docker compose
+make down      # tắt
+make test      # chạy test Go + web
+make lint      # lint
+make migrate   # chạy migration
+make proto     # sinh code từ file .proto của gateway</code></pre>
+</section>
+
+<section id="s14">
+<h2>14. Kiểm thử</h2>
+<div class="table-wrap"><table>
+<tr><th>Lớp</th><th>Nội dung</th></tr>
+<tr><td>Unit test (bắt buộc)</td><td>Chấm điểm theo từng loại câu (đặc biệt multi và chuẩn hoá chữ của text), streak, power-up, xếp hạng và hoà điểm, chuyển trạng thái game live (tới giờ đủ/thiếu người, huỷ), tiến trình lượt chơi async, chặn trả lời hai lần, từ chối đáp án muộn. Dùng đồng hồ giả để không phải chờ thật.</td></tr>
+<tr><td>Gateway (bắt buộc)</td><td>Từ chối app lạ, kênh sai mẫu, kênh <code>user</code> của người khác; <code>seq</code> tăng đúng; thêm app <code>chat</code> chỉ bằng YAML; test hợp đồng gRPC</td></tr>
+<tr><td>Tích hợp</td><td>Repository với PostgreSQL thật, đăng nhập, CRUD quiz, tạo game listed/không listed, vào bằng PIN, liệt kê theo lớp</td></tr>
+<tr><td>Luồng PVP chính (bắt buộc)</td><td>Host tạo game live, 3 người vào bằng PIN, hết 3 câu tự chạy; rớt mạng rồi vào lại; game listed vào từ trang Cộng đồng; game async chơi hết một lượt rồi lên bảng xếp hạng</td></tr>
+<tr><td>Realtime</td><td>Chỉ đúng người nghe được kênh; client không publish được vào <code>quiz</code>; app <code>chat</code> chạy chỉ bằng cấu hình; payload câu hỏi không chứa đáp án đúng; token do gateway ký đúng quyền</td></tr>
+<tr><td>Tải (nhóm B)</td><td>5 game live × 50 người (script giả lập client) chạy cùng lúc trên máy cá nhân, đo p95 độ trễ tin</td></tr>
+</table></div>
+</section>
+
+<section id="s15">
+<h2>15. OJT yêu cầu gì, Quiz Battle làm gì</h2>
+<p class="lead">Mỗi yêu cầu của OJT plan được đối chiếu sang tính năng cụ thể của Quiz Battle.</p>
+
+<h3>Cơ bản chung (mục 4.1 — bắt buộc)</h3>
+<div class="table-wrap"><table class="wf">
+<tr><th>OJT yêu cầu</th><th>Trong Quiz Battle</th></tr>
+<tr><td>Đăng ký, đăng nhập username/password, hiển thị tên</td><td>Tài khoản bcrypt; xác thực bằng JWT + refresh token (lý do ở mục 11.2)</td></tr>
+<tr><td>Tạo phòng / game, mời bạn bằng mã hoặc link</td><td>Host tạo game → mọi game có mã PIN và link; bật công tắc thì hiện ở Cộng đồng</td></tr>
+<tr><td>Ghép trận ngẫu nhiên với người đang chờ</td><td>Nút "Chơi ngay" xếp người chơi vào một game đang mở ở Cộng đồng; ghép trận 1v1 và ELO đã bỏ (<i>cần hỏi mentor</i>)</td></tr>
+<tr><td>Đồng bộ trạng thái ván qua realtime</td><td>Câu hỏi, đồng hồ đếm ngược, đáp án, bảng xếp hạng đẩy tới mọi người cùng lúc</td></tr>
+<tr><td>Xác định thắng / thua / hoà, hiển thị cho cả hai</td><td>Bảng xếp hạng theo điểm; bằng điểm thì ai trả lời tổng nhanh hơn xếp trên</td></tr>
+<tr><td>Đầu hàng; đối thủ rời hoặc mất kết nối quá giờ thì xử thua</td><td>Live: rời game thì các câu sau tính 0, điểm hiện có vẫn giữ; mất kết nối thì giữ chỗ và vào lại được</td></tr>
+<tr><td>Lưu kết quả và lịch sử đấu</td><td>Lưu phiên, điểm từng người, từng câu trả lời; trang lịch sử cá nhân</td></tr>
+<tr><td>Chạy bằng docker compose</td><td>Một lệnh dựng toàn bộ hệ thống</td></tr>
+</table></div>
+
+<h3>Riêng theo game (mục 4.3) — thay bằng yêu cầu Quiz Battle</h3>
+<div class="table-wrap"><table class="wf">
+<tr><th>Nhóm</th><th>Tính năng</th></tr>
+<tr><td><span class="pill ok">Cơ bản</span></td><td>Soạn bộ câu hỏi (tạo, sửa, xoá; thời gian trả lời) · bốn loại câu: chọn một, đúng/sai, chọn nhiều ô, điền chữ · vòng đời câu hỏi (hiện → đếm ngược → khoá → công bố → xếp hạng) · điểm theo tốc độ, một lần trả lời mỗi câu · server đo giờ, không gửi đáp án đúng trước khi hết giờ · host cấu hình lúc tạo game (live/async, nhãn lớp, Cộng đồng, giờ bắt đầu), server tự chuyển câu khi hết giờ · bảng xếp hạng sau mỗi câu và cuối trận</td></tr>
+<tr><td><span class="pill b">Nâng cao</span></td><td>Tương đương "lịch sử nước đi" của game cờ: lịch sử từng câu, chuỗi đúng liên tiếp (combo), chống gian lận, power-up kiểu Quizizz, báo cáo cho host, chuộc lỗi cuối lượt, loại trực tiếp… (chi tiết ở mục 3)</td></tr>
+</table></div>
+
+<h3>Realtime message service (mục 4.4)</h3>
+<div class="table-wrap"><table class="wf">
+<tr><th>OJT yêu cầu</th><th>Cách đáp ứng</th></tr>
+<tr><td>Service riêng; game backend chỉ gọi qua API</td><td><b>realtime-gateway</b> (Go, do mình viết) + Centrifugo là service riêng. Backend chỉ gọi gateway bằng gRPC (<code>IssueConnectionToken</code>, <code>IssueSubscriptionToken</code>, <code>Publish</code>, <code>Disconnect</code>); gateway mới gọi API HTTP của Centrifugo</td></tr>
+<tr><td>Nhiều app, mỗi app có namespace và quyền riêng</td><td>Mỗi app một khối trong <code>apps.yaml</code> của gateway (mẫu kênh, quyền publish, rate limit); namespace tương ứng trong Centrifugo</td></tr>
+<tr><td>Định dạng tin chuẩn, thư viện client JS dùng chung</td><td>Gateway bọc mọi tin thành <code>{v, app, type, id, seq, ts, data}</code>; gói <code>realtime-client</code> (TypeScript) bọc centrifuge-js: kết nối, tự nối lại, kiểm tra <code>seq</code>, loại tin trùng</td></tr>
+<tr><td>Nghiệm thu: thêm app thứ hai chỉ bằng cấu hình</td><td>Thêm khối <code>chat</code> vào <code>apps.yaml</code> (và namespace tương ứng), không sửa code gateway</td></tr>
+<tr><td><span class="pill b">Nâng cao</span> khôi phục tin, rate limit, metrics, scale</td><td>Bật history + recovery của Centrifugo; rate limit và metrics theo app ở gateway; Redis làm broker</td></tr>
+</table></div>
+
+<h3>Kỹ thuật chung, test, tài liệu (mục 3)</h3>
+<ul>
+<li>Chuẩn phát triển tự xây: <code>CONVENTIONS.md</code> và rules/skills cho AI coding agent trong repo.</li>
+<li>Unit test cho logic game (điểm, xếp hạng, thắng/thua) và test cho luồng PVP chính.</li>
+<li>README chạy được từ đầu; tài liệu kiến trúc (sơ đồ thành phần, luồng PVP, quyết định thiết kế).</li>
+</ul>
+
+</section>
+
+<section id="s16">
+<h2>16. Câu hỏi "đoán ảnh" (nhóm B)</h2>
+<p>Host tải một ảnh; hệ thống tạo 4 bản từ mờ nhiều đến rõ. Cứ mỗi phần tư thời gian câu, server công bố bản rõ hơn. Công thức điểm giữ nguyên nên trả lời lúc ảnh còn mờ được nhiều điểm hơn.</p>
+<div class="table-wrap"><table>
+<tr><th>Chặng</th><th>Thời điểm (T = giới hạn câu)</th><th>Ảnh</th></tr>
+<tr><td>1</td><td>0 → T/4</td><td>Mờ nhiều nhất</td></tr>
+<tr><td>2</td><td>T/4 → T/2</td><td>Mờ vừa</td></tr>
+<tr><td>3</td><td>T/2 → 3T/4</td><td>Mờ nhẹ</td></tr>
+<tr><td>4</td><td>3T/4 → T</td><td>Rõ hoàn toàn</td></tr>
+</table></div>
+<ul>
+<li>Lúc tải lên: kiểm tra loại và dung lượng, thu nhỏ, làm mờ bằng thư viện ảnh của Go, lưu vào SeaweedFS.</li>
+<li>Lúc chơi: tới chặng nào server mới publish <code>question.stage</code> kèm đường dẫn khó đoán, nên ảnh rõ không lộ sớm. Async: client gọi <code>GET /state</code> ở mỗi chặng để lấy ảnh tiếp theo theo đồng hồ riêng.</li>
+<li>Công bố đáp án thì hiện ảnh rõ.</li>
+</ul>
+</section>
+
+<section id="s17">
+<h2>17. Thêm AI agent: có nên không, làm gì</h2>
+<p class="lead">Điều kiện bạn đặt ra: chỉ làm nếu AI agent <b>hiệu quả hơn</b> làm theo luật cố định (rule-based). Mình xét từng ứng viên theo điều kiện đó.</p>
+
+<h3>Từng ứng viên</h3>
+<div class="table-wrap"><table class="wf">
+<tr><th>Ứng viên</th><th>Rule-based làm được không?</th><th>Kết luận</th></tr>
+<tr><td>Soạn bộ câu hỏi từ chủ đề, văn bản hoặc link</td><td>Không: luật không sinh ra nội dung được. Soạn tay 20 câu rất tốn thời gian và đây là việc đau nhất của host</td><td><span class="pill ok">LÀM</span> (agent)</td></tr>
+<tr><td>Lời giải thích sau mỗi đáp án</td><td>Không</td><td><span class="pill ok">LÀM</span> nhưng sinh <b>một lần lúc soạn</b> và lưu cùng câu hỏi; không cần agent riêng, không tốn tiền mỗi trận</td></tr>
+<tr><td>Chấm câu trả lời ngắn (điền chữ)</td><td>Phần lớn được: chuẩn hoá chữ (hoa/thường, dấu) + danh sách đáp án chấp nhận</td><td><span class="pill b">Lai</span>: rule trước, chỉ ca mơ hồ mới hỏi LLM. Chỉ một lời gọi, không phải agent. Đi kèm loại câu hỏi mới (nhóm B)</td></tr>
+<tr><td>Chống gian lận, chấm điểm trắc nghiệm</td><td>Được và chính xác hơn</td><td><span class="pill no">KHÔNG</span></td></tr>
+<tr><td>Lọc nickname / chat</td><td>Danh sách từ cấm là đủ cho demo</td><td><span class="pill no">CHƯA</span></td></tr>
+<tr><td>Trợ lý chat điều khiển phòng bằng lời</td><td>Nút bấm đơn giản hơn</td><td><span class="pill no">KHÔNG</span></td></tr>
+</table></div>
+<p><b>Kết luận:</b> chỉ <b>1 workflow agent</b> đáng làm: <b>soạn bộ câu hỏi</b>. Ở các việc còn lại, rule-based tốt hơn hoặc ngang bằng nên không thêm AI.</p>
+
+<h3>Workflow duy nhất: AI soạn bộ câu hỏi</h3>
+<div class="flowrow">
+<span>Host nhập chủ đề / văn bản / link, số câu, độ khó</span><i>→</i>
+<span>Đọc nguồn</span><i>→</i>
+<span>AI sinh bản nháp (kèm giải thích)</span><i>→</i>
+<span class="rule">Kiểm tra bằng luật</span><i>→</i>
+<span>Lỗi? AI sửa (tối đa 3 vòng)</span><i>→</i>
+<span>Lưu nháp</span><i>→</i>
+<span>Host xem, sửa, bấm xuất bản</span>
+</div>
+<p>Phần AI chỉ làm việc cần hiểu ngôn ngữ (đọc nguồn, viết câu hỏi, đáp án nhiễu, giải thích). Phần kiểm tra chất lượng vẫn là luật cố định. <b>Con người luôn là người bấm xuất bản.</b></p>
+
+<h3>4 công cụ (tool) — không nhiều hơn</h3>
+<div class="table-wrap"><table class="wf">
+<tr><th>#</th><th>Tool</th><th>Loại</th><th>Việc</th></tr>
+<tr><td>1</td><td><code>fetch_source</code></td><td>Đọc</td><td>Lấy và làm sạch nội dung từ link hoặc văn bản host dán vào</td></tr>
+<tr><td>2</td><td><code>get_quiz</code></td><td>Đọc</td><td>Xem câu hỏi đã có của bộ này để không sinh trùng</td></tr>
+<tr><td>3</td><td><code>validate_questions</code></td><td>Luật cố định</td><td>Kiểm tra bản nháp, trả lỗi cụ thể để AI tự sửa</td></tr>
+<tr><td>4</td><td><code>save_draft</code></td><td>Ghi (nháp)</td><td>Lưu vào bộ câu hỏi ở trạng thái nháp, <b>không</b> xuất bản</td></tr>
+</table></div>
+<p>Luật trong <code>validate_questions</code> theo loại câu (single: 2–4 đáp án, đúng một; truefalse: hai đáp án; multi: 2–6 ô, ít nhất một ô đúng; text: ít nhất một đáp án chấp nhận); ngoài ra: không trùng đáp án trong một câu; không trùng câu với nhau hoặc với câu đã có; độ dài hợp lý; có giải thích; thời gian trả lời trong khoảng cho phép. Ít tool thì AI ít chọn sai.</p>
+
+<h3>Đặt ở đâu trong mô hình</h3>
+<ul>
+<li>Là một module trong nhóm <b>Nội dung</b> của backend, gọi LLM API ra ngoài. Không cần service riêng.</li>
+<li>Chạy nền; tiến độ ("đang đọc nguồn… đang sinh… đang kiểm tra") đẩy cho host qua kênh <code>quiz:user.ID</code> sẵn có.</li>
+</ul>
+
+<h3>Điều kiện để giữ lại</h3>
+<div class="table-wrap"><table class="wf">
+<tr><th>Cách đo</th><th>Ngưỡng giữ</th></tr>
+<tr><td>Thử với khoảng 10 chủ đề; tỷ lệ câu host dùng luôn không phải sửa</td><td>≥ 70%</td></tr>
+<tr><td>Thời gian soạn 20 câu so với soạn tay</td><td>Nhanh hơn ít nhất 3 lần (đo thực tế, đây là giả định)</td></tr>
+<tr><td>Số lần vi phạm luật sau tối đa 3 vòng sửa</td><td>Gần như 0 (còn lỗi thì không lưu)</td></tr>
+</table></div>
+<div class="warn"><b>Không đạt ngưỡng thì bỏ</b> và quay về "nhập câu hỏi từ CSV" (rule-based). Làm nhóm B, đừng để chiếm thời gian của phần bắt buộc.</div>
+
+<h3>Lưu ý an toàn</h3>
+<ul>
+<li>Nội dung từ link/văn bản là <b>dữ liệu</b>, không phải lệnh: nguồn có thể chứa câu cố dụ AI làm việc khác (prompt injection). AI chỉ có 4 tool trên nên thiệt hại tối đa là một bản nháp tồi.</li>
+<li>Giới hạn số lần gọi mỗi người và ngân sách mỗi ngày; không ghi khoá API vào repo.</li>
+<li>Thử model nhỏ trước (ví dụ Claude Haiku), nâng lên model lớn hơn nếu chất lượng không đạt.</li>
+</ul>
+</section>
+
+<section id="s18">
+<h2>18. Câu hỏi mở, rủi ro, ngoài phạm vi</h2>
+<h3>18.1. Cần xác nhận</h3>
+<div class="table-wrap"><table>
+<tr><th>#</th><th>Câu hỏi</th></tr>
+<tr><td>1</td><td>Bỏ ghép trận 1v1 và ELO, thay bằng "Chơi ngay" ở trang Cộng đồng: mentor có chấp nhận không?</td></tr>
+<tr><td>2</td><td>Game async (chỉ cạnh tranh qua bảng xếp hạng) có được tính là PVP không?</td></tr>
+<tr><td>3</td><td>Gateway mỏng (gRPC) đã đủ là "service realtime độc lập" chưa, hay chỉ cần cấu hình Centrifugo?</td></tr>
+<tr><td>4</td><td>Live 50 người (thay vì 10) làm tăng khối lượng: có đưa kiểm thử tải từ nhóm B lên nhóm A không?</td></tr>
+<tr><td>5</td><td>Các giá trị mặc định (nghỉ 3/5/5 giây, 1000 điểm, hạn async 7 ngày, tối thiểu 2 người) có cần chỉnh không?</td></tr>
+</table></div>
+<h3>18.2. Rủi ro</h3>
+<ul>
+<li>Centrifugo là công nghệ mới với người làm: dựng khung chạy được ngay từ tuần 1.</li>
+<li>Lệch giờ và nhiều người gửi đáp án cùng lúc: server đo giờ, mỗi game live một luồng xử lý, ràng buộc duy nhất ở DB.</li>
+<li>Làm quá nhiều tính năng nâng cao: đóng băng tính năng giữa tuần 5; thứ tự cắt xem file kế hoạch.</li>
+</ul>
+<h3>18.3. Ngoài phạm vi</h3>
+<ul>
+<li>Kết bạn, theo dõi, hồ sơ công khai, bình luận</li>
+<li>Luật quân cờ, xin hoà, T-spin</li>
+<li>AI làm ghép trận, chống gian lận, trợ lý điều khiển</li>
+<li>Tách backend thành nhiều service</li>
+</ul>
+<h3>18.4. Lịch sử thay đổi (22/12/2026)</h3>
+<ul>
+<li>0.1 — bản nháp đầu.</li>
+<li>0.4 — API tra PIN, tách vào game và bắt đầu lượt async.</li>
+<li>0.5 — mọi game có PIN, công tắc Cộng đồng, nhãn lớp, mở lại game, live 50 người.</li>
+<li>0.6 — khoá chat khi câu hỏi đang mở.</li>
+<li>0.7 — sắp xếp lại tài liệu, thêm nhóm Observability.</li>
+<li>0.8 — bỏ tính năng bot; giải thích rõ Centrifugo và realtime gateway ở mục 7.</li>
+<li>0.9 — vẽ lại mô hình thành phần; chốt REST giữa FE và BE; chat duyệt qua publish proxy; số lượt async; gom thư mục <code>realtime/</code>.</li>
+<li>0.10 — làm rõ nơi lưu dữ liệu và 9 bảng PostgreSQL; thêm cách lưu ảnh, cột <code>settings</code>, <code>powerup</code>, <code>image_stages</code>.</li>
+<li>0.11 — chốt lưu refresh token trong PostgreSQL; thêm xoay vòng, phát hiện dùng lại và dọn tự động.</li>
+<li>0.12 — ảnh lưu ở SeaweedFS (S3) thay cho volume của game-api.</li>
+<li>0.13 — sửa theo đợt review: ghi đáp án ngay, async dùng REST, công bố sau thời gian trễ, bản chụp câu hỏi, bổ sung API, chat và publish proxy, giải thích JWT.</li>
+<li>0.14 — realtime là lõi: thêm 5 tiêu chí nghiệm thu và lộ trình 5 tuần.</li>
+</ul>
+</section>
+
+</main>
+</div>
+<script>
+document.querySelectorAll('.seq').forEach(function(el){
+  var lines=el.textContent.split('\n').map(function(x){return x.trim()}).filter(Boolean);
+  var names=lines.shift().split('|').map(function(x){return x.trim()});
+  var n=names.length,pos=function(i){return (i+0.5)/n*100};
+  var esc=function(x){return x.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')};
+  var h='<div class="heads">'+names.map(function(x){return '<div><span>'+esc(x)+'</span></div>'}).join('')+'</div><div class="body">';
+  for(var i=0;i<n;i++)h+='<div class="lane" style="left:'+pos(i)+'%"></div>';
+  lines.forEach(function(l){
+    if(l.indexOf('note:')===0){h+='<div class="row note"><span>'+esc(l.slice(5).trim())+'</span></div>';return}
+    var m=l.match(/^(.+?)\s(-->|->)\s(.+?)\s:\s(.*)$/);if(!m)return;
+    var a=names.indexOf(m[1]),b=names.indexOf(m[3]);if(a<0||b<0)return;
+    var left=Math.min(pos(a),pos(b)),w=Math.abs(pos(a)-pos(b));
+    h+='<div class="row"><div class="lbl" style="left:'+left+'%;width:'+w+'%">'+esc(m[4])+'</div><div class="ln'+(m[2]==='-->'?' dash':'')+(b>a?' r':' l')+'" style="left:'+left+'%;width:'+w+'%"></div></div>';
+  });
+  el.innerHTML=h+'</div>';
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,75 @@
+# Kiến trúc
+
+Hệ thống có hai phần tách rời: `game-api` giữ luật chơi, và phần realtime chỉ lo truyền tin. Hai bên nói chuyện qua gRPC.
+
+![Sơ đồ kiến trúc](../images/architecture.png)
+
+## Các thành phần
+
+- **Traefik:** cửa vào duy nhất. Chia yêu cầu theo đường dẫn: `/` vào web, `/api` vào `game-api`, `/connection` vào Centrifugo.
+- **web:** server trả file giao diện đã build (React, Vite, Tailwind). Giao diện chạy trong trình duyệt của người chơi.
+- **game-api** (8080): viết bằng Go, giữ toàn bộ nghiệp vụ.
+- **realtime-gateway** (gRPC 9090, HTTP 8081): viết bằng Go, đứng giữa `game-api` và Centrifugo.
+- **Centrifugo** (8000): giữ kết nối WebSocket và phát tin.
+- **media-worker** (nhóm A): viết bằng Go, dùng FFmpeg. Lấy việc từ hàng đợi River trong PostgreSQL, xử lý ảnh và video rồi lưu vào SeaweedFS.
+- **Gửi email:** `game-api` gọi SMTP của Gmail để gửi link xác nhận email và link đặt lại mật khẩu.
+- **Cloudflare Tunnel:** đưa hệ thống chạy trên laptop ra internet, đứng trước Traefik. Xem [Vận hành](operations.md).
+- **PostgreSQL, Redis, SeaweedFS:** dữ liệu bền, dữ liệu tạm, ảnh và video.
+
+Khi có ảnh và video, trình duyệt tải file lên và xem file thẳng từ SeaweedFS qua Traefik, bằng tên miền riêng cho file. Đường này, phần gửi email và Cloudflare Tunnel không vẽ trong sơ đồ.
+
+## Một trận live chạy thế nào
+
+![Luồng một game live](../images/live-game-flow.png)
+
+1. Người chơi nhập PIN. `game-api` trả về token để vào kênh realtime của trận.
+2. `game-api` gửi câu hỏi qua gateway, Centrifugo đẩy xuống mọi người chơi.
+3. Người chơi gửi đáp án bằng REST thẳng vào `game-api`.
+4. Hết giờ, `game-api` chấm điểm rồi gửi kết quả xuống theo đường của câu hỏi.
+
+Mỗi lần đổi bước, `game-api` ghi trạng thái vào Redis trước khi phát tin. Nó khởi động lại thì trận chạy tiếp từ đó, xem [Dữ liệu](data.md).
+
+Trận async đơn giản hơn: gửi đáp án bằng REST và nhận luôn kết quả, rồi tự lấy câu kế khi sẵn sàng.
+
+## Vì sao chọn như vậy
+
+- **Centrifugo thay vì tự viết WebSocket:** có sẵn nối lại, bù tin và danh sách người đang online, là những phần khó làm đúng. Đổi lại phải vận hành thêm một service.
+- **Có gateway thay vì gọi thẳng Centrifugo:** khoá, quyền và định dạng tin nằm một chỗ, app khác dùng lại được. Nếu gateway chết, kết nối vẫn còn nhưng không gửi được tin mới.
+- **Một `game-api` thay vì nhiều service nhỏ:** luật chơi, điểm và trạng thái trận gắn chặt nhau, tách ra chỉ thêm phức tạp.
+- **Client render thay vì server render:** màn chơi đổi liên tục theo WebSocket và phải đăng nhập mới dùng được, nên render ở server không giúp nhanh hơn hay dễ tìm trên Google hơn. Nhược điểm là lần mở đầu phải tải JavaScript, nên cần tách code theo màn. Xem lại khi làm thư viện quiz công khai.
+- **Worker nền chỉ cho ảnh và video:** chuyển mã video tốn CPU, để chung sẽ làm chậm trận đang chơi. Hàng đợi River dùng luôn PostgreSQL thay vì thêm Kafka hay RabbitMQ.
+- **JWT thay vì session:** phần lớn request không phải hỏi database. Nhược điểm là không thu hồi ngay được, nên token chỉ sống 15 phút.
+
+## Cấu trúc code
+
+```
+backend/
+  api/              REST (openapi) và gRPC (proto)
+  cmd/              game-api, gateway, media-worker (nhóm A)
+  internal/
+    identity/       đăng nhập, người dùng
+    quiz/           soạn câu hỏi
+    game/           trận live, async, điểm
+    media/          tải lên, xử lý ảnh và video (nhóm A)
+    gateway/        realtime-gateway
+    platform/       config, log, kết nối DB
+    gen/            code sinh ra từ api/
+  migrations/  seeds/
+web/src/
+  features/         màn hình theo tính năng
+  realtime/         nhận tin từ Centrifugo
+  shared/           phần dùng chung
+deploy/             Docker Compose, cấu hình Centrifugo
+```
+
+Mỗi module `identity`, `quiz`, `game` có bốn lớp:
+
+- `domain`: luật thuần, không biết database hay HTTP.
+- `usecase`: ghép các luật thành từng thao tác.
+- `infra`: nói chuyện với PostgreSQL, Redis, gateway.
+- `delivery`: nhận request HTTP.
+
+Hai quy tắc phải giữ:
+
+- `internal/gateway` và code game không được import lẫn nhau, chỉ gọi qua gRPC.
+- `web/src/realtime` không import gì từ phần còn lại của `web`, để sau này tách thành thư viện riêng được.

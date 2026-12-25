@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quiz Battle — Kế hoạch (bản dễ đọc)</title>
+<style>
+:root{--bg:#f7f8fa;--card:#fff;--text:#1f2430;--muted:#6b7280;--accent:#8b5cf6;--soft:#f1eaff;--border:#e5e7eb;--codebg:#f1f5f9;--ok:#047857;--okbg:#d1fae5;--warn:#b45309;--warnbg:#fef3c7}
+@media(prefers-color-scheme:dark){:root{--bg:#12141a;--card:#1b1e27;--text:#e6e8ee;--muted:#9aa1b0;--accent:#a78bfa;--soft:#2a2347;--border:#2b2f3b;--codebg:#10141b;--ok:#6ee7b7;--okbg:#12372c;--warn:#fcd34d;--warnbg:#3a2e0e}}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font:17px/1.7 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+.top{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--border);padding:10px 16px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.top a{color:var(--text);text-decoration:none;font-size:14px;padding:4px 12px;border-radius:99px}
+.top a:hover{background:var(--soft);color:var(--accent)}
+.top .home{margin-left:auto;background:#111827;color:#fff}
+main{max-width:860px;margin:0 auto;padding:28px 18px 90px}
+.hero{background:linear-gradient(135deg,#8b5cf6,#10b981);color:#fff;border-radius:16px;padding:30px;margin-bottom:26px}
+.hero h1{margin:0 0 8px;font-size:28px;line-height:1.25}.hero p{margin:0;opacity:.95}
+.prog{margin-top:16px;background:rgba(255,255,255,.25);border-radius:99px;height:10px;overflow:hidden}
+.prog i{display:block;height:100%;width:0;background:#fff;transition:.3s}
+.progtxt{font-size:13px;margin-top:6px}
+section{margin:0 0 38px}
+h2{font-size:24px;margin:0 0 6px}
+.lead{color:var(--muted);margin:0 0 14px}
+h3{font-size:17px;margin:18px 0 6px}
+ul{padding-left:22px;margin:6px 0}li{margin:4px 0}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px 18px}
+.card h3{margin:0 0 4px;color:var(--accent);font-size:16px}
+.card p{margin:0;font-size:15px}
+.card ul{font-size:15px}
+.big{font-size:19px}
+pre{background:var(--codebg);border:1px solid var(--border);border-radius:10px;padding:14px;overflow-x:auto;font:13px/1.55 ui-monospace,Menlo,monospace;margin:10px 0}
+code{font:13px ui-monospace,Menlo,monospace;background:var(--codebg);padding:1px 6px;border-radius:5px}
+pre code{background:none;padding:0}
+.table-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:10px;margin:10px 0;background:var(--card)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--border);vertical-align:top}
+th{background:var(--soft)}tr:last-child td{border-bottom:0}
+.note{background:var(--soft);border-left:4px solid var(--accent);padding:10px 14px;border-radius:6px;margin:12px 0;font-size:15.5px}
+.warn{background:var(--warnbg);border-left:4px solid var(--warn);padding:10px 14px;border-radius:6px;margin:12px 0;font-size:15.5px}
+.pill{display:inline-block;font-size:12px;font-weight:700;padding:1px 9px;border-radius:99px}
+.pill.a{background:var(--okbg);color:var(--ok)}.pill.b{background:var(--warnbg);color:var(--warn)}
+details.more{border:1px solid var(--border);border-radius:12px;background:var(--card);margin:10px 0}
+details.more>summary{cursor:pointer;padding:12px 16px;font-weight:600}
+details.more .in{padding:0 16px 14px}
+.week{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px 18px;margin:12px 0}
+.week h3{margin:0;color:var(--accent);font-size:18px}
+.week .goal{margin:2px 0 8px;font-weight:600}
+.day{margin:10px 0}.day h4{margin:0 0 2px;font-size:14px;color:var(--muted)}
+.task{display:flex;gap:9px;align-items:flex-start;padding:2px 0;font-size:15.5px}
+.task input{margin-top:7px;width:16px;height:16px;accent-color:var(--accent);flex-shrink:0}
+.task.done span{text-decoration:line-through;color:var(--muted)}
+svg.dia{width:100%;height:auto;margin:10px 0;border:1px solid var(--border);border-radius:12px;background:var(--card)}
+svg.dia .bx{fill:var(--soft);stroke:var(--accent);stroke-width:2}
+svg.dia .bx.db{fill:var(--okbg);stroke:var(--ok)}
+svg.dia .bx.ext{fill:var(--card);stroke:var(--muted)}
+svg.dia text{fill:var(--text);font:600 13px -apple-system,Segoe UI,sans-serif;text-anchor:middle}
+svg.dia text.sm{font-weight:400;font-size:11px;fill:var(--muted)}
+svg.dia text.lb{font-weight:600;font-size:11.5px;fill:var(--accent)}
+svg.dia .ar{stroke:#2563eb;stroke-width:2;fill:none;marker-end:url(#ah)}
+.seq{position:relative;margin:12px 0;padding:0 8px 8px;border:1px solid var(--border);border-radius:10px;background:var(--codebg);overflow:hidden}
+.seq .heads{display:flex;padding-top:10px}
+.seq .heads div{flex:1;text-align:center;font-weight:700;font-size:12.5px}
+.seq .heads span{display:inline-block;background:var(--card);border:1px solid var(--border);border-radius:8px;padding:2px 10px}
+.seq .body{position:relative;padding-bottom:4px}
+.seq .lane{position:absolute;top:0;bottom:0;width:0;border-left:2px dashed var(--border)}
+.seq .row{position:relative;height:44px}
+.seq .row.note{height:32px;background:none;border:0;margin:0;padding:0}
+.seq .row.note span{position:absolute;left:50%;transform:translateX(-50%);top:4px;font-size:12px;color:var(--muted);font-style:italic;background:var(--codebg);padding:0 8px;white-space:nowrap;border:1px dashed var(--border);border-radius:6px}
+.seq .lbl{position:absolute;top:0;text-align:center;font-size:11.5px;line-height:1.2;padding:0 4px}
+.seq .ln{position:absolute;top:34px;height:0;border-top:2px solid #2563eb}
+.seq .ln.dash{border-top-style:dashed;border-top-color:#c2410c}
+.seq .ln:after{content:"";position:absolute;top:-6px;border:5px solid transparent}
+.seq .ln.r:after{right:-1px;border-left:9px solid #2563eb;border-right:0}
+.seq .ln.l:after{left:-1px;border-right:9px solid #2563eb;border-left:0}
+.seq .ln.dash.r:after{border-left-color:#c2410c}
+.seq .ln.dash.l:after{border-right-color:#c2410c}
+@media(max-width:700px){body{font-size:16px}.hero h1{font-size:22px}}
+@media print{.top{display:none}details.more{break-inside:avoid}}
+</style>
+<link rel="stylesheet" href="../assets/theme.css">
+</head>
+<body>
+<a class="homebtn" href="../index.html" style="position:fixed;top:10px;right:14px;z-index:9;background:#111827;color:#fff;padding:6px 14px;border-radius:99px;text-decoration:none;font-size:14px">‹ Trang chung</a>
+<style>@media print{.homebtn{display:none}}</style>
+<div class="notice" style="background:var(--main-soft);color:var(--ink);border-bottom:2px solid var(--main);padding:10px 18px;font-size:15px">Bản 22/12 (sau khi chốt mô hình game): game do host tạo, public/private, live/async; gateway mỏng dùng gRPC. Chi tiết sản phẩm ở <a href="quiz-battle-docs.html">Tài liệu dự án</a>, mô hình ở <a href="quiz-battle-docs.html#s16">Tài liệu dự án, mục 7</a>.</div>
+<div class="top">
+<a href="#tomtat">Tóm tắt</a><a href="#duyet">Cần duyệt</a><a href="#lotrinh">Lộ trình</a><a href="#tinhnang">Tính năng</a><a href="#kythuat">Chi tiết kỹ thuật</a><a href="#rui-ro">Rủi ro</a><a href="#rubric">Rubric</a>
+</div>
+<main>
+
+<div class="hero">
+<h1>Quiz Battle — kế hoạch 5 tuần</h1>
+<p>Game đố vui kiểu Quizizz (Wayground): nhiều loại câu hỏi, chơi live hoặc tự chơi theo nhịp riêng. Đọc phần "Tóm tắt" và "Cần duyệt" là đủ để quyết định; phần còn lại để tra cứu khi làm.</p>
+<div class="prog"><i id="bar"></i></div>
+<div class="progtxt" id="progtxt"></div>
+</div>
+
+<section id="tomtat">
+<h2>Tóm tắt</h2>
+<p class="lead">Làm cái gì, làm bằng gì, xong lúc nào.</p>
+<div class="cards">
+<div class="card"><h3>Làm gì</h3><p>Host tạo game một lần (chọn <b>live</b> hoặc <b>async</b>, <b>public</b> hoặc <b>private</b>), server tự chạy. Người chơi bấm vào game public hoặc nhập PIN game private, trả lời càng nhanh điểm càng cao, rồi lên bảng xếp hạng.</p></div>
+<div class="card"><h3>Làm bằng gì</h3><p>Go (backend) · React + Vite (web) · realtime-gateway (Go, gRPC) + Centrifugo (realtime) · PostgreSQL + Redis · Docker Compose + Traefik.</p></div>
+<div class="card"><h3>Nguyên tắc</h3><p>Server quyết định mọi thứ (luật, giờ, điểm). Phần realtime (gateway + Centrifugo + thư viện client) là service riêng, chỉ truyền tin, không biết gì về game; game và chat là hai app dùng nó.</p></div>
+<div class="card"><h3>Tiến độ</h3><p><b>Tuần 1–3:</b> xong toàn bộ phần bắt buộc.<br><b>Tuần 4–5:</b> tính năng thêm, hoàn thiện, demo.</p></div>
+</div>
+
+<h3>Bức tranh tổng thể</h3>
+<svg class="dia" viewBox="0 0 860 290" role="img" aria-label="Sơ đồ tổng thể">
+<defs><marker id="ah" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#2563eb"/></marker></defs>
+<path class="ar" d="M110 138 H160"/>
+<path class="ar" d="M270 125 L340 70"/><text class="lb" x="288" y="92">/api</text>
+<path class="ar" d="M270 142 H520"/><text class="lb" x="400" y="134">/connection (WebSocket)</text>
+<path class="ar" d="M215 166 V210"/>
+<path class="ar" d="M470 48 H520"/><text class="lb" x="495" y="40">gRPC</text>
+<path class="ar" d="M585 76 V110"/><text class="lb" x="604" y="98">HTTP</text>
+<path class="ar" d="M405 76 V210"/>
+<path class="ar" d="M585 166 V210"/>
+<rect class="bx ext" x="10" y="110" width="100" height="56" rx="10"/><text x="60" y="142">Trình duyệt</text>
+<rect class="bx" x="160" y="110" width="110" height="56" rx="10"/><text x="215" y="134">Traefik</text><text class="sm" x="215" y="150">cổng vào</text>
+<rect class="bx" x="340" y="20" width="130" height="56" rx="10"/><text x="405" y="44">game-api</text><text class="sm" x="405" y="60">luật · điểm · phòng</text>
+<rect class="bx" x="520" y="20" width="130" height="56" rx="10"/><text x="585" y="44">gateway</text><text class="sm" x="585" y="60">token · kiểm tra kênh · publish</text>
+<rect class="bx" x="520" y="110" width="130" height="56" rx="10"/><text x="585" y="134">Centrifugo</text><text class="sm" x="585" y="150">namespace quiz · chat</text>
+<rect class="bx ext" x="160" y="210" width="110" height="50" rx="10"/><text x="215" y="240">Web (giao diện)</text>
+<rect class="bx db" x="340" y="210" width="130" height="50" rx="10"/><text x="405" y="240">PostgreSQL</text>
+<rect class="bx db" x="520" y="210" width="130" height="50" rx="10"/><text x="585" y="240">Redis</text>
+</svg>
+<ul>
+<li>Người chơi <b>gửi đáp án</b> bằng REST tới <code>game-api</code>.</li>
+<li>Server <b>đẩy câu hỏi, đồng hồ, bảng xếp hạng</b> xuống mọi người qua WebSocket (Centrifugo).</li>
+<li><code>game-api</code> không nói chuyện thẳng với Centrifugo: nhờ <code>gateway</code> (gRPC) cấp token và phát tin. Gateway mỏng, không nằm trên đường WebSocket của người chơi.</li>
+<li>Chat là app thứ hai trên cùng service realtime (namespace <code>chat</code>), không phải một ứng dụng Messenger riêng.</li>
+</ul>
+</section>
+
+<section id="duyet">
+<h2>Cần bạn duyệt</h2>
+<p class="lead">8 quyết định. Đồng ý hết thì chỉ cần nói "duyệt"; muốn đổi cái nào thì nói số.</p>
+<div class="table-wrap"><table>
+<tr><th>#</th><th>Quyết định</th><th>Đề xuất</th><th>Vì sao</th></tr>
+<tr><td>1</td><td>Kiểu chơi</td><td>Mẫu Quizizz (Wayground): người dùng tạo game, public hoặc private; live (cùng lúc) hoặc async (chơi lúc nào cũng được); 4 loại câu hỏi. Bỏ Duel và ELO</td><td>Host cấu hình hết lúc tạo, server tự chạy. <i>Chưa được mentor xác nhận việc bỏ ghép trận 1v1, thay bằng nút "Chơi ngay".</i></td></tr>
+<tr><td>2</td><td>Công nghệ</td><td>Go · React + Vite + Tailwind · Postgres · Redis</td><td>Thư viện sẵn nhiều, làm nhanh.</td></tr>
+<tr><td>3</td><td>Đăng nhập</td><td>JWT ngắn hạn + refresh token (cookie), mật khẩu bcrypt</td><td>Hợp với WebSocket, dễ mở rộng.</td></tr>
+<tr><td>4</td><td>Giao thức</td><td>REST cho lệnh · WebSocket (Centrifugo) cho tin realtime · gRPC giữa game-api và gateway</td><td>Mỗi việc một công cụ hợp nhất (xem mục Kỹ thuật). Nếu gRPC kẹt quá nửa ngày thì đổi sang REST (đã có interface Publisher).</td></tr>
+<tr><td>5</td><td>Traefik</td><td><b>Có</b>, dùng làm cổng vào duy nhất</td><td>Một địa chỉ cho web, API, WebSocket; không lo CORS. Quá 2 giờ chưa chạy thì đổi sang Caddy.</td></tr>
+<tr><td>6</td><td>Trạng thái game</td><td>Giữ trong bộ nhớ, mỗi game live một "luồng" riêng, có lưu bản chụp vào Redis</td><td>Không xung đột, mất mạng vào lại được.</td></tr>
+<tr><td>7</td><td>Công bằng</td><td>Không gửi đáp án đúng trước khi hết giờ; server tự đo thời gian</td><td>Chống gian lận cơ bản.</td></tr>
+<tr><td>8</td><td>Phạm vi thêm</td><td>Làm nhóm A chắc chắn, nhóm B nếu kịp</td><td>Xem mục Tính năng.</td></tr>
+</table></div>
+</section>
+
+<section id="lotrinh">
+<h2>Lộ trình 5 tuần</h2>
+<p class="lead">Mỗi tuần có một mục tiêu. Mở "Việc từng ngày" để tick tiến độ (lưu trong trình duyệt).</p>
+<div id="weeks"></div>
+</section>
+
+<section id="tinhnang">
+<h2>Tính năng</h2>
+<p class="lead">Ba nhóm theo mức ưu tiên. Ý tưởng "nâng cao" lấy từ plan các game cờ, Tetris, Puzzle Bubble.</p>
+<div class="cards">
+<div class="card"><h3>Bắt buộc</h3><ul>
+<li>Đăng ký / đăng nhập</li>
+<li>Host tạo game: live/async, public/private, giờ bắt đầu</li>
+<li>Vào game public từ danh sách hoặc "Chơi ngay", game private bằng PIN</li>
+<li>Live: câu hỏi, đếm ngược, server tự chuyển câu, xếp hạng sau mỗi câu</li>
+<li>Async: chơi lúc nào cũng được, đồng hồ riêng, lên bảng xếp hạng</li>
+<li>Rời game / mất mạng được xử lý, vào lại đúng câu</li>
+<li>Người xem: chọn ở sảnh chờ, hoặc vào muộn thì chỉ được xem</li>
+<li>Soạn bộ câu hỏi 4 loại: chọn một, đúng/sai, chọn nhiều ô, điền chữ</li>
+<li>Lưu lịch sử</li>
+<li>Chạy bằng một lệnh <code>docker compose</code></li>
+</ul></div>
+<div class="card"><h3><span class="pill a">A</span> Làm chắc</h3><ul>
+<li>Bảng xếp hạng toàn hệ thống</li>
+<li>Chuỗi đúng liên tiếp được thưởng điểm</li>
+<li>Power-up: nhân đôi điểm, loại bớt đáp án sai, bảo vệ chuỗi</li>
+<li>Cài đặt thêm: xáo câu / đáp án, số lần chơi, ẩn bảng xếp hạng</li>
+<li>Báo cáo cho host: tỷ lệ đúng từng câu, xuất CSV</li>
+<li>Câu hỏi có ảnh và lời giải thích</li>
+<li>Hiện số người đã trả lời ở mỗi câu</li>
+<li>Cùng thứ tự câu cho mọi người (cùng seed)</li>
+<li>Chống gian lận cơ bản</li>
+<li>Chat trong game, emote, giao diện điện thoại</li>
+<li>Log + số liệu hệ thống</li>
+</ul></div>
+<div class="card"><h3><span class="pill b">B</span> Nếu kịp</h3><ul>
+<li>Chuộc lỗi: làm lại câu sai ở cuối lượt</li>
+<li>Chế độ loại trực tiếp</li>
+<li>Thêm loại câu: khảo sát, sắp xếp, ghép cặp, điền chỗ trống</li>
+<li>Thư viện quiz công khai, nhân bản</li>
+<li>Xem lại trận, xuất file kết quả</li>
+<li>Đăng nhập Google</li>
+<li>Nhiều vòng chơi, nhập từ CSV</li>
+<li>"Đoán ảnh", AI soạn câu hỏi</li>
+<li>Kiểm thử tải</li>
+</ul></div>
+</div>
+<div class="note"><b>Bỏ hẳn:</b> luật quân cờ, xin hoà, gợi ý nước đi, T-spin — không áp dụng cho quiz.</div>
+</section>
+
+<section id="kythuat">
+<h2>Chi tiết kỹ thuật</h2>
+<p class="lead">Bấm từng mục để mở. Luật chơi, dữ liệu, API, kênh realtime và kiểm thử nằm trong <a href="quiz-battle-docs.html">Tài liệu dự án</a> (mục 5, 8, 9, 10, 14), không lặp lại ở đây.</p>
+
+<details class="more"><summary>Giao thức nào dùng cho việc gì?</summary><div class="in">
+<div class="table-wrap"><table>
+<tr><th>Việc</th><th>Dùng</th><th>Lý do</th></tr>
+<tr><td>Trình duyệt gọi server (đăng nhập, tạo game, <b>gửi đáp án</b>)</td><td>REST / JSON</td><td>Đơn giản, dễ test; server trả lỗi rõ ràng và giữ quyền quyết định.</td></tr>
+<tr><td>Server báo cho mọi người (câu hỏi, giờ, bảng xếp hạng)</td><td>WebSocket qua Centrifugo</td><td>Đẩy một-nhiều, đã có sẵn đường lui và tự nối lại.</td></tr>
+<tr><td>game-api nhờ gateway cấp token và phát tin</td><td>gRPC</td><td>Hợp đồng chặt bằng file proto; gateway giữ khoá Centrifugo. Lùi về REST nếu cài đặt quá nửa ngày.</td></tr>
+<tr><td>gateway phát tin cho Centrifugo</td><td>HTTP API của Centrifugo</td><td>Có sẵn.</td></tr>
+<tr><td>Theo dõi hệ thống</td><td>Prometheus <code>/metrics</code></td><td>Chuẩn phổ biến.</td></tr>
+</table></div>
+<p><b>Không dùng:</b> GraphQL, SOAP, MQTT, AMQP, Kafka — quá thừa cho quy mô này.</p>
+<h3>Một câu hỏi đi qua hệ thống thế nào</h3>
+<div class="seq">
+Host | Player | game-api | Gateway | Centrifugo
+Host -> game-api : POST /sessions (live, start_at)
+note: tới giờ, game-api tự mở câu, host không bấm gì
+game-api -> Gateway : gRPC Publish câu hỏi
+Gateway -> Centrifugo : HTTP publish
+Centrifugo --> Player : WS câu hỏi (không có đáp án đúng)
+Player -> game-api : POST /answers
+game-api --> Player : 202 đã ghi nhận
+note: hết giờ → server chấm điểm
+game-api -> Gateway : gRPC Publish đáp án + bảng xếp hạng
+Gateway -> Centrifugo : HTTP publish
+Centrifugo --> Player : WS đáp án + bảng xếp hạng
+</div>
+</div></details>
+
+<details class="more"><summary>Vì sao dùng Traefik?</summary><div class="in">
+<ul>
+<li><b>Một địa chỉ duy nhất:</b> <code>/</code> là web, <code>/api</code> là game-api, <code>/connection</code> là Centrifugo (WebSocket).</li>
+<li>Không phải cấu hình CORS, có sẵn giới hạn tốc độ và TLS tự động khi demo trên server.</li>
+<li>Thêm service mới chỉ cần thêm vài nhãn trong docker compose — hợp với ý "thêm app bằng cấu hình".</li>
+</ul>
+<p><b>Phương án khác:</b> Caddy (đơn giản hơn), Nginx (phải sửa file mỗi lần thêm service). Kong / service mesh thì quá nặng.</p>
+<div class="warn">Khống chế 2 giờ. Chưa chạy được thì dùng Caddy hoặc proxy của Vite khi dev, đừng để kẹt tiến độ.</div>
+</div></details>
+
+<details class="more"><summary>Cấu trúc thư mục</summary><div class="in">
+<pre><code>quiz-battle/
+├─ apps/       game-api/ · web/                 (game)
+├─ realtime/                                    (realtime message service)
+│  ├─ gateway/ · client/ · proto/ · centrifugo/
+│  └─ apps.yaml · README.md
+├─ deploy/     docker-compose.yml, traefik/
+├─ docs/       prd.md, architecture.md
+└─ CONVENTIONS.md · AGENTS.md · Makefile · README.md</code></pre>
+</div></details>
+
+</section>
+
+<section id="rui-ro">
+<h2>Rủi ro và thứ tự cắt</h2>
+<div class="table-wrap"><table>
+<tr><th>Rủi ro</th><th>Cách xử lý</th></tr>
+<tr><td>Centrifugo và gRPC mới, mất thời gian học</td><td>Làm khung chạy được ngay tuần 1; gRPC quá nửa ngày thì đổi sang REST.</td></tr>
+<tr><td>Traefik làm kẹt</td><td>Tối đa 2 giờ, sau đó dùng Caddy.</td></tr>
+<tr><td>Nhiều người gửi đáp án cùng lúc, lệch giờ</td><td>Mỗi game live một luồng xử lý, ràng buộc duy nhất ở DB, server đo giờ, test bằng đồng hồ giả.</td></tr>
+<tr><td>Muốn làm quá nhiều</td><td>Đóng băng tính năng tuần 5 thứ 4; làm đúng thứ tự, không thêm mới.</td></tr>
+</table></div>
+<div class="warn"><b>Nếu thiếu thời gian, cắt từ dưới lên:</b> kiểm thử tải → Google → nhập CSV / loại câu hỏi mới → power-up → nhiều vòng → loại trực tiếp → "tấn công" → xem lại.<br><b>Không bao giờ cắt:</b> test điểm/engine, app chat bằng cấu hình, docker compose, README + tài liệu kiến trúc.</div>
+<h3>Bàn giao cuối kỳ</h3>
+<ul>
+<li>Một lệnh <code>make up</code> chạy cả hệ thống từ máy sạch.</li>
+<li>Game live (private và public) đủ luồng với ≥ 3 người thật; game async.</li>
+<li>Test xanh; README, tài liệu kiến trúc, PRD, quy ước code, rules cho AI agent.</li>
+<li>Bộ câu hỏi mẫu, slide, buổi demo hoặc video.</li>
+</ul>
+</section>
+<section id="rubric">
+<h2>Rubric chấm (100 điểm)</h2>
+<div class="table-wrap"><table>
+<tr><th>Tiêu chí</th><th>Điểm</th><th>Nội dung đánh giá</th></tr>
+<tr><td>Chất lượng game</td><td>30</td><td>Phiên quiz chạy đúng và mượt, chấm điểm công bằng, đồng bộ nhiều người ổn định, trải nghiệm host và người chơi, mức độ hoàn thiện, tính năng nâng cao</td></tr>
+<tr><td>Kiến trúc thiết kế</td><td>20</td><td>Phân tách thành phần rõ, backend quản lý trạng thái và thời gian; không lộ đáp án; realtime độc lập với game, mở rộng được cho nhiều app; xử lý mất kết nối hợp lý; giải thích quyết định thiết kế</td></tr>
+<tr><td>Tổ chức source code</td><td>15</td><td>Cấu trúc thư mục, phân lớp, dễ đọc, dễ mở rộng; chuẩn phát triển tự xây và mức độ tuân thủ</td></tr>
+<tr><td>Chất lượng code</td><td>15</td><td>Code sạch, xử lý lỗi, test cho logic chính, chất lượng MR và cách phản hồi review</td></tr>
+<tr><td>Demo và trình bày</td><td>15</td><td>Demo chạy ổn, trình bày rõ kiến trúc và lựa chọn kỹ thuật, trả lời câu hỏi</td></tr>
+<tr><td>PRD và design UI</td><td>5</td><td>PRD đủ ý, UI host và người chơi dễ dùng</td></tr>
+</table></div>
+<p>Ngoài điểm, mentor ghi nhận mức độ tự chủ, khả năng học nhanh và tiến bộ qua từng tuần. Hoạt động định kỳ: cập nhật ngắn hằng ngày, mentor review mỗi MR, demo 10 phút cuối tuần, sprint review cuối mỗi sprint.</p>
+</section>
+</main>
+
+<script>
+var WEEKS=[
+{t:"Tuần 1 — Dựng khung chạy đầu cuối",g:"Đăng nhập → tạo game → vào game → nhận một tin realtime qua gateway, tất cả chạy bằng một lệnh.",
+r:["Repo, CI, docker compose (Postgres, Redis, Centrifugo, gateway, Traefik)","Đăng ký / đăng nhập","Gateway chạy được: gRPC cấp token + publish","Tạo game (cấu hình), vào game, sảnh chờ nhận tin realtime","PRD ngắn, wireframe, kiến trúc bản đầu"],
+days:[
+["Thứ 2",["Tạo repo, Makefile, CI","docker compose: Postgres, Redis, Centrifugo, Traefik (tối đa 2 giờ)","Đọc docs Centrifugo: kênh, JWT, API, presence, recovery"]],
+["Thứ 3",["Thử nghiệm: connect, subscribe, publish từ Go","Học gRPC bằng Go: viết file proto, sinh code, một lời gọi thử","PRD ngắn + wireframe: màn tạo game, danh sách game, màn chơi"]],
+["Thứ 4",["game-api: đăng ký / đăng nhập, JWT, refresh","Web: trang đăng nhập (Tailwind + shadcn)","CONVENTIONS.md + AGENTS.md (ngắn gọn)"]],
+["Thứ 5",["gateway: gRPC IssueToken + Publish, apps.yaml với app 'quiz'","game-api: POST /sessions (live/async, public/private), danh sách game public"]],
+["Thứ 6",["Vào game, backend publish tin thử qua gateway → người chơi nhận","architecture.md bản đầu; demo; chốt quyết định với mentor"]]
+]},
+{t:"Tuần 2 — Một game live tự chạy đúng luật",g:"Nhiều người chơi trọn một game live từ sảnh chờ đến bảng xếp hạng cuối, không ai điều khiển.",
+r:["Soạn bộ câu hỏi","Engine live: tới giờ tự bắt đầu, câu hỏi, đếm ngược, chấm điểm, xếp hạng","Realtime đạt phần cơ bản: nhiều app, quyền theo kênh, thư viện JS","Giao diện tạo game, danh sách, chơi live (điện thoại)"],
+days:[
+["Thứ 2",["Bảng quiz/câu hỏi/đáp án + API CRUD, đủ 4 loại câu: single, truefalse, multi, text","Màn soạn bộ câu hỏi theo loại; kiểm tra khi lưu theo loại","Bộ 20 câu mẫu (đủ 4 loại)"]],
+["Thứ 3",["Engine live: LOBBY → start_at → câu → reveal → xếp hạng, mỗi game một luồng, đồng hồ phía server","Thứ tự câu theo seed chung; lưu bản chụp vào Redis","Unit test chuyển trạng thái (đồng hồ giả), huỷ khi thiếu người"]],
+["Thứ 4",["Chấm điểm + API gửi đáp án theo loại (multi: đúng cả tập; text: chuẩn hoá chữ), một lần/câu, kiểm tra giờ, trễ tối đa 300 ms","Điểm chuỗi đúng (A)","Test: tin câu hỏi không chứa đáp án đúng"]],
+["Thứ 5",["gateway: nhiều app qua YAML, kiểm tra mẫu kênh, seq bằng Redis, định dạng tin chuẩn","Thư viện JS realtime-client: nối lại, kiểm tra thứ tự, loại tin trùng","Unit test gateway"]],
+["Thứ 6",["Web: tạo game (3 bước), danh sách game public, sảnh chờ","Web: màn chơi live (chọn đáp án, đếm ngược, kết quả câu, xếp hạng)","Chạy thử 3 người; demo"]]
+]},
+{t:"Tuần 3 — Hết phần bắt buộc (mốc giữa kỳ)",g:"Async, public/private, mất mạng, lịch sử, chat — xong sớm để dành thời gian cho tính năng thêm.",
+r:["Game async: lượt chơi, đồng hồ riêng, bảng xếp hạng","Public / private + PIN","Mất kết nối và vào lại đúng câu","Người xem (chọn ở sảnh chờ, vào muộn)","Lưu và xem lịch sử","App thứ hai (chat) chỉ bằng cấu hình","Test luồng chính xanh"],
+days:[
+["Thứ 2",["Xử lý mất kết nối (live: giữ chỗ; async: đồng hồ vẫn chạy)","Tải lại trang vào lại đúng game, đúng câu"]],
+["Thứ 3",["Game async: tạo lượt chơi, gửi từng câu qua kênh user, đồng hồ riêng, hạn đóng","Bảng xếp hạng async cập nhật khi có người nộp câu"]],
+["Thứ 4",["Game private: PIN, giới hạn số lần thử; sửa / huỷ game khi chưa bắt đầu"]],
+["Thứ 5",["Lưu kết quả; trang lịch sử và chi tiết game","Thêm app chat bằng YAML, không sửa code gateway; chat trong game + emote (A)"]],
+["Thứ 6",["Test luồng chính (private live 3 người, vào lại, public, async)","Chống gian lận cơ bản (A)","Demo giữa kỳ với mentor"]]
+]},
+{t:"Tuần 4 — Tính năng thêm",g:"Làm hết nhóm A, rồi lấy dần nhóm B.",
+r:["Bảng xếp hạng toàn hệ thống","Log và số liệu hệ thống","Ít nhất 3 mục nhóm B"],
+days:[
+["Thứ 2",["Bảng xếp hạng toàn hệ thống theo tổng điểm (A)","Hiện số người đã trả lời mỗi câu (A)"]],
+["Thứ 3",["Log JSON có cấu trúc; /metrics: số game, người online, độ trễ tin; metrics của gateway (A)","Prometheus + Grafana trong compose; bật khôi phục tin của Centrifugo (A)"]],
+["Thứ 4",["Power-up: nhân đôi điểm, loại bớt đáp án sai, bảo vệ chuỗi (A)","Cài đặt thêm: xáo câu / đáp án, số lần chơi, ẩn bảng xếp hạng (A)"]],
+["Thứ 5",["Báo cáo cho host: tỷ lệ đúng từng câu, xuất CSV (A)","Câu hỏi có ảnh + lời giải thích (A)","Chuộc lỗi cuối lượt (B)"]],
+["Thứ 6",["Xem lại trận + xuất file kết quả (B)","Dọn giao diện, kiểm tra điện thoại; demo"]]
+]},
+{t:"Tuần 5 — Hoàn thiện và demo",g:"Đóng băng tính năng sau thứ 4, dành thời gian còn lại cho chất lượng và trình bày.",
+r:["Tài liệu bản cuối","Test đầy đủ","Chạy được từ máy sạch","Slide + demo"],
+days:[
+["Thứ 2",["Nếu còn dư: Google login / nhiều vòng / nhập CSV (B)","Câu hỏi \"đoán ảnh\" mờ dần, làm bằng thư viện ảnh của Go (B)","Kiểm thử tải k6 (B)"]],
+["Thứ 3",["Sửa lỗi, bổ sung test, giới hạn tốc độ","Thử chạy từ máy sạch (xoá volume, chạy lại)"]],
+["Thứ 4",["ĐÓNG BĂNG TÍNH NĂNG","README, architecture.md, PRD bản cuối"]],
+["Thứ 5",["Slide; kịch bản demo; quay video thử","Chuẩn bị trả lời: vì sao REST + WebSocket + gRPC, vì sao gateway mỏng, vì sao Traefik, vì sao server quyết định"]],
+["Thứ 6",["Demo cuối kỳ với vài người chơi thật","Ghi bài học"]]
+]}
+];
+var KEY="quizbattle-plan-v4",state={};
+try{state=JSON.parse(localStorage.getItem(KEY)||"{}")}catch(e){}
+var root=document.getElementById("weeks"),html="",total=0;
+WEEKS.forEach(function(w,wi){
+  html+='<div class="week"><h3>'+w.t+'</h3><p class="goal">'+w.g+'</p><ul>'+w.r.map(function(x){return '<li>'+x+'</li>'}).join('')+'</ul>';
+  html+='<details class="more"><summary>Việc từng ngày</summary><div class="in">';
+  w.days.forEach(function(d,di){
+    html+='<div class="day"><h4>'+d[0]+'</h4>';
+    d[1].forEach(function(t,ti){
+      var id=wi+"-"+di+"-"+ti;total++;
+      t=t.replace(/\(A\)/g,'<span class="pill a">A</span>').replace(/\(B\)/g,'<span class="pill b">B</span>');
+      html+='<label class="task'+(state[id]?' done':'')+'" id="l'+id+'"><input type="checkbox" data-id="'+id+'"'+(state[id]?' checked':'')+'><span>'+t+'</span></label>';
+    });
+    html+='</div>';
+  });
+  html+='</div></details></div>';
+});
+root.innerHTML=html;
+function upd(){
+  var done=Object.keys(state).filter(function(k){return state[k]}).length;
+  document.getElementById("bar").style.width=(total?done/total*100:0)+"%";
+  document.getElementById("progtxt").textContent="Tiến độ: "+done+" / "+total+" việc";
+}
+root.addEventListener("change",function(e){
+  var id=e.target.getAttribute("data-id");if(!id)return;
+  state[id]=e.target.checked;
+  document.getElementById("l"+id).classList.toggle("done",e.target.checked);
+  try{localStorage.setItem(KEY,JSON.stringify(state))}catch(x){}
+  upd();
+});
+upd();
+document.querySelectorAll('.seq').forEach(function(el){
+  var lines=el.textContent.split('\n').map(function(x){return x.trim()}).filter(Boolean);
+  var names=lines.shift().split('|').map(function(x){return x.trim()});
+  var n=names.length,pos=function(i){return (i+0.5)/n*100};
+  var esc=function(x){return x.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')};
+  var h='<div class="heads">'+names.map(function(x){return '<div><span>'+esc(x)+'</span></div>'}).join('')+'</div><div class="body">';
+  for(var i=0;i<n;i++)h+='<div class="lane" style="left:'+pos(i)+'%"></div>';
+  lines.forEach(function(l){
+    if(l.indexOf('note:')===0){h+='<div class="row note"><span>'+esc(l.slice(5).trim())+'</span></div>';return}
+    var m=l.match(/^(.+?)\s(-->|->)\s(.+?)\s:\s(.*)$/);if(!m)return;
+    var a=names.indexOf(m[1]),b=names.indexOf(m[3]);if(a<0||b<0)return;
+    var left=Math.min(pos(a),pos(b)),w=Math.abs(pos(a)-pos(b));
+    h+='<div class="row"><div class="lbl" style="left:'+left+'%;width:'+w+'%">'+esc(m[4])+'</div><div class="ln'+(m[2]==='-->'?' dash':'')+(b>a?' r':' l')+'" style="left:'+left+'%;width:'+w+'%"></div></div>';
+  });
+  el.innerHTML=h+'</div>';
+});
+</script>
+</body>
+</html>

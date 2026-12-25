@@ -1,0 +1,10 @@
+{
+  "entries": [
+    {
+      "path": ".claude/rules/general"
+    },
+    {
+      "path": ".claude/rules/project"
+    }
+  ]
+}

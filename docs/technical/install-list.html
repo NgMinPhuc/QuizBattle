@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cần cài những gì – Quiz Battle</title>
+<link rel="stylesheet" href="../assets/theme.css">
+<style>
+.site main{max-width:960px}table{width:100%;border-collapse:collapse}td,th{text-align:left;vertical-align:top;padding:9px 12px 9px 0;border-bottom:1px solid var(--line)}
+tr:last-child td{border:0}th{font-size:14px;color:var(--mute)}td:first-child{font-weight:600;width:24%}td:nth-child(2){width:16%}article{overflow-x:auto}
+code{font-size:14px;overflow-wrap:anywhere}pre{margin:0 0 14px;white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}td a{overflow-wrap:anywhere}
+.tag{font-size:13px;color:var(--mute);font-weight:400}
+@media(max-width:600px){tr{display:block;padding:8px 0;border-bottom:1px solid var(--line)}th{display:none}td,td:first-child,td:nth-child(2){display:block;width:auto;padding:1px 0;border:0}}
+article,h2{scroll-margin-top:16px}h3{margin:0 0 10px;font-size:18px}
+@media(max-width:800px){.site nav div a.sub{display:block}}
+</style></head><body class="site side">
+<nav><a class="back" href="../index.html">‹ Trang chung</a><h1>Cần cài</h1><div><a href="#xin">Mẫu gửi xin cài</a><a href="#may">Cài trên Ubuntu</a><a href="#deploy">Deploy trên Ubuntu</a><a href="#mac">Cài trên macOS</a><a href="#ext">Extension VS Code</a><a href="#mang">Mạng cần mở</a><a href="#tk">Tài khoản và dịch vụ</a></div></nav>
+<main><h1>Cần cài những gì</h1><p class="lead">Chỉ gồm phần mềm phải cài lên máy, kèm nguồn tải chính thức. Thư viện Go, thư viện web và Docker image không cần xin từng cái: chúng được khai trong dự án rồi tự tải về. Tra ngày 25/12/2026.</p>
+<h2 id="xin">Mẫu gửi xin cài (Ubuntu)</h2><article><pre id="req">Em xin cài các phần mềm sau trên máy Ubuntu để viết code và chạy thử dự án Quiz Battle (backend Go, web React).
+
+A. PHẦN MỀM CÀI LÊN MÁY (cần sudo)
+
+1. Go 1.27.5
+   Nguồn: https://go.dev/dl/
+2. Node.js 26 LTS, kèm npm
+   Nguồn: https://nodejs.org/en/download
+3. Docker Engine: docker-ce, docker-ce-cli, containerd.io, docker-buildx-plugin, docker-compose-plugin
+   Nguồn: https://docs.docker.com/engine/install/ubuntu/ (kho apt download.docker.com)
+4. VS Code, gói code
+   Nguồn: https://code.visualstudio.com/docs/setup/linux (kho apt packages.microsoft.com)
+5. Gói có trong kho apt của Ubuntu
+   - Viết code: git, build-essential (gồm gcc và make), curl, ca-certificates
+   - Xử lý ảnh và video: ffmpeg, libvips-tools, libvips-dev
+   - Gõ tiếng Việt: ibus-unikey (máy đã có ibus)
+   Nguồn: https://packages.ubuntu.com
+6. k6, thử tải
+   Nguồn: https://grafana.com/docs/k6/latest/set-up/install-k6/ (kho apt dl.k6.io)
+
+B. EXTENSION VS CODE (không cần sudo)
+
+- ViTA Code: bản và nguồn do công ty cung cấp
+- Go (golang.go)
+  Nguồn: https://marketplace.visualstudio.com/items?itemName=golang.go
+- ESLint (dbaeumer.vscode-eslint)
+  Nguồn: https://marketplace.visualstudio.com/items?itemName=dbaeumer.vscode-eslint
+- Prettier (esbenp.prettier-vscode)
+  Nguồn: https://marketplace.visualstudio.com/items?itemName=esbenp.prettier-vscode
+- Tailwind CSS (bradlc.vscode-tailwindcss)
+  Nguồn: https://marketplace.visualstudio.com/items?itemName=bradlc.vscode-tailwindcss
+- Docker (ms-azuretools.vscode-docker)
+  Nguồn: https://marketplace.visualstudio.com/items?itemName=ms-azuretools.vscode-docker
+- YAML (redhat.vscode-yaml)
+  Nguồn: https://marketplace.visualstudio.com/items?itemName=redhat.vscode-yaml
+- Buf, đọc file proto (bufbuild.vscode-buf)
+  Nguồn: https://marketplace.visualstudio.com/items?itemName=bufbuild.vscode-buf
+- Vitest (vitest.explorer)
+  Nguồn: https://marketplace.visualstudio.com/items?itemName=vitest.explorer
+- PostgreSQL (ms-ossdata.vscode-pgsql)
+  Nguồn: https://marketplace.visualstudio.com/items?itemName=ms-ossdata.vscode-pgsql
+
+C. QUYỀN VÀ MẠNG
+
+- Quyền chạy Docker: thêm tài khoản của em vào nhóm docker. Nhóm này có quyền gần như root, nếu không được thì xin cài Docker rootless: https://docs.docker.com/engine/security/rootless/
+- Cho phép truy cập các địa chỉ sau để tải bộ cài và thư viện: go.dev, dl.google.com, dl.k6.io, proxy.golang.org, sum.golang.org, storage.googleapis.com, nodejs.org, registry.npmjs.org, docker.io và docker.com cùng tên miền con, packages.microsoft.com, marketplace.visualstudio.com, vsassets.io cùng tên miền con; accounts.google.com, oauth2.googleapis.com, www.googleapis.com để thử đăng nhập Google
+
+Thư viện của dự án không cài lên máy. Lệnh go, npm và docker tự tải theo file khai báo trong dự án.</pre></article>
+<h2 id="may">Cài trên Ubuntu</h2><p>Link gói Ubuntu bên dưới là của bản 24.04. Máy dùng bản khác thì <code>apt</code> tự lấy đúng bản của máy. Danh sách gồm cả đồ cho nhóm A, nhóm B và đồ dự phòng, vì mỗi lần xin phải chờ vài ngày. Python 3, openssl, zip, unzip và jq đã có sẵn trên máy nên không ghi. Xem PostgreSQL và Redis bằng <code>make psql</code>, <code>make redis</code>, chạy trong Docker.</p><article><table><tr><th>Tên</th><th>Phiên bản</th><th>Để làm gì</th><th>Nguồn tải</th></tr><tr><td>Go</td><td>1.27.5</td><td>Viết và build backend</td><td><a href="https://go.dev/dl/">go.dev/dl</a></td></tr><tr><td>Node.js, kèm npm</td><td>26 LTS</td><td>Viết và build web</td><td><a href="https://nodejs.org/en/download">nodejs.org/en/download</a></td></tr><tr><td>Docker Engine, Compose, Buildx</td><td>bản mới nhất</td><td>Chạy database, Redis, Centrifugo và deploy cả hệ thống</td><td><a href="https://docs.docker.com/engine/install/ubuntu/">docs.docker.com/engine/install/ubuntu</a></td></tr><tr><td>VS Code</td><td>bản mới nhất</td><td>Soạn code</td><td><a href="https://code.visualstudio.com/docs/setup/linux">code.visualstudio.com/docs/setup/linux</a></td></tr><tr><td>Git</td><td>bản của Ubuntu</td><td>Lưu lịch sử code trên máy</td><td>Kho Ubuntu: <a href="https://packages.ubuntu.com/noble/git">packages.ubuntu.com/noble/git</a></td></tr><tr><td>build-essential</td><td>bản của Ubuntu</td><td>Có gcc cho <code>go test -race</code> và make</td><td>Kho Ubuntu: <a href="https://packages.ubuntu.com/noble/build-essential">packages.ubuntu.com/noble/build-essential</a></td></tr><tr><td>curl, ca-certificates</td><td>bản của Ubuntu</td><td>Gọi thử API, thêm kho apt của Docker</td><td>Kho Ubuntu: <a href="https://packages.ubuntu.com/noble/curl">packages.ubuntu.com/noble/curl</a>, <a href="https://packages.ubuntu.com/noble/ca-certificates">packages.ubuntu.com/noble/ca-certificates</a></td></tr><tr><td>ffmpeg</td><td>bản của Ubuntu</td><td>Nhóm A: chuyển video sang HLS, lấy ảnh bìa</td><td>Kho Ubuntu: <a href="https://packages.ubuntu.com/noble/ffmpeg">ffmpeg</a></td></tr><tr><td>libvips-tools, libvips-dev</td><td>bản của Ubuntu</td><td>Nhóm A: tạo ảnh WebP, AVIF nhiều cỡ. Nhóm B: làm mờ ảnh cho câu "đoán ảnh". Dự phòng, vì ffmpeg có thể đã đủ</td><td>Kho Ubuntu: <a href="https://packages.ubuntu.com/noble/libvips-tools">libvips-tools</a>, <a href="https://packages.ubuntu.com/noble/libvips-dev">libvips-dev</a></td></tr><tr><td>k6</td><td>bản mới nhất</td><td>Thử tải API. Dự phòng</td><td><a href="https://grafana.com/docs/k6/latest/set-up/install-k6/">grafana.com/docs/k6</a></td></tr><tr><td>ibus-unikey</td><td>bản của Ubuntu</td><td>Gõ tiếng Việt. Máy đã có ibus</td><td>Kho Ubuntu: <a href="https://packages.ubuntu.com/noble/ibus-unikey">ibus-unikey</a></td></tr></table></article>
+<h2 id="deploy">Deploy trên Ubuntu</h2><p>Dùng Docker Engine kèm Docker Compose, không cần Docker Desktop. Đây cũng là phần mềm duy nhất cần có nếu máy chỉ để chạy chứ không viết code.</p>
+<article><ol><li>Chép dự án sang máy và tạo <code>.env</code> từ <code>.env.example</code>.</li><li>Ở thư mục gốc, chạy <code>docker compose up -d</code>. Docker tự tải image, build và bật mọi thứ.</li><li>Xem trạng thái bằng <code>docker compose ps</code>, tắt bằng <code>docker compose down</code>.</li></ol><p>File <code>compose.yaml</code> cho cả hệ thống chưa viết, nên chưa deploy được. Hiện chỉ bật được Centrifugo, Redis và PostgreSQL bằng <code>make up</code>, và chưa thử trên Ubuntu. Demo vẫn chạy trên Mac.</p></article>
+<h2 id="mac">Cài trên macOS</h2><article><table><tr><th>Tên</th><th>Phiên bản</th><th>Để làm gì</th><th>Nguồn tải</th></tr><tr><td>Go</td><td>1.27.5</td><td>Viết và build backend. Máy đang có 1.23, phải nâng lên</td><td><a href="https://go.dev/dl/">go.dev/dl</a></td></tr><tr><td>Node.js, kèm npm</td><td>26 LTS</td><td>Viết và build web</td><td><a href="https://nodejs.org/en/download">nodejs.org/en/download</a></td></tr><tr><td>Docker Desktop</td><td>bản mới nhất</td><td>Chạy cả hệ thống và demo</td><td><a href="https://docs.docker.com/desktop/setup/install/mac-install/">docs.docker.com/desktop/setup/install/mac-install</a></td></tr><tr><td>VS Code</td><td>bản mới nhất</td><td>Soạn code</td><td><a href="https://code.visualstudio.com/docs/setup/mac">code.visualstudio.com/docs/setup/mac</a></td></tr><tr><td>Command Line Tools</td><td>có sẵn trên máy</td><td>Gồm Git và make</td><td><a href="https://git-scm.com/install/mac">git-scm.com/install/mac</a></td></tr><tr><td>ffmpeg</td><td>bản mới nhất</td><td>Nhóm A, cài khi làm tới</td><td>MacPorts: <a href="https://ports.macports.org/port/ffmpeg/">ports.macports.org/port/ffmpeg</a></td></tr></table></article>
+<h2 id="ext">Extension VS Code</h2><p>Dùng cho cả hai máy, riêng ViTA Code chỉ cài trên Ubuntu.</p><article><table><tr><th>Tên</th><th>Nguồn tải</th></tr><tr><td>ViTA Code</td><td>Công ty cung cấp. Không tìm thấy trên Marketplace công khai</td></tr><tr><td>Go</td><td><a href="https://marketplace.visualstudio.com/items?itemName=golang.go">golang.go</a></td></tr><tr><td>ESLint</td><td><a href="https://marketplace.visualstudio.com/items?itemName=dbaeumer.vscode-eslint">dbaeumer.vscode-eslint</a></td></tr><tr><td>Prettier</td><td><a href="https://marketplace.visualstudio.com/items?itemName=esbenp.prettier-vscode">esbenp.prettier-vscode</a></td></tr><tr><td>Tailwind CSS</td><td><a href="https://marketplace.visualstudio.com/items?itemName=bradlc.vscode-tailwindcss">bradlc.vscode-tailwindcss</a></td></tr><tr><td>Docker</td><td><a href="https://marketplace.visualstudio.com/items?itemName=ms-azuretools.vscode-docker">ms-azuretools.vscode-docker</a></td></tr><tr><td>YAML</td><td><a href="https://marketplace.visualstudio.com/items?itemName=redhat.vscode-yaml">redhat.vscode-yaml</a></td></tr><tr><td>Buf, đọc file proto</td><td><a href="https://marketplace.visualstudio.com/items?itemName=bufbuild.vscode-buf">bufbuild.vscode-buf</a></td></tr><tr><td>Vitest</td><td><a href="https://marketplace.visualstudio.com/items?itemName=vitest.explorer">vitest.explorer</a></td></tr><tr><td>PostgreSQL</td><td><a href="https://marketplace.visualstudio.com/items?itemName=ms-ossdata.vscode-pgsql">ms-ossdata.vscode-pgsql</a></td></tr></table></article>
+<h2 id="mang">Mạng cần mở</h2><p>Công ty chặn các địa chỉ này thì không tải được, dù đã cài đủ phần mềm.</p><article><table><tr><th>Việc</th><th>Địa chỉ</th></tr><tr><td>Bộ cài</td><td><code>go.dev</code>, <code>dl.google.com</code>, <code>nodejs.org</code>, <code>download.docker.com</code>, <code>packages.microsoft.com</code>, <code>dl.k6.io</code></td></tr><tr><td>Thư viện Go</td><td><code>proxy.golang.org</code>, <code>sum.golang.org</code>, <code>storage.googleapis.com</code></td></tr><tr><td>Thư viện web</td><td><code>registry.npmjs.org</code></td></tr><tr><td>Docker image</td><td><code>docker.io</code>, <code>docker.com</code> và tên miền con</td></tr><tr><td>Extension VS Code</td><td><code>marketplace.visualstudio.com</code>, <code>vsassets.io</code> và tên miền con</td></tr><tr><td>Đăng nhập Google (nhóm B)</td><td><code>accounts.google.com</code>, <code>oauth2.googleapis.com</code>, <code>www.googleapis.com</code></td></tr><tr><td>Gửi email</td><td><code>smtp.gmail.com</code>, cổng 587. Cần ở máy chạy cả hệ thống</td></tr><tr><td>Cloudflare Tunnel (chỉ Mac)</td><td><code>api.trycloudflare.com</code> cổng 443; <code>argotunnel.com</code> và tên miền con, cổng 7844</td></tr></table></article>
+<h2 id="tk">Tài khoản và dịch vụ</h2><article><table><tr><th>Tên</th><th>Lưu ý</th></tr><tr><td>Gmail riêng của dự án</td><td>Gửi link xác nhận email và link đặt lại mật khẩu. Phải bật xác minh 2 bước để tạo mật khẩu ứng dụng</td></tr><tr><td>Cloudflare</td><td>Link tạm không cần tài khoản. Có tên miền mới cần</td></tr></table></article>
+</main></body></html>
