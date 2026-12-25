@@ -1,0 +1,99 @@
+# Vận hành
+
+Phần chạy khi viết code đã dùng được. Phần chạy trọn hệ thống, theo dõi và backup là thiết kế đã chốt, chưa làm.
+
+## Chạy khi viết code
+
+Docker chỉ chạy Centrifugo, Redis và PostgreSQL, bật bằng `make up`. Backend và web chạy thẳng trên máy. Viết code được trên cả macOS và Ubuntu, dùng chung một file Compose. Có hai chỗ cần khớp:
+
+- Centrifugo gọi gateway qua `http://host.docker.internal:8081/publish`. Trên Ubuntu, gateway phải nghe trên địa chỉ mà container tới được, không chỉ `127.0.0.1`.
+- Địa chỉ của Vite phải có trong `allowed_origins` của Centrifugo.
+
+## Chạy trọn hệ thống
+
+Mọi thứ nằm trong Docker trên một laptop, là máy Mac cá nhân. Từ thư mục gốc, sau khi đã có `.env`, chạy đúng một lệnh:
+
+```
+docker compose up -d
+```
+
+Vì vậy file Compose đầy đủ đặt ở thư mục gốc, tên `compose.yaml`, và không cần Makefile. File này chưa có. Compose tự lo thứ tự:
+
+1. PostgreSQL, Redis và Centrifugo chạy, chờ tới khi khoẻ.
+2. Một container chạy migration rồi tắt. Lỗi thì dừng ở đây.
+3. `realtime-gateway`, `game-api`, rồi web và Traefik.
+
+Chỉ Traefik nhận yêu cầu từ ngoài. Trong Docker, địa chỉ khác lúc viết code nên phải đổi bằng biến môi trường: Centrifugo gọi gateway qua `http://gateway:8081/publish`, và `allowed_origins` là địa chỉ thật của web.
+
+### Cho người ngoài truy cập
+
+Cloudflare Tunnel tạo một link HTTPS dẫn về Traefik, không cần mở cổng modem.
+
+- **Hiện tại, chưa có tên miền:** dùng link tạm. Mỗi lần bật lại thì link đổi, tối đa 200 yêu cầu cùng lúc và không cam kết chạy ổn định. Chỉ dùng để demo.
+- **Khi cần link cố định:** mua một tên miền.
+
+Link tạm đổi thì các link đã gửi qua email trước đó không mở được nữa, người dùng phải xin link mới. Link đổi thì phải cập nhật `APP_URL`, rồi khởi động lại Centrifugo và `game-api`. Biến này dùng cho `allowed_origins`, link mời, link đặt lại mật khẩu và link xác nhận email. Phần tunnel là lệnh riêng, không nằm trong lệnh bật hệ thống; hệ thống vẫn chạy đủ trên máy khi không có tunnel.
+
+Laptop phải cắm điện, tắt chế độ ngủ và có mạng. Laptop tắt thì web cũng ngừng.
+
+### Cập nhật bản mới
+
+1. Chọn lúc không có trận live đang chạy. Backup trước.
+2. Build bản mới, giữ lại bản đang chạy.
+3. Chạy migration, rồi thay từng service. `game-api` nhận lệnh tắt thì ngừng nhận việc mới, ghi trạng thái trận rồi mới thoát.
+4. Kiểm tra `/healthz` và chơi thử một trận. Lỗi thì quay lại bản cũ.
+
+Trận đang chạy vẫn tiếp tục nếu `game-api` trở lại trong 5 phút. Để quay lại được bản cũ, migration chỉ thêm cột hoặc bảng; việc xoá để sang lần cập nhật sau.
+
+## Backup
+
+Khi hệ thống đang bật, cứ 6 giờ một container tự làm:
+
+1. Xuất PostgreSQL bằng `pg_dump`.
+2. Lưu vào thư mục `backups/` trên chính máy đó, giữ 7 bản gần nhất. Thư mục này không đưa vào git.
+
+Cách này cứu được khi xoá nhầm hoặc migration làm hỏng dữ liệu, mất nhiều nhất khoảng 6 giờ. Hỏng ổ đĩa thì mất cả dữ liệu lẫn backup; đã chấp nhận vì đây là bản demo. Mỗi tháng thử khôi phục một lần. Không backup Redis. Khi làm nhóm A thì thêm ảnh và video.
+
+File `.env` không nằm trong backup, nên cất riêng một bản an toàn.
+
+## Cấu hình
+
+Cách chia khoá cho từng service ở [Bảo mật](security.md#khoá-bí-mật). Web có `web/.env` riêng, chỉ chứa biến `VITE_*` vì chúng lộ ra trình duyệt.
+
+Các biến backend sẽ cần thêm:
+
+```
+APP_URL
+DATABASE_URL  MIGRATE_DATABASE_URL  REDIS_URL  JWT_SECRET
+SMTP_HOST  SMTP_PORT  SMTP_USER  SMTP_PASSWORD  MAIL_FROM
+GATEWAY_GRPC_ADDR  GATEWAY_APPS_FILE  CENTRIFUGO_API_URL
+MAX_PLAYERS_PER_ROOM=10  MAX_SPECTATORS_PER_ROOM=10  MIN_PLAYERS_DEFAULT=2  ASYNC_DEFAULT_OPEN_DAYS=7  MAX_PLAYERS_PER_ASYNC=100
+DUEL_DISCONNECT_LOSE_SEC=60
+INTRO_SEC=3  REVEAL_SEC=5  BOARD_SEC=5  ANSWER_GRACE_MS=300
+RECOVER_MAX_DOWN_SEC=300
+PASSWORD_RESET_TTL_MIN=30  EMAIL_VERIFY_TTL_HOURS=24  ACCOUNT_RESTORE_DAYS=30
+```
+
+Nhóm A thêm:
+
+```
+S3_ENDPOINT  S3_PUBLIC_URL  S3_BUCKET_RAW  S3_BUCKET_MEDIA  S3_ACCESS_KEY  S3_SECRET_KEY
+MAX_IMAGE_MB=2  MAX_VIDEO_MB=100  MAX_VIDEO_SEC=60
+```
+
+`media-worker` (nhóm A) chạy riêng và bị giới hạn CPU, RAM, để chuyển mã video không làm chậm trận đang chơi. Khi có nhiều người xem video thì đặt CDN trước kho file.
+
+Email gửi qua SMTP của một tài khoản Gmail riêng cho dự án. Gmail giới hạn số thư mỗi ngày, có thể chỉ khoảng 100. Mỗi lượt đăng ký tốn một thư xác nhận; hết lượt thì vẫn đăng ký và chơi được, chỉ là thư chưa gửi.
+
+## Theo dõi
+
+Log ở dạng JSON, có `request_id` đi xuyên backend và gateway. Không ghi mật khẩu, token, email, PIN hay nội dung chat. Mỗi service giữ tối đa 5 file log, mỗi file 10 MB.
+
+Mỗi service có `/healthz` và `/metrics`, chỉ mở trong mạng Docker. Prometheus và Alertmanager luôn chạy cùng hệ thống, gửi cảnh báo qua email khi:
+
+- Một service chết quá 1 phút.
+- Ổ đĩa đầy trên 80%.
+- Hơn 8 giờ chưa có backup mới.
+- Trên 5% yêu cầu bị lỗi trong 5 phút.
+
+Laptop tắt hẳn thì cảnh báo cũng không gửi được. Grafana chỉ bật khi cần xem biểu đồ hoặc thử tải, cùng với bản thứ hai của Centrifugo và gateway.

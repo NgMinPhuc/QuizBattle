@@ -1,0 +1,126 @@
+# Realtime
+
+Phần realtime đẩy tin từ backend xuống trình duyệt ngay khi có, thay vì để trình duyệt hỏi liên tục. Nó không biết gì về luật chơi, nên app khác cũng dùng được.
+
+![Luồng tin](../images/realtime-message-flow.png)
+
+## Ba phần của service
+
+- **Centrifugo:** server có sẵn, giữ kết nối WebSocket và phát tin.
+- **realtime-gateway:** tự viết, là nơi duy nhất backend gọi vào. Ký token, đóng gói tin, duyệt chat.
+- **`web/src/realtime`:** lớp mỏng bọc `centrifuge-js`. Đọc tin, bỏ tin trùng, lấy lại trạng thái khi cần.
+
+## Khái niệm cần nắm
+
+- **Kênh:** giống một nhóm chat. Backend gửi một lần vào kênh, ai đang nghe đều nhận được.
+- **Namespace:** phần trước dấu `:` trong tên kênh. Quy định được đặt theo namespace và phải khai báo trước.
+- **Token kết nối và token kênh:** cái đầu cho biết bạn là ai, cái sau cho biết bạn được nghe kênh nào.
+- **History và offset:** Centrifugo giữ các tin gần nhất và đánh số chúng, nên client nối lại được gửi bù phần thiếu.
+- **Presence:** danh sách người đang ở trong kênh.
+- **Publish proxy:** Centrifugo hỏi gateway trước khi phát tin do người dùng gửi.
+
+## Các kênh
+
+- `quiz:room.{id}`: sự kiện chung của trận. Giữ 100 tin trong 5 phút.
+- `quiz:user.{userId}`: kết quả riêng của từng người.
+- `quizstate:room.{id}`: chỉ giữ một tin mới nhất là trạng thái hiện tại của trận.
+- `chat:room.{id}`: chat chung ở sảnh và sau trận. Khi trận đang chạy, người xem chỉ đọc.
+- `chat:watch.{id}`: chat người xem, chỉ dùng khi trận đang chạy (nhóm A). Người chơi không vào được.
+
+Ba kênh đầu chỉ backend được gửi. Hai kênh chat thì người trong trận tự gửi, nhưng gateway duyệt từng tin. Cấu hình nằm ở `deploy/centrifugo/config.yml`.
+
+## Rớt mạng rồi vào lại
+
+Có ba lớp để người chơi quay về đúng chỗ:
+
+1. Nối lại trong thời gian ngắn thì Centrifugo tự bù tin đã lỡ, đúng thứ tự.
+2. Mới vào hoặc tải lại trang thì `quizstate` đưa ngay màn đang chơi.
+3. Lỡ quá nhiều tin thì Centrifugo báo `recovered: false`, client mới gọi `GET /state` để lấy lại từ đầu. Bình thường không gọi.
+
+Trạng thái ở `quizstate`, `GET /state` và mọi tin làm đổi trạng thái đều có `state_version` tăng dần. Client bỏ bản cũ hơn bản đang có, nên tin tới muộn không kéo màn hình lùi lại.
+
+`quizstate` chỉ giữ tin 1 giờ. Sảnh mở lâu hơn mà không có tin mới thì client cũng lấy trạng thái bằng `GET /state`.
+
+`quizstate` ai trong phòng cũng đọc được, nên không được chứa đáp án đúng khi câu còn mở.
+
+## Định dạng tin
+
+```json
+{ "v": 1, "app": "quiz", "type": "question.opened", "id": "01JGX...",
+  "ts": 1766390400123, "data": { "session_id": "0194f3a2-7c10-7b3e-9d52-4e8a1c6f0b27" } }
+```
+
+`id` dùng để bỏ tin trùng. Khi gửi lỗi, gateway gửi lại với cùng `id`, Centrifugo tự bỏ bản thừa trong 5 phút.
+
+Các sự kiện chính:
+
+- **Sảnh:** `lobby.player_joined`, `lobby.player_left`
+- **Trận:** `game.starting`, `game.started`, `game.cancelled`, `game.finished`
+- **Câu hỏi:** `question.media` (nhóm A, phát video trước khi mở câu), `question.opened`, `question.progress`, `question.stage`, `question.closed`, `answer.revealed`
+- **Kết quả:** `user.answer_result` (kênh riêng), `leaderboard.updated`
+- **Kênh riêng:** `user.session_moved`, báo trận đã chuyển sang tab khác, kèm `tab_id` đang giữ trận
+- **Chat:** `chat.message`. Trình duyệt chỉ gửi `text`, gateway gắn `user_id` và `display_name`
+- **Khác:** `player.disconnected`, `player.reconnected`, `emote.sent`
+
+Emote của người chơi phát ở `quiz:room`. Khi trận đang chạy, emote của người xem chỉ phát ở `chat:watch`, để người chơi không nhận được tín hiệu từ người xem.
+
+`question.opened` có `ends_at` và `server_now` để client đếm ngược đúng, dù giờ trên máy bị lệch. Tin này không bao giờ chứa đáp án đúng.
+
+## API của gateway
+
+- `IssueConnectionToken`: cấp token kết nối.
+- `IssueSubscriptionToken`: cấp token kênh, kèm `can_publish` và `display_name` của người đó trong kênh.
+- `Publish`, `PublishBatch`: gửi một hoặc nhiều tin. Kết quả riêng của cả phòng đi chung một lần gọi.
+- `SetCanPublish(channel, users, can_publish)`: đổi quyền nhắn của nhiều người trong một lần gọi, không cần token mới.
+- `GetPresence`: ai đang online, dùng để đóng câu sớm.
+- `Unsubscribe(user, channel)`: đưa một người ra khỏi một kênh, các kênh khác vẫn giữ.
+
+Thêm app mới chỉ cần khai trong file YAML:
+
+```yaml
+apps:
+  chat:
+    channels: ["chat:room.{id}", "chat:watch.{id}"]
+    client_publish: true
+    rate_limit: "5/s"
+```
+
+## Lưu ý khi viết code
+
+- Token sai kênh làm ngắt cả kết nối (mã 3500), không chỉ hỏng kênh đó.
+- API của Centrifugo có thể trả HTTP 200 mà bên trong là lỗi, nên phải đọc trường `error`.
+- Đưa một người ra khỏi kênh thì dùng lệnh `unsubscribe` của Centrifugo. Lệnh `disconnect` sẽ ngắt mọi tab của họ.
+- `quizstate` chỉ gửi tin đang lưu khi client subscribe kèm `since: { offset: 0, epoch: "" }`.
+- Presence tính theo kết nối, nên phải gộp các tab của cùng một người và bỏ người xem. Người bị treo máy còn trong danh sách khoảng nửa phút.
+- Tin join/leave có thể mất, chỉ dùng cho hiệu ứng ở sảnh.
+- Tên người chat do gateway gắn, không lấy từ client.
+- Người chơi chỉ được cấp token `chat:room`; người xem được cấp cả hai. Quyền nhắn của người xem đổi theo giai đoạn trận, và phải chặn ở server, không chỉ ẩn ô nhập.
+- Token kết nối và token kênh sống 15 phút. `centrifuge-js` tự xin token mới trước khi hết hạn qua `POST /sessions/{id}/realtime-token`; lần xin này cũng gia hạn quyền chat.
+
+## Quyền chat
+
+Gateway không biết "người chơi" hay "người xem", chỉ biết ai được nhắn vào kênh nào:
+
+1. `game-api` xin token kênh, gửi kèm `can_publish` và `display_name`.
+2. Gateway lưu hai giá trị này vào Redis theo kênh và người dùng, hết hạn cùng token.
+3. Có tin chat, gateway tra Redis. Không thấy hoặc `can_publish` là `false` thì từ chối.
+4. Trận bắt đầu, `game-api` gọi `SetCanPublish` để tắt quyền nhắn của người xem trong `chat:room` **trước** khi gửi câu đầu tiên. Trận kết thúc thì bật lại. Lỗi thì thử lại, và ghi log nếu vẫn không được.
+5. Xin token giữa chừng thì `can_publish` tính theo giai đoạn hiện tại của trận.
+6. Đổi vai ở sảnh thì `game-api` xin token mới để ghi đè quyền, rồi gọi `Unsubscribe` cho kênh không còn được nghe.
+
+## Yêu cầu và kết quả thử
+
+Service phải đạt năm điều:
+
+- **Dùng lại được:** thêm app chat chỉ bằng YAML. Chưa thử, chờ có gateway.
+- **Không mất tin:** đã thử mất kết nối 10 giây, nhận bù đủ 10/10 tin. Tắt một trong hai bản Centrifugo rồi bật lại cũng đủ.
+- **Chịu tải 1.000 kết nối, p95 dưới 300 ms:** đã thử một bản, engine memory, p95 khoảng 150 ms. Client chạy cùng máy nên chưa tính độ trễ mạng.
+- **Chạy nhiều bản:** đã thử hai bản Centrifugo dùng chung Redis, tin tới đủ cả hai. Chưa thử với hai gateway.
+- **Theo dõi được:** Grafana hiện số kết nối, tin mỗi giây, độ trễ và tin bị chặn. Chưa làm.
+
+Ngoài ra đã thử một gateway tối thiểu bằng Go: gửi lệnh qua gRPC, gateway gọi Centrifugo, 20 client nhận qua WebSocket. Tất cả chạy trên một máy, engine memory:
+
+- 1.000 tin tới đủ cả 20 client, p95 khoảng 9 ms từ lúc gửi đến lúc nhận.
+- Gửi lại cùng `id` thì client chỉ nhận một lần.
+- Sai khoá app hoặc sai kênh đều bị chặn.
+- Gateway tắt thì lệnh báo lỗi ngay, không treo. Bật lại thì tự nối lại sau khoảng 1 giây.

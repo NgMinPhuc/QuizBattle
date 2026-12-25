@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Báo cáo ngày 22/12/2026</title>
+<style>
+:root{--bg:#0f1220;--card:#181c30;--text:#eef0f8;--muted:#9aa3c0;--accent:#a78bfa;--pink:#f472b6;--ok:#34d399;--warn:#fbbf24;--line:#2a3050}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:20px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+.slide{position:absolute;inset:0;padding:5vh 7vw 9vh;display:none;flex-direction:column;justify-content:center;animation:in .35s;overflow:auto}
+.slide.on{display:flex}
+@keyframes in{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:none}}
+h1{font-size:clamp(34px,5.2vw,64px);line-height:1.1;margin:0 0 14px}
+h2{font-size:clamp(26px,3.4vw,42px);margin:0 0 4px}
+.sub{color:var(--muted);margin:0 0 18px;font-size:.88em}
+.grad{background:linear-gradient(90deg,var(--accent),var(--pink));-webkit-background-clip:text;background-clip:text;color:transparent}
+ul{margin:0;padding-left:1.1em}li{margin:.3em 0}li::marker{color:var(--accent)}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:3vw;align-items:start}
+.box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:1.1em 1.4em}
+.box h3{margin:0 0 .4em;font-size:.85em;color:var(--accent);text-transform:uppercase;letter-spacing:.06em}
+.chk{list-style:none;padding:0}.chk li{padding-left:1.6em;position:relative}
+.chk li:before{content:"✔";position:absolute;left:0;color:var(--ok)}
+.chk.todo li:before{content:"◻";color:var(--warn)}
+.chk.next li:before{content:"→";color:var(--accent)}
+.flow{display:flex;align-items:center;justify-content:center;gap:1.2vw;margin:6px 0 18px}
+.node{background:var(--card);border:2px solid var(--accent);border-radius:14px;padding:.7em 1em;text-align:center;font-size:.8em}
+.node small{display:block;color:var(--muted);font-size:.8em}
+.node.big{border-color:var(--pink)}
+.arrow{color:var(--pink);text-align:center;font-size:.75em;line-height:1.2}
+.arrow b{display:block;font-size:1.6em}
+table{width:100%;border-collapse:collapse;font-size:.72em}
+th,td{text-align:left;padding:.45em .7em;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--accent)}
+td:first-child{white-space:nowrap;font-weight:600}
+svg.dia{width:100%;max-height:46vh;height:auto;margin:4px 0 14px}
+svg.dia .bx{fill:var(--card);stroke:var(--accent);stroke-width:2.5}
+svg.dia .bx.pk{stroke:var(--pink)}
+svg.dia .bx.db{stroke:var(--ok)}
+svg.dia text{fill:var(--text);font:700 17px -apple-system,Segoe UI,sans-serif;text-anchor:middle}
+svg.dia text.sm{font-weight:400;font-size:13px;fill:var(--muted)}
+svg.dia text.lb{font-weight:700;font-size:13px;fill:var(--pink)}
+svg.dia .ar{stroke:var(--pink);stroke-width:2.5;fill:none;marker-end:url(#ah)}
+.small{font-size:.82em}
+.nav{position:fixed;left:0;right:0;bottom:0;display:flex;align-items:center;gap:12px;padding:10px 20px;background:rgba(15,18,32,.92);z-index:10;font-size:14px;color:var(--muted)}
+.nav button{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px 14px;cursor:pointer}
+.nav .p{flex:1;height:4px;background:var(--line);border-radius:4px;overflow:hidden}.nav .p i{display:block;height:100%;background:var(--accent);width:0;transition:.3s}
+.nav a{color:var(--muted);text-decoration:none}
+[contenteditable]:focus{outline:2px dashed var(--accent);outline-offset:4px;border-radius:4px}
+@media print{html,body{overflow:visible;height:auto;background:#fff}.slide{display:flex!important;position:relative;height:100vh;page-break-after:always;animation:none}.nav{display:none}}
+@media(max-width:800px){html,body{font-size:15px}.cols{grid-template-columns:1fr}.flow{flex-wrap:wrap}}
+</style>
+<link rel="stylesheet" href="../assets/theme.css">
+</head>
+<body>
+<a class="homebtn" href="../index.html" style="position:fixed;top:10px;right:14px;z-index:9;background:#111827;color:#fff;padding:6px 14px;border-radius:99px;text-decoration:none;font-size:14px">‹ Trang chung</a>
+<style>@media print{.homebtn{display:none}}</style>
+
+<div class="slide on">
+<div class="sub">Báo cáo daily</div>
+<h1 class="grad">Ngày 22/12/2026</h1>
+<h2 contenteditable>Chốt hướng dự án Quiz Battle và lên kế hoạch</h2>
+<p class="sub" contenteditable style="margin-top:18px">[Tên của bạn]</p>
+</div>
+
+<div class="slide">
+<h2>Hôm nay (22/12)</h2>
+<p class="sub">Lên kế hoạch cho Quiz Battle. Chưa viết code.</p>
+<div class="cols">
+<div class="box"><h3>Đã làm</h3><ul class="chk" contenteditable>
+<li>Dựa vào OJT plan tạo plan cơ bản cho dự án Quiz Battle</li>
+<li>Kế hoạch trong 5 tuần</li>
+<li>Đề xuất kiến trúc, giao thức và công nghệ cho dự án</li>
+<li>Rà tính năng nâng cao cho Quiz Battle, chọn cái áp dụng được vào dự án</li>
+</ul></div>
+<div class="box"><h3>Chưa làm</h3><ul class="chk todo" contenteditable>
+<li>PRD và wireframe</li>
+<li>Dựng repo, docker compose</li>
+<li>Thử Centrifugo</li>
+<li>Viết code</li>
+</ul></div>
+</div>
+</div>
+
+<div class="slide">
+<h2>Kiến trúc đề xuất</h2>
+<p class="sub">3 thành phần chính. Luật chơi và trạng thái trận do backend game quản lý; realtime chỉ truyền tin.</p>
+<svg class="dia" viewBox="0 0 900 310" role="img" aria-label="Sơ đồ thành phần">
+<defs><marker id="ah" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#f472b6"/></marker></defs>
+<path class="ar" d="M220 130 L360 75"/>
+<text class="lb" x="262" y="52">REST</text><text class="sm" x="262" y="70">đăng nhập · gửi đáp án</text>
+<path class="ar" d="M470 110 V200"/>
+<text class="lb" x="490" y="150" style="text-anchor:start">API publish tin</text>
+<path class="ar" d="M360 245 L220 180"/>
+<text class="lb" x="262" y="270">WebSocket</text><text class="sm" x="262" y="288">đẩy câu hỏi · bảng xếp hạng</text>
+<path class="ar" d="M580 65 H700"/>
+<text class="sm" x="640" y="54">lưu / đọc</text>
+<rect class="bx" x="20" y="110" width="200" height="90" rx="14"/>
+<text x="120" y="150">Frontend</text><text class="sm" x="120" y="172">Vite · host + người chơi</text>
+<rect class="bx pk" x="360" y="20" width="220" height="90" rx="14"/>
+<text x="470" y="60">Game backend</text><text class="sm" x="470" y="82">Go · luật · điểm · trạng thái trận</text>
+<rect class="bx pk" x="360" y="200" width="220" height="90" rx="14"/>
+<text x="470" y="240">Realtime message service</text><text class="sm" x="470" y="262">gateway + Centrifugo · truyền tin</text>
+<rect class="bx db" x="700" y="20" width="170" height="90" rx="14"/>
+<text x="785" y="60">Database</text><text class="sm" x="785" y="82">kết quả · lịch sử</text>
+</svg>
+<div class="cols" style="grid-template-columns:repeat(3,1fr)">
+<div class="box"><h3>Frontend</h3><ul class="small" contenteditable>
+<li>Màn host và màn người chơi</li>
+<li>Gửi đáp án; nhận câu hỏi, đếm ngược, bảng xếp hạng qua thư viện client JS dùng chung</li>
+</ul></div>
+<div class="box"><h3>Game backend</h3><ul class="small" contenteditable>
+<li>Đăng nhập, tạo game, vào game</li>
+<li>Quản lý luật, giờ, điểm và trạng thái trận</li>
+<li>Lưu kết quả và lịch sử</li>
+<li>Chỉ giao tiếp với realtime qua API của nó</li>
+</ul></div>
+<div class="box"><h3>Realtime service</h3><ul class="small" contenteditable>
+<li>Chỉ truyền tin nhắn, không chứa logic game</li>
+<li>Nhiều app, mỗi app có namespace và quyền riêng</li>
+<li>Thêm app thứ hai (chat) chỉ bằng cấu hình</li>
+</ul></div>
+</div>
+<p class="sub small" style="margin:12px 0 0" contenteditable>Công nghệ: Go · Vite · Centrifugo · Docker Compose (chạy toàn bộ hệ thống bằng một lệnh)</p>
+</div>
+
+<div class="slide">
+<h2>Tính năng bắt buộc</h2>
+<p class="sub">Cụ thể cho Quiz Battle, theo yêu cầu cơ bản của OJT</p>
+<div class="box"><ul class="chk small" contenteditable>
+<li><b>Tài khoản:</b> đăng ký, đăng nhập, hiển thị tên người chơi</li>
+<li><b>Soạn bộ câu hỏi:</b> tạo, sửa, xoá; 4 loại câu (chọn một, đúng/sai, chọn nhiều ô, điền chữ) và thời gian trả lời</li>
+<li><b>Tạo game:</b> host cấu hình một lần (live hoặc async, public hoặc private); game public bấm vào chơi, game private vào bằng PIN</li>
+<li><b>Chơi live và async:</b> live cùng lúc, server tự chuyển câu; async chơi lúc nào cũng được rồi lên bảng xếp hạng</li>
+<li><b>Một câu hỏi:</b> hiện câu, đếm ngược đồng bộ → khoá đáp án → công bố đáp án đúng → bảng xếp hạng</li>
+<li><b>Chấm điểm:</b> đúng và càng nhanh càng nhiều điểm; mỗi người trả lời một lần mỗi câu</li>
+<li><b>Kết quả:</b> bảng xếp hạng sau mỗi câu và cuối game</li>
+<li><b>Mất kết nối:</b> rời game thì các câu sau tính 0; mất mạng thì vào lại đúng câu đang chơi</li>
+<li><b>Lưu trữ:</b> lưu kết quả và lịch sử chơi của từng người</li>
+<li><b>Chạy được bằng một lệnh</b> docker compose; realtime service thêm app thứ hai (chat) chỉ bằng cấu hình</li>
+</ul></div>
+</div>
+
+<div class="slide">
+<h2>Tính năng nâng cao: làm chắc</h2>
+<p class="sub">Lấy ý tưởng từ game cờ, Tetris, Puzzle Bubble và áp dụng cho Quiz Battle</p>
+<div class="box"><table>
+<tr><th>Tính năng</th><th>Trong Quiz Battle là gì</th></tr>
+<tr><td>Vào lại game</td><td>Tải lại trang hoặc rớt mạng vẫn về đúng game, đúng câu đang chơi</td></tr>
+<tr><td>Bot 3 mức</td><td>Dễ / vừa / khó (trả lời đúng khoảng 40% / 70% / 90%) để chơi thử một mình hoặc lấp chỗ game public vắng</td></tr>
+<tr><td>Xếp hạng toàn hệ thống</td><td>Bảng xếp hạng theo tổng điểm các game đã chơi</td></tr>
+<tr><td>Chuỗi đúng</td><td>Đúng liên tiếp thì nhân thêm điểm (từ "combo" của Tetris)</td></tr>
+<tr><td>Tiến độ trong game</td><td>Live hiện số người đã trả lời mỗi câu; không lộ ai chọn gì (từ "bàn của đối thủ")</td></tr>
+<tr><td>Cùng thứ tự câu</td><td>Mọi người nhận câu và đáp án cùng thứ tự để công bằng (từ "cùng seed")</td></tr>
+<tr><td>Chống gian lận</td><td>Server tự đo giờ, không gửi đáp án đúng trước khi hết giờ, giới hạn tốc độ gửi</td></tr>
+<tr><td>Emote / chat</td><td>Chat và biểu cảm nhanh lồng trong game</td></tr>
+<tr><td>Giao diện điện thoại</td><td>Màn người chơi tối ưu cho mobile</td></tr>
+<tr><td>Log và số liệu</td><td>Số game, số người online, độ trễ tin nhắn</td></tr>
+</table></div>
+</div>
+
+<div class="slide">
+<h2>Tính năng nâng cao: nếu kịp</h2>
+<p class="sub">Làm theo thứ tự, đóng băng tính năng ở tuần 5</p>
+<div class="box"><table>
+<tr><th>Tính năng</th><th>Trong Quiz Battle là gì</th></tr>
+<tr><td>Loại trực tiếp</td><td>Mỗi vòng người sai hoặc chậm nhất bị loại, người cuối cùng thắng (từ battle royale)</td></tr>
+<tr><td>Chuộc lỗi</td><td>Cuối lượt làm lại các câu sai để lấy lại một phần điểm (từ Wayground)</td></tr>
+<tr><td>Thêm loại câu hỏi</td><td>Khảo sát, sắp xếp thứ tự, ghép cặp, điền vào chỗ trống</td></tr>
+<tr><td>Người xem</td><td>Vào xem game live, không tính điểm</td></tr>
+<tr><td>Xem lại trận</td><td>Xem từng câu của phiên đã chơi; xuất kết quả ra file</td></tr>
+<tr><td>Đăng nhập Google</td><td>OAuth 2.0</td></tr>
+<tr><td>Nhiều vòng, thêm loại câu hỏi</td><td>Vòng khởi động / chính / chung kết; câu nhiều đáp án đúng, có ảnh; nhập câu hỏi từ CSV</td></tr>
+<tr><td>Kiểm thử tải</td><td>Chứng minh nhiều game và nhiều người chơi đồng thời</td></tr>
+</table></div>
+<p class="sub small" style="margin-top:12px">Không áp dụng: luật quân cờ, xin hoà, gợi ý nước đi, T-spin.</p>
+</div>
+
+<div class="slide">
+<h2>Ngày mai (23/12)</h2>
+<p class="sub">Bắt đầu tuần 1 theo kế hoạch</p>
+<div class="box"><ul class="chk next" contenteditable>
+<li>Dựng repo, Makefile, CI</li>
+<li>docker compose: Postgres, Redis, Centrifugo, Traefik</li>
+<li>Đọc docs Centrifugo và thử kết nối đơn giản</li>
+<li>Viết PRD ngắn và wireframe</li>
+</ul></div>
+</div>
+
+<div class="nav">
+<button id="prev">◀</button><button id="next">▶</button>
+<div class="p"><i id="pbar"></i></div><span id="cnt"></span><button id="fs">⛶</button>
+</div>
+
+<script>
+var s=[].slice.call(document.querySelectorAll('.slide')),i=0;
+function show(n){
+  i=Math.max(0,Math.min(s.length-1,n));
+  s.forEach(function(el,k){el.classList.toggle('on',k===i)});
+  document.getElementById('cnt').textContent=(i+1)+' / '+s.length;
+  document.getElementById('pbar').style.width=((i+1)/s.length*100)+'%';
+  history.replaceState(null,'','#'+(i+1));
+}
+document.getElementById('prev').onclick=function(){show(i-1)};
+document.getElementById('next').onclick=function(){show(i+1)};
+document.getElementById('fs').onclick=function(){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()};
+document.addEventListener('keydown',function(e){
+  if(e.target.isContentEditable)return;
+  if(['ArrowRight','PageDown',' '].indexOf(e.key)>-1){e.preventDefault();show(i+1)}
+  else if(['ArrowLeft','PageUp'].indexOf(e.key)>-1)show(i-1);
+  else if(e.key==='f'||e.key==='F')document.getElementById('fs').click();
+});
+show((parseInt(location.hash.slice(1))||1)-1);
+</script>
+</body>
+</html>

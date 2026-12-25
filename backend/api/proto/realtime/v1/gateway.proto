@@ -1,0 +1,140 @@
+syntax = "proto3";
+
+package realtime.v1;
+
+import "google/protobuf/timestamp.proto";
+
+// RealtimeGatewayService is the only way backend services reach Centrifugo.
+// It knows apps, channels and users, never game rules.
+//
+// Callers authenticate with the metadata keys "x-app-id" and "x-app-key".
+// An app may only touch the channels declared for it in the gateway YAML.
+//
+// Status codes:
+//   UNAUTHENTICATED     missing or wrong app key
+//   PERMISSION_DENIED   the channel does not belong to the app
+//   INVALID_ARGUMENT    malformed request
+//   RESOURCE_EXHAUSTED  rate limit reached
+//   UNAVAILABLE         Centrifugo or Redis cannot be reached; safe to retry
+service RealtimeGatewayService {
+  // Issues the token that identifies a user when the WebSocket connects.
+  rpc IssueConnectionToken(IssueConnectionTokenRequest) returns (IssueConnectionTokenResponse);
+
+  // Issues the token for one channel and stores the user's publish permission
+  // for as long as the token lives. Issuing again overwrites the permission.
+  // The caller must check that the user may read the channel first.
+  rpc IssueSubscriptionToken(IssueSubscriptionTokenRequest) returns (IssueSubscriptionTokenResponse);
+
+  // Publishes one message. Retrying with the same id never delivers it twice.
+  rpc Publish(PublishRequest) returns (PublishResponse);
+
+  // Publishes several messages in one call. Messages succeed or fail one by one,
+  // so the call returns OK even when some of them failed: read every result.
+  rpc PublishBatch(PublishBatchRequest) returns (PublishBatchResponse);
+
+  // Changes the publish permission of many users in one channel, without new tokens.
+  // Users with no stored permission are skipped.
+  rpc SetCanPublish(SetCanPublishRequest) returns (SetCanPublishResponse);
+
+  // Lists who is connected to a channel. Several tabs of one user count once.
+  rpc GetPresence(GetPresenceRequest) returns (GetPresenceResponse);
+
+  // Removes one user from one channel. Their other channels stay open.
+  // Succeeds when the user is not subscribed.
+  rpc Unsubscribe(UnsubscribeRequest) returns (UnsubscribeResponse);
+}
+
+message IssueConnectionTokenRequest {
+  string user_id = 1;
+}
+
+message IssueConnectionTokenResponse {
+  string token = 1;
+  google.protobuf.Timestamp expires_at = 2;
+}
+
+message IssueSubscriptionTokenRequest {
+  string user_id = 1;
+  // Full channel name, for example "chat:room.0194f3a2-7c10-7b3e-9d52-4e8a1c6f0b27".
+  string channel = 2;
+  // Whether the user may publish from the browser. Ignored by channels that
+  // only accept messages from the backend.
+  bool can_publish = 3;
+  // Name the gateway attaches to messages this user publishes.
+  string display_name = 4;
+}
+
+message IssueSubscriptionTokenResponse {
+  string token = 1;
+  google.protobuf.Timestamp expires_at = 2;
+}
+
+// Message is what the gateway wraps into the envelope described in
+// docs/technical/realtime.md. The gateway fills "v" and "app".
+message Message {
+  string channel = 1;
+  // Event type, for example "question.opened".
+  string type = 2;
+  // Unique per message. Keep the same id when retrying.
+  string id = 3;
+  // When the caller sent the message. Used to measure latency.
+  google.protobuf.Timestamp sent_at = 4;
+  // UTF-8 JSON object, passed through unchanged.
+  bytes data_json = 5;
+}
+
+message PublishRequest {
+  Message message = 1;
+}
+
+message PublishResponse {}
+
+message PublishBatchRequest {
+  repeated Message messages = 1;
+}
+
+message PublishBatchResponse {
+  // One result per message, in the same order as the request.
+  repeated PublishResult results = 1;
+}
+
+message PublishResult {
+  string id = 1;
+  PublishError error = 2;
+}
+
+// PublishError tells the caller whether retrying a message can help.
+enum PublishError {
+  // The message was published.
+  PUBLISH_ERROR_UNSPECIFIED = 0;
+  // The channel does not belong to the app. Retrying does not help.
+  PUBLISH_ERROR_CHANNEL_NOT_ALLOWED = 1;
+  // The message is malformed. Retrying does not help.
+  PUBLISH_ERROR_INVALID_MESSAGE = 2;
+  // Centrifugo rejected the message or could not be reached. Retry with the same id.
+  PUBLISH_ERROR_UNAVAILABLE = 3;
+}
+
+message SetCanPublishRequest {
+  string channel = 1;
+  repeated string user_ids = 2;
+  bool can_publish = 3;
+}
+
+message SetCanPublishResponse {}
+
+message GetPresenceRequest {
+  string channel = 1;
+}
+
+message GetPresenceResponse {
+  // Distinct users, in no particular order.
+  repeated string user_ids = 1;
+}
+
+message UnsubscribeRequest {
+  string user_id = 1;
+  string channel = 2;
+}
+
+message UnsubscribeResponse {}

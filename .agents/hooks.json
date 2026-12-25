@@ -1,0 +1,42 @@
+{
+  "quizbattle": {
+    "PreToolUse": [
+      {
+        "matcher": "run_command",
+        "hooks": [
+          {
+            "command": "h=.claude/hooks/antigravity-adapter.sh; [ -x $h ] || h=../$h; $h command",
+            "timeout": 30
+          }
+        ]
+      },
+      {
+        "matcher": "read_file|write_file|edit_file",
+        "hooks": [
+          {
+            "command": "h=.claude/hooks/antigravity-adapter.sh; [ -x $h ] || h=../$h; $h file",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "write_file|edit_file",
+        "hooks": [
+          {
+            "command": "h=.claude/hooks/antigravity-adapter.sh; [ -x $h ] || h=../$h; $h format",
+            "timeout": 60
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "h=.claude/hooks/antigravity-adapter.sh; [ -x $h ] || h=../$h; $h stop",
+        "timeout": 300
+      }
+    ]
+  }
+}

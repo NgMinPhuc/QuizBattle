@@ -1,0 +1,55 @@
+/* Style chung cho mọi trang HTML trong docs, trừ wireframe. Đổi màu ở khối đầu tiên. */
+:root{color-scheme:light dark;
+  --bg:#f8fafc;--card:#fff;--ink:#1e293b;--mute:#5b6b81;--line:#e2e8f0;--main:#2563eb;--on-main:#fff;--main-soft:#eff6ff;
+  --green:#047857;--green-soft:#d1fae5;--amber:#b45309;--amber-soft:#fef3c7;--red:#b91c1c;--red-soft:#fee2e2;
+  /* tên biến của các trang cũ */
+  --text:var(--ink);--muted:var(--mute);--border:var(--line);--accent:var(--main);--pink:var(--main);
+  --soft:var(--main-soft);--accent-soft:var(--main-soft);--codebg:var(--bg);
+  --ok:var(--green);--okbg:var(--green-soft);--ok-bg:var(--green-soft);--warn:var(--amber);--warnbg:var(--amber-soft);
+  --plus:var(--amber);--plus-bg:var(--amber-soft);--bad:var(--red);--badbg:var(--red-soft)}
+@media(prefers-color-scheme:dark){:root{
+  --bg:#0f172a;--card:#1b2538;--ink:#e5eaf2;--mute:#a3b0c4;--line:#334155;--main:#7aa7ff;--on-main:#0f172a;--main-soft:#1e2f52;
+  --green:#6ee7b7;--green-soft:#12372c;--amber:#fcd34d;--amber-soft:#3a2e0e;--red:#fca5a5;--red-soft:#3b1616}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,sans-serif}
+body:not(:has(.slide)){font-size:16px;line-height:1.6}
+
+/* Các trang cũ */
+header.hero,.hero{background:var(--card);color:var(--ink);border:1px solid var(--line);border-top:4px solid var(--main);border-radius:12px}
+.hero p{color:var(--mute);opacity:1}
+.hero .stat,.meta span{background:var(--main-soft)}
+.prog{background:var(--line)}.prog i{background:var(--main)}
+.grad{background:none;color:var(--main)}
+section,.card,.box,.week,details.more{border-radius:12px}
+h2 .n{color:var(--on-main)}
+.nav{background:var(--card);border-top:1px solid var(--line)}
+.top a.home,nav a.home,a.homebtn{background:var(--main)!important;color:var(--on-main)!important}
+
+.notice{padding-right:150px!important}
+main a:not([class]),.notice a{color:var(--main)}
+
+/* Trang chung, nhật ký, database */
+.site h1{margin:0 0 4px;font-size:28px;line-height:1.25}
+.site h2{margin:32px 0 10px;font-size:20px}
+.site .lead{margin:0 0 22px;color:var(--mute)}
+.site a{color:var(--main)}
+.site main{width:100%;max-width:1180px;margin:auto;padding:32px}
+.site :focus-visible{outline:2px solid var(--main);outline-offset:2px}
+.site article{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin-bottom:20px}
+.site button{font:600 15px system-ui,sans-serif;padding:9px 16px;border:0;border-radius:8px;background:var(--main);color:var(--on-main);cursor:pointer;white-space:nowrap}
+.site [hidden]{display:none!important}
+.site.side{display:grid;grid-template-columns:240px minmax(0,1fr)}
+.site.side main{margin:0}
+.site.side nav{position:sticky;top:0;height:100vh;overflow:auto;padding:28px 14px;background:var(--card);border-right:1px solid var(--line)}
+.site nav h1{margin:10px 10px 14px;font-size:22px}
+.site nav .back{padding:0 10px;font-size:15px}
+.site nav div{margin-bottom:18px}
+.site nav div a,.site nav div b{display:block;padding:6px 10px;border-radius:8px;font-size:15px;color:var(--ink);text-decoration:none}
+.site nav div a:hover{background:var(--main-soft)}
+.site nav div a.sub{padding-left:24px}
+.site nav div a[aria-current]{background:var(--main);color:var(--on-main)}
+@media(max-width:800px){
+  .site main{padding:20px 14px 40px}.site article{padding:14px}.site.side{display:block}
+  .site.side nav{position:static;height:auto;padding:18px 14px 6px;border:0;border-bottom:1px solid var(--line)}
+  .site nav div a.sub{display:inline-block;padding:6px 10px}}
+@media print{.site.side{display:block}.site nav,.site button{display:none}.site article{break-inside:avoid}}
