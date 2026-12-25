@@ -2,13 +2,11 @@
 name: git-commit
 description: Write and create git commits following the project convention. Use when the user asks to commit, or to write or fix a commit message.
 ---
-> Not in use: the project is local, no commits. Delete this line to start using it.
-
 # Commit
 
-1. Check `git status` and `git diff`. On `main`, create a `feat/<name>` or `fix/<name>` branch first.
+1. Check `git status` and `git diff`. On `main` or `dev`, create a `<type>/<name>` branch from the latest `dev` first.
 2. `git add` only the files of this change. Never `git add -A`. Never add `.env`.
-3. Ask the user before committing `.claude/plans/`, `.claude/memories/` or `docs/nhat-ky/`.
+3. `.claude/plans/`, `.claude/memories/`, `.claude/backups/` and `docs/nhat-ky/` are ignored on purpose. Never force-add them.
 4. One change per commit, and tests must pass.
 
 Messages are in English:
