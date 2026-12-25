@@ -1,0 +1,19 @@
+QUY TRÌNH LÀM DỰ ÁN QUIZ BATTLE
+
+1. Yêu cầu: đọc đề bài, xác định làm gì và làm cho ai.
+2. PRD: ghi các tính năng cần có, luật chơi và thế nào là xong.
+3. Wireframe: vẽ các màn hình, bấm thử để xem người dùng đi qua những gì.
+4. Thiết kế kỹ thuật: chọn kiến trúc, database, cách bảo mật và vận hành.
+5. Mô tả API: thống nhất cách BE và FE nói chuyện, để hai bên code khớp nhau.
+6. Chuẩn bị code: tạo Git, chạy migration, sinh code từ mô tả API.
+7. Gateway: cấp token, gửi được tin realtime tới trình duyệt.
+8. Tài khoản và quiz: đăng ký, đăng nhập, tạo và sửa bộ câu hỏi.
+9. Trận live: vào bằng PIN, trả lời, chấm điểm, xếp hạng, rớt mạng vào lại được.
+10. Trận async: tự chơi trước hạn đóng, host xem báo cáo.
+11. Phần tài khoản còn lại: quên mật khẩu, xác nhận email, xoá và khôi phục.
+12. Kiểm thử: chạy thử các luồng chính, đo tải và độ trễ.
+13. Triển khai: bật cả hệ thống bằng một lệnh Docker Compose, có backup và theo dõi.
+14. Demo: cho mentor xem, nhận góp ý và sửa.
+15. Nhóm A: thêm ảnh, video, emote, power-up khi các phần trên đã xong.
+
+Từ bước 7 đến 11, mỗi tính năng làm theo thứ tự: xem lại spec, viết test, viết BE, làm FE, chạy thử, commit.

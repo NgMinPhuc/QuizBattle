@@ -1,0 +1,17 @@
+.env
+.env.local
+node_modules/
+dist/
+/backend/bin/
+/backups/
+.DS_Store
+
+# Cấu hình riêng từng máy
+.claude/settings.local.json
+.claude/worktrees/
+
+# Ghi chú riêng, chỉ giữ trên máy
+/.claude/backups/
+/.claude/plans/
+/.claude/memories/
+/docs/nhat-ky/

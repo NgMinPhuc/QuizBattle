@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OJT Plan — Intern xây dựng hệ thống game PVP (5 tuần)</title>
+<style>
+:root{--bg:#f7f8fa;--card:#fff;--text:#1f2430;--muted:#6b7280;--accent:#4f46e5;--accent-soft:#eef0ff;--border:#e5e7eb;--ok:#047857;--ok-bg:#d1fae5;--plus:#b45309;--plus-bg:#fef3c7}
+@media(prefers-color-scheme:dark){:root{--bg:#12141a;--card:#1b1e27;--text:#e6e8ee;--muted:#9aa1b0;--accent:#8b8cf8;--accent-soft:#23264a;--border:#2b2f3b;--ok:#6ee7b7;--ok-bg:#12372c;--plus:#fcd34d;--plus-bg:#3a2e0e}}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+.layout{display:flex;max-width:1200px;margin:0 auto}
+nav{position:sticky;top:0;align-self:flex-start;height:100vh;width:260px;padding:32px 20px;overflow:auto;flex-shrink:0}
+nav h2{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 12px}
+nav a{display:block;padding:6px 10px;border-radius:6px;color:var(--text);text-decoration:none;font-size:14px}
+nav a:hover{background:var(--accent-soft);color:var(--accent)}
+main{flex:1;min-width:0;padding:32px 24px 80px}
+header.hero{background:linear-gradient(135deg,#4f46e5,#8b5cf6);color:#fff;border-radius:16px;padding:36px;margin-bottom:28px}
+.hero h1{margin:0 0 8px;font-size:28px;line-height:1.3}
+.hero p{margin:0;opacity:.9}
+.stats{display:flex;gap:12px;flex-wrap:wrap;margin-top:20px}
+.stat{background:rgba(255,255,255,.18);border-radius:10px;padding:10px 16px}
+.stat b{display:block;font-size:22px}
+.stat span{font-size:13px;opacity:.9}
+section{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:28px;margin-bottom:22px}
+h2{margin:0 0 14px;font-size:22px}
+h2 .n{display:inline-block;background:var(--accent);color:#fff;border-radius:8px;font-size:14px;padding:2px 10px;margin-right:8px;vertical-align:middle}
+h3{margin:24px 0 8px;font-size:17px;color:var(--accent)}
+h4{margin:18px 0 6px;font-size:15px}
+ul{padding-left:22px;margin:8px 0}
+li{margin:4px 0}
+table{width:100%;border-collapse:collapse;margin:12px 0;font-size:15px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--border);vertical-align:top}
+th{background:var(--accent-soft);font-weight:600}
+tr:last-child td{border-bottom:0}
+.table-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:10px}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:99px;margin-right:6px}
+.tag.ok{background:var(--ok-bg);color:var(--ok)}
+.tag.plus{background:var(--plus-bg);color:var(--plus)}
+.game{border:1px solid var(--border);border-radius:10px;padding:4px 18px 12px;margin:12px 0}
+.note{background:var(--accent-soft);border-left:4px solid var(--accent);padding:10px 14px;border-radius:6px;margin:12px 0}
+.timeline{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}
+.tl{border:1px solid var(--border);border-radius:10px;padding:12px;text-align:center}
+.tl b{display:block;color:var(--accent)}
+.tl small{color:var(--muted)}
+.score{font-weight:700;color:var(--accent);white-space:nowrap}
+@media(max-width:860px){nav{display:none}main{padding:16px}.hero h1{font-size:22px}}
+@media print{nav{display:none}section{break-inside:avoid}}
+</style>
+<link rel="stylesheet" href="../assets/theme.css">
+</head>
+<body>
+<a class="homebtn" href="../index.html" style="position:fixed;top:10px;right:14px;z-index:9;background:#111827;color:#fff;padding:6px 14px;border-radius:99px;text-decoration:none;font-size:14px">‹ Trang chung</a>
+<style>@media print{.homebtn{display:none}}</style>
+<div class="layout">
+<nav>
+<h2>Mục lục</h2>
+<a href="#s1">1. Mục tiêu</a>
+<a href="#s2">2. Phạm vi và phân công</a>
+<a href="#s3">3. Yêu cầu kỹ thuật chung</a>
+<a href="#s4">4. Yêu cầu tính năng</a>
+<a href="#s5">5. Lộ trình theo sprint</a>
+<a href="#s6">6. Rubric chấm điểm</a>
+<a href="#s7">7. Bàn giao cuối kỳ</a>
+</nav>
+<main>
+
+<header class="hero">
+<h1>OJT Plan — Intern xây dựng hệ thống game PVP</h1>
+<p>Chương trình thực tập 5 tuần: mỗi intern tự làm trọn một game PVP realtime, từ PRD đến deployment.</p>
+<div class="stats">
+<div class="stat"><b>7</b><span>intern</span></div>
+<div class="stat"><b>5</b><span>tuần</span></div>
+<div class="stat"><b>2</b><span>sprint</span></div>
+<div class="stat"><b>100</b><span>điểm rubric</span></div>
+</div>
+</header>
+
+<section id="s1">
+<h2><span class="n">1</span>Mục tiêu</h2>
+<ul>
+<li>Đánh giá năng lực từng intern qua một sản phẩm làm trọn từ đầu đến cuối, làm căn cứ giữ người.</li>
+<li>Sản phẩm là dự án thật: các game sẽ được đưa vào kho game của team sau OJT (không yêu cầu tích hợp trong đợt này).</li>
+<li>Khuyến khích có bản demo chạy được, càng hoàn thiện càng tốt.</li>
+<li>Mỗi intern tự nghiên cứu và xây dựng một hệ thống realtime message trên Centrifugo, độc lập với business của game, có thể mở rộng cho nhiều game và nhiều hệ thống khác nhau.</li>
+</ul>
+</section>
+
+<section id="s2">
+<h2><span class="n">2</span>Phạm vi và phân công</h2>
+<ul>
+<li>7 intern, 5 tuần, mỗi intern tự làm trọn một game, không có phần làm chung.</li>
+<li>Mỗi intern làm toàn bộ: PRD, design UI, frontend, backend, realtime, deployment.</li>
+</ul>
+<div class="table-wrap"><table>
+<tr><th>Game</th><th>Số intern</th></tr>
+<tr><td>Cờ tướng</td><td>1</td></tr>
+<tr><td>Cờ vua</td><td>1</td></tr>
+<tr><td>Tetris</td><td>2</td></tr>
+<tr><td>Puzzle Bubble</td><td>2</td></tr>
+<tr><td>Cờ tướng hoặc cờ vua (bản thứ hai)</td><td>1</td></tr>
+</table></div>
+<div class="note">Hai bạn cùng một game làm độc lập trên repo riêng, review riêng; không dùng chung code.</div>
+</section>
+
+<section id="s3">
+<h2><span class="n">3</span>Yêu cầu kỹ thuật chung</h2>
+<ul>
+<li><b>Backend:</b> Golang. <b>Frontend:</b> Vite. <b>Realtime:</b> Centrifugo. <b>Deployment:</b> Docker (docker compose chạy được toàn bộ hệ thống bằng một lệnh).</li>
+<li>Đăng nhập bằng username/password (mật khẩu lưu dạng hash, ví dụ bcrypt); xác thực bằng session hoặc JWT token, intern tự chọn và giải thích lý do. Đăng nhập bằng Google là tuỳ chọn (cộng điểm).</li>
+<li>Mỗi intern tự xây: đăng nhập, phòng đấu, ghép trận, hệ thống realtime message, lưu kết quả trận.</li>
+<li>Luật chơi và trạng thái trận do backend game quản lý; hệ thống realtime message chỉ truyền tin nhắn, không chứa logic game (chi tiết ở mục 4.4).</li>
+<li><b>Chuẩn phát triển</b> (intern tự xây, tính vào điểm):
+<ul><li>Coding convention cho repo.</li><li>Viết rules/skills cho AI coding agent dùng trong repo.</li></ul></li>
+<li><b>Test:</b> unit test cho logic game (luật, tính điểm, thắng thua); có test cho luồng PVP chính.</li>
+<li><b>Tài liệu:</b> README chạy được từ đầu, tài liệu kiến trúc ngắn (sơ đồ thành phần, luồng PVP, quyết định thiết kế chính).</li>
+</ul>
+</section>
+
+<section id="s4">
+<h2><span class="n">4</span>Yêu cầu tính năng</h2>
+<p>Tính năng chia hai mức: <span class="tag ok">Cơ bản</span> bắt buộc, điều kiện để đạt; <span class="tag plus">Nâng cao</span> cộng điểm.</p>
+
+<h3>4.1. Tính năng cơ bản chung <span class="tag ok">Bắt buộc</span></h3>
+<ul>
+<li>Đăng ký và đăng nhập bằng username/password, xác thực bằng session hoặc JWT token; hiển thị tên người chơi.</li>
+<li>Thi đấu PVP 1v1 realtime giữa 2 người chơi:
+<ul>
+<li>Tạo phòng và mời bạn vào bằng mã phòng hoặc link.</li>
+<li>Ghép trận ngẫu nhiên với người chơi đang chờ.</li>
+<li>Đồng bộ trạng thái ván đấu giữa 2 người theo thời gian thực qua hệ thống realtime message.</li>
+<li>Xác định thắng / thua / hoà và hiển thị kết quả cho cả 2 người.</li>
+<li>Đầu hàng; đối thủ rời trận hoặc mất kết nối quá thời gian cho phép thì xử thua.</li>
+</ul></li>
+<li>Lưu kết quả trận và lịch sử đấu của từng người chơi.</li>
+<li>Chạy được toàn bộ hệ thống bằng docker compose.</li>
+</ul>
+
+<h3>4.2. Tính năng nâng cao chung <span class="tag plus">Cộng điểm</span></h3>
+<ul>
+<li>Đăng nhập bằng Google (Google Sign-In / OAuth 2.0).</li>
+<li>Kết nối lại vào trận đang chơi khi mất mạng hoặc tải lại trang.</li>
+<li>Người xem (spectator) theo dõi trận đang diễn ra.</li>
+<li>Xem lại trận đã chơi (replay).</li>
+<li>Xếp hạng người chơi (ELO) và bảng xếp hạng (leaderboard).</li>
+<li>Ghép trận theo trình độ (dựa trên điểm xếp hạng).</li>
+<li>Chơi với máy (bot) khi không có đối thủ.</li>
+<li>Chat hoặc biểu cảm nhanh trong trận.</li>
+<li>Giao diện responsive, chơi được trên mobile web.</li>
+<li>Theo dõi hệ thống: log có cấu trúc, metrics cơ bản (số phòng, số người online, độ trễ tin nhắn).</li>
+<li>Kiểm thử tải: chứng minh hệ thống chịu được nhiều trận đấu đồng thời.</li>
+</ul>
+
+<h3>4.3. Yêu cầu riêng theo game</h3>
+
+<div class="game"><h4>♟ Cờ tướng</h4>
+<p><span class="tag ok">Cơ bản</span> Bàn 9×10, luật di chuyển đủ 7 loại quân, luật tướng không đối mặt, chiếu / chiếu bí / hết nước đi, backend kiểm tra nước đi hợp lệ, đồng hồ mỗi bên, xin hoà.</p>
+<p><span class="tag plus">Nâng cao</span> Lịch sử nước đi, gợi ý nước đi hợp lệ khi chọn quân, bot với nhiều mức độ.</p></div>
+
+<div class="game"><h4>♔ Cờ vua</h4>
+<p><span class="tag ok">Cơ bản</span> Luật di chuyển đủ 6 loại quân, nhập thành, bắt tốt qua đường, phong cấp, chiếu / chiếu bí, hoà (hết nước đi, 50 nước, lặp 3 lần), backend kiểm tra nước đi hợp lệ, đồng hồ mỗi bên, xin hoà.</p>
+<p><span class="tag plus">Nâng cao</span> Lịch sử nước đi, xuất ván đấu dạng PGN, gợi ý nước đi hợp lệ khi chọn quân, bot với nhiều mức độ.</p></div>
+
+<div class="game"><h4>🧱 Tetris</h4>
+<p><span class="tag ok">Cơ bản</span> 7 loại khối, xoay khối, khối kế tiếp, giữ khối (hold), xoá hàng, tốc độ tăng dần, xoá hàng gửi hàng rác sang đối thủ, thua khi tràn bàn, 2 người chơi dùng chung chuỗi khối (cùng seed), hiển thị bàn của đối thủ.</p>
+<p><span class="tag plus">Nâng cao</span> Combo, T-spin, chế độ nhiều người (battle royale), chống gian lận (backend kiểm tra lại số hàng xoá).</p></div>
+
+<div class="game"><h4>🫧 Puzzle Bubble</h4>
+<p><span class="tag ok">Cơ bản</span> Bắn bóng theo góc, nảy tường, 3 bóng cùng màu thì nổ, bóng mất điểm treo thì rơi, trần hạ dần, nổ bóng gửi bóng rác sang đối thủ, 2 người chơi dùng chung chuỗi bóng (cùng seed), hiển thị bàn của đối thủ.</p>
+<p><span class="tag plus">Nâng cao</span> Vật phẩm hỗ trợ (power-up), nhiều màn chơi, chống gian lận (backend kiểm tra lại số bóng nổ).</p></div>
+
+<h3>4.4. Hệ thống realtime message (độc lập với game)</h3>
+<p>Mỗi intern tự xây dựng một service realtime trên Centrifugo, không chứa logic game, dùng chung được cho nhiều game và hệ thống khác.</p>
+<p><span class="tag ok">Cơ bản</span></p>
+<ul>
+<li>Service riêng, game backend chỉ giao tiếp qua API của service này.</li>
+<li>Hỗ trợ nhiều app: mỗi app có namespace và quyền truy cập riêng.</li>
+<li>Định dạng tin nhắn chuẩn chung, thư viện client JS dùng chung.</li>
+<li>Nghiệm thu: thêm một app thứ hai (ví dụ phòng chat) chỉ bằng cấu hình, không sửa code realtime.</li>
+</ul>
+<p><span class="tag plus">Nâng cao</span> Khôi phục tin khi kết nối lại, rate limit và metrics theo app, scale ngang.</p>
+</section>
+
+<section id="s5">
+<h2><span class="n">5</span>Lộ trình theo sprint</h2>
+<p>Tuần 1 (không tính vào sprint): onboarding và nghiên cứu Centrifugo. Từ tuần 2, phần phát triển chia thành 2 sprint, mỗi sprint 2 tuần; cuối mỗi sprint có demo và đánh giá.</p>
+<div class="timeline">
+<div class="tl"><b>Tuần 1</b><small>Onboarding + nghiên cứu Centrifugo</small></div>
+<div class="tl"><b>Tuần 2</b><small>Sprint 1 · Khung chạy đầu cuối</small></div>
+<div class="tl"><b>Tuần 3</b><small>Sprint 1 · Logic game + realtime cơ bản</small></div>
+<div class="tl"><b>Tuần 4</b><small>Sprint 2 · PVP hoàn chỉnh</small></div>
+<div class="tl"><b>Tuần 5</b><small>Sprint 2 · Nâng cao + demo</small></div>
+</div>
+
+<h3>Sprint 1 (tuần 2–3): Khung hệ thống và logic game</h3>
+<div class="table-wrap"><table>
+<tr><th>Tuần</th><th>Scope</th><th>Kết quả cần có cuối tuần</th></tr>
+<tr><td>2</td><td>Khung chạy đầu cuối</td><td>PRD ngắn, wireframe UI, tài liệu kiến trúc v1, coding convention và rules cho AI agent; đăng nhập → tạo/vào phòng → gửi một sự kiện qua service realtime → đối thủ nhận được; service realtime tách riêng khỏi service game; chạy bằng docker compose.</td></tr>
+<tr><td>3</td><td>Logic game và realtime cơ bản</td><td>Luật chơi đầy đủ phần cơ bản, có unit test; service realtime đạt phần cơ bản (nhiều app, namespace và quyền riêng, định dạng tin chuẩn, client JS dùng chung).</td></tr>
+</table></div>
+<div class="note">Kết thúc Sprint 1: demo khung hệ thống và luật chơi, mentor đánh giá giữa kỳ và cảnh báo sớm bạn chậm tiến độ.</div>
+
+<h3>Sprint 2 (tuần 4–5): PVP hoàn chỉnh và hoàn thiện sản phẩm</h3>
+<div class="table-wrap"><table>
+<tr><th>Tuần</th><th>Scope</th><th>Kết quả cần có cuối tuần</th></tr>
+<tr><td>4</td><td>PVP hoàn chỉnh</td><td>Ghép trận, đồng bộ trạng thái giữa hai người, thắng/thua/hoà, đầu hàng, xử lý mất kết nối, lưu lịch sử đấu; chạy thêm app thứ hai trên service realtime để nghiệm thu khả năng mở rộng.</td></tr>
+<tr><td>5</td><td>Nâng cao và demo</td><td>Tính năng nâng cao (tuỳ khả năng), hoàn thiện UI, bổ sung test, cập nhật tài liệu; đóng băng tính năng giữa tuần, demo và trình bày cuối kỳ.</td></tr>
+</table></div>
+<div class="note">Kết thúc Sprint 2: demo cuối kỳ và chấm điểm theo rubric.</div>
+
+<h3>Hoạt động định kỳ</h3>
+<ul>
+<li><b>Hằng ngày:</b> cập nhật ngắn tiến độ và vướng mắc.</li>
+<li><b>Mỗi MR:</b> mentor review code.</li>
+<li><b>Cuối mỗi tuần:</b> demo ngắn 10 phút mỗi bạn, mentor ghi nhận xét.</li>
+<li><b>Cuối mỗi sprint:</b> sprint review, đánh giá theo rubric.</li>
+</ul>
+</section>
+
+<section id="s6">
+<h2><span class="n">6</span>Rubric chấm cá nhân (100 điểm)</h2>
+<div class="table-wrap"><table>
+<tr><th>Tiêu chí</th><th>Điểm</th><th>Nội dung đánh giá</th></tr>
+<tr><td>Chất lượng game</td><td class="score">30</td><td>Đúng luật, chơi mượt, PVP ổn định, mức độ hoàn thiện, tính năng nâng cao</td></tr>
+<tr><td>Kiến trúc thiết kế</td><td class="score">20</td><td>Phân tách thành phần rõ, backend quản lý trạng thái; hệ thống realtime độc lập với game, mở rộng được cho nhiều app; xử lý mất kết nối hợp lý; có giải thích quyết định thiết kế</td></tr>
+<tr><td>Tổ chức source code</td><td class="score">15</td><td>Cấu trúc thư mục, phân lớp, dễ đọc, dễ mở rộng; chuẩn phát triển tự xây và mức độ tuân thủ</td></tr>
+<tr><td>Chất lượng code</td><td class="score">15</td><td>Code sạch, xử lý lỗi, test cho logic chính, chất lượng MR và cách phản hồi review</td></tr>
+<tr><td>Demo và trình bày</td><td class="score">15</td><td>Demo chạy ổn, trình bày rõ kiến trúc và lựa chọn kỹ thuật, trả lời câu hỏi</td></tr>
+<tr><td>PRD và design UI</td><td class="score">5</td><td>PRD đủ ý, UI dễ dùng</td></tr>
+</table></div>
+<div class="note">Ngoài điểm, mentor ghi nhận thêm mức độ tự chủ, khả năng học nhanh và tiến bộ qua từng tuần.</div>
+</section>
+
+<section id="s7">
+<h2><span class="n">7</span>Bàn giao cuối kỳ</h2>
+<ul>
+<li>Repo có README, docker compose chạy được toàn bộ hệ thống.</li>
+<li>Tài liệu kiến trúc và PRD bản cuối.</li>
+<li>Video hoặc buổi demo trực tiếp và slide trình bày.</li>
+</ul>
+</section>
+
+</main>
+</div>
+</body>
+</html>
