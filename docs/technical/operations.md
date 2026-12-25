@@ -89,7 +89,7 @@ Email gửi qua SMTP của một tài khoản Gmail riêng cho dự án. Gmail g
 
 Log ở dạng JSON, có `request_id` đi xuyên backend và gateway. Không ghi mật khẩu, token, email, PIN hay nội dung chat. Mỗi service giữ tối đa 5 file log, mỗi file 10 MB.
 
-Mỗi service có `/healthz` và `/metrics`, chỉ mở trong mạng Docker. Prometheus và Alertmanager luôn chạy cùng hệ thống, gửi cảnh báo qua email khi:
+Mỗi service có `/healthz` và `/metrics`, chỉ mở trong mạng Docker. Prometheus, Alertmanager và node-exporter luôn chạy cùng hệ thống bằng Docker image, không cài lên máy. node-exporter đo ổ đĩa; trên Mac nó chỉ thấy ổ đĩa ảo của Docker Desktop, không thấy ổ của máy. Hệ thống gửi cảnh báo qua email khi:
 
 - Một service chết quá 1 phút.
 - Ổ đĩa đầy trên 80%.
