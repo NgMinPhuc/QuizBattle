@@ -17,7 +17,7 @@ For tasks under about 3 files, do it yourself: writing the brief and checking th
 1. **Settle the contract first.** Edit `backend/api/openapi` and `backend/api/proto` and generate code before delegating.
 2. **Split by folder with no overlap.** Natural areas: `backend/internal/identity`, `quiz`, `game`, `gateway`, `web/src/realtime`, `web/src/features`.
 3. **Show the user the split** and wait for approval. Each row states: task, folders it may edit, agent, model, effort. Include the parts the main session does itself.
-4. **Share one folder** (`--worktree current`): the project has no commits, so a new worktree would be empty. At most 3 agents at once, because the machine has 8 GB of RAM.
+4. **Share one folder** (`--worktree current`), no separate worktrees. At most 3 agents at once, because the machine has 8 GB of RAM.
 5. **On results:** read the files they report changing, rerun the whole test suite yourself, then report to the user.
 
 ## Choosing a model
@@ -66,15 +66,12 @@ Names and types must match across briefs; check them before opening workers.
 
 ## Notes
 
-- There are no commits to go back to. Before delegating, copy the folders to be edited to a temporary place outside the project.
+- Before delegating, have a point to go back to: commit the current work if the user asked for commits, otherwise copy uncommitted files in the folders to be edited to a temporary place outside the project.
 - Workers only run tests in their own area; the coordinating agent runs anything that needs Docker.
 - Only the coordinating agent may edit `go.mod` and `package.json`. Workers that need a library report it.
 - Two agents never create migrations in the same round.
 
 ## Git
 
-> Not in use: the project is local, no commits. Delete this line to start using it.
-
-- Commit the settled `backend/api/` first, then give each worker its own worktree and branch instead of `--worktree current`.
-- Workers commit only on their own branch and never push. The main session reviews the diff, merges one branch at a time and reruns the whole test suite after each merge.
-- Copying folders elsewhere as a backup is then no longer needed.
+- All workers share one folder, so they share one branch. The main session creates it from `dev` before opening workers.
+- Workers never commit, push or switch branches. The main session reviews `git diff` per area, reruns the whole test suite, then commits each area separately when the user has asked for commits.

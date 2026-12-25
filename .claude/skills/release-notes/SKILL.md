@@ -2,8 +2,6 @@
 name: release-notes
 description: Collect commits since the last tag, suggest a version number and write the CHANGELOG. Use when the user asks what is new in a version or prepares a release.
 ---
-> Not in use: the project is local, no commits. Delete this line to start using it.
-
 # Release notes
 
 1. Run `bash .claude/skills/release-notes/collect.sh`, or add `v1.4.0` to start from a tag. The script prints the current version, the suggested version and commits by group.

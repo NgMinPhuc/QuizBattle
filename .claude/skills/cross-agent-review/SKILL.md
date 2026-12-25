@@ -24,7 +24,5 @@ If you can't give a scenario, drop it. If there are no issues, say so.
 
 ## Git
 
-> Not in use: the project is local, no commits. Delete this line to start using it.
-
-- Replace the file list with a diff: `git diff main...HEAD`. The reviewer still reads the callers.
+- Replace the file list with a diff: `git diff origin/dev...HEAD`. The reviewer still reads the callers.
 - Put fixes from the review in separate commits so they are easy to recheck.

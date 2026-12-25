@@ -1,5 +1,5 @@
 #!/bin/bash
-# Before running a command: block destroying data, exposing .env, writing directly to main.
+# Before running a command: block destroying data, exposing .env, writing directly to main or dev.
 # A safety net against accidents, not a security boundary.
 . "$(dirname "$0")/shared-functions.sh"
 cmd=$(field .tool_input.command)
@@ -41,10 +41,10 @@ printf '%s\n' "$segments" | { grep -E '^git ' || true; } | while IFS= read -r se
   case "$sub" in
     commit|merge|rebase|cherry-pick|revert|am)
       # The first commit of a repo is allowed on main
-      [ "$branch" = main ] && git -C "$g" rev-parse -q --verify HEAD >/dev/null 2>&1 && { echo "Never write directly to main. Create a branch: git switch -c feat/<name>."; break; } ;;
+      [[ "$branch" =~ ^(main|dev)$ ]] && git -C "$g" rev-parse -q --verify HEAD >/dev/null 2>&1 && { echo "Never write directly to $branch. Create a branch: git switch -c feat/<name>."; break; } ;;
     push)
       [[ "$rest" =~ \ (--force|-f|--all|--mirror|--delete|-d)\  ]] && { echo "Never use git push${BASH_REMATCH[0]}."; break; }
-      { [[ "$rest" =~ [\ :]main\  ]] || { [ "$branch" = main ] && [ "$(wc -w <<<"$rest")" -le 1 ]; }; } && { echo "Never push to main."; break; } ;;
+      { [[ "$rest" =~ [\ :](main|dev)\  ]] || { [[ "$branch" =~ ^(main|dev)$ ]] && [ "$(wc -w <<<"$rest")" -le 1 ]; }; } && { echo "Never push to main or dev. Open a PR."; break; } ;;
     reset) [[ "$rest" == *" --hard "* ]] && { echo "git reset --hard loses uncommitted changes: leave it to the user."; break; } ;;
     clean) [[ "$rest" =~ \ -[a-zA-Z]*f ]] && { echo "git clean -f deletes uncommitted files: leave it to the user."; break; } ;;
   esac
