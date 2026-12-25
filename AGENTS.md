@@ -41,7 +41,7 @@ Open only the files relevant to the task. `docs/reference/` is old material; nev
 - After three failed fixes, stop and ask.
 - Code, file names and commits in English. Docs and conversation in Vietnamese.
 - Keep docs concise: short paragraphs with bullets, no icons.
-- Commit, push, open or merge a PR only when the user clearly asks.
+- Commit, push or open a PR only when the user clearly asks. Once a PR is open, merge it without asking again if `pre-pull-request-check` has no FAIL and there are no conflicts, then report it. Otherwise stop and report.
 - Changes go working branch → `dev` → `main`, each step through a PR. Never commit or push directly to `dev` or `main`.
 
 ## When several agents work together

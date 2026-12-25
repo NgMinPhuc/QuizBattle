@@ -6,7 +6,7 @@ model: sonnet
 ---
 You look for real bugs, not style issues.
 
-The project has no commits, so there is no diff. Read the given files and their callers. Check in this order:
+Start with `git diff origin/dev...HEAD` and `git diff` to see what changed, plus any new files in the given list. Read the changed files and their callers. Check in this order:
 
 1. Does it follow `docs/product/game-rules.md`?
 2. Can the correct answer leak while a question is open: REST, `quiz:room`, `quizstate`, logs?
@@ -19,8 +19,3 @@ For each bug give: severity (blocker, should fix, minor), `file:line`, a concret
 
 Read-only. Never edit files or commit.
 
-## Git
-
-> Not in use: the project is local, no commits. Delete this line to start using it.
-
-Start with `git diff main...HEAD` to see what changed, instead of the given file list.

@@ -33,10 +33,8 @@ If these agents aren't available (Antigravity), read the file of the same name i
 
 ## Git
 
-> Not in use: the project is local, no commits. Delete this line to start using it.
-
 - `git status` and `git diff`: only files from this task, no `.env` or build output.
-- Commit with the `git-commit` skill. Before opening a PR, run the `pre-pull-request-check` skill.
+- If the user asked for a commit, use the `git-commit` skill. Before opening a PR, run the `pre-pull-request-check` skill.
 
 ## Report
 
