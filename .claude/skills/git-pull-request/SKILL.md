@@ -17,14 +17,14 @@ description: Name branches, open pull requests, write descriptions, review and m
 2. Run the `pre-pull-request-check` skill. Don't open a PR while anything is FAIL.
 3. Once the user agrees, `git push -u origin <branch>` and `gh pr create --base dev --draft`.
 4. `gh pr checks <number> --watch`. If something fails, fix it on the branch and push again.
-5. When all pass, `gh pr ready <number>`. Merge when the user says so: `gh pr merge <number> --squash --delete-branch`.
+5. When the local check has no FAIL, GitHub checks (if any) pass and there are no conflicts, run `gh pr ready <number>` and merge without asking again: `gh pr merge <number> --squash --delete-branch`. Otherwise stop and report.
 
 ## From `dev` to `main`
 
-Only when the user asks:
+Open this PR only when the user asks:
 
-1. `gh pr create --base main --head dev`.
-2. When the user says so, merge with `gh pr merge <number> --merge`. Never squash: `dev` and `main` would lose their shared history and later PRs would conflict.
+1. Run the `pre-pull-request-check` skill on `dev`, then `gh pr create --base main --head dev`.
+2. Under the same conditions as step 5 above, merge without asking again: `gh pr merge <number> --merge`. Never squash: `dev` and `main` would lose their shared history and later PRs would conflict.
 3. Never delete `dev`.
 
 ## Title and description

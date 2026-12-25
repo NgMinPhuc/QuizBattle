@@ -15,7 +15,9 @@ for c in 'git commit -m x' 'git add . && git commit -m x' 'git -C . merge feat' 
   'docker compose down -v' 'docker volume rm x' 'psql -c "DROP TABLE users"' 'make redis <<< FLUSHALL; redis-cli FLUSHALL'; do b deny "$c"; done
 for c in 'git status' 'git switch -c feat/a && git commit -m x' 'git switch -c feat/a && git push -u origin feat/a' 'go test -race ./...' 'rm -rf backend/bin' \
   'cat .env.example' 'make up' 'docker compose down' 'echo "git push origin main"' 'grep -rn "DROP TABLE" backend' $'cat > a.md <<EOF\ngit push origin main\ncat .env\nEOF'; do b allow "$c"; done
-g switch -q -c feat/x; b allow 'git commit -m x'; b allow 'git push'; b deny 'git push origin feat/x:main'
+g switch -q -c dev; for c in 'git commit -m x' 'git merge feat/x' 'git push' 'git push origin dev' 'git push origin HEAD:dev'; do b deny "$c"; done
+b allow 'git pull'; b allow 'git switch -c feat/dev && git push -u origin feat/dev'
+g switch -q -c feat/x; b deny 'git push origin feat/x:dev'; b allow 'git commit -m x'; b allow 'git push'; b deny 'git push origin feat/x:main'
 f deny /a/.env; f deny /a/.env.local; f deny /a/x.pem; f allow /a/.env.example; f allow /a/main.go
 printf 'module t\n\ngo 1.23\n' > "$R/backend/go.mod"
 printf 'package t\nfunc   A() int { return 1 }\n' > "$R/backend/a.go"

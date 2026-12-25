@@ -10,7 +10,7 @@ No fix until the root cause is known.
 
 - Read the whole error message and stack trace.
 - Reproduce the bug and write down the steps. If it is intermittent, run it repeatedly and collect more logs; don't guess.
-- See which files changed recently (latest plan, `ls -lt`). The project has no commit history.
+- See which files changed recently (`git log --stat`, `git diff`, latest plan).
 - Trace back from where it goes wrong to where the bad value is created, and fix it there.
 
 For realtime bugs, check hop by hop and find the first one that is wrong:
