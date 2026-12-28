@@ -2,16 +2,17 @@
 
 Game đố vui nhiều người chơi trên trình duyệt. Host mở một bộ câu hỏi thành trận đấu, người chơi vào bằng mã PIN, trả lời đúng và nhanh thì được nhiều điểm. Có thể thi cùng lúc (live, tạm thời tối đa 10 người chơi, dự tính nâng lên sau) hoặc mỗi người chơi lúc rảnh (async).
 
-**Trạng thái:** đang ở bước thiết kế. Đã chạy được Centrifugo, Redis và PostgreSQL trên Docker; chưa có code backend và web.
+**Trạng thái:** đang ở bước thiết kế. Hạ tầng dev và test đã chạy được trên Docker, có đủ bảng; chưa có code backend và web.
 
 ## Chạy trên máy
 
-Cần có Docker, `make` và Node 22 trở lên (Node dùng cho lệnh nghe thử).
+Cần có Docker, `make` và Node 22 trở lên (Node dùng cho lệnh nghe thử và kiểm tra realtime).
 
 ```bash
 make env       # tạo .env, sau đó mở ra điền các giá trị còn trống
 make up        # bật Centrifugo, Redis, PostgreSQL
 make health    # đúng thì hiện ba dòng ok
+make migrate   # tạo bảng trong database
 ```
 
 Mỗi khoá trong `.env` có thể tạo bằng `openssl rand -hex 32`.
@@ -21,6 +22,12 @@ Thử gửi một tin realtime bằng hai cửa sổ terminal:
 ```bash
 make listen              # cửa sổ 1: nghe kênh quiz:room.1
 make send MSG=hello      # cửa sổ 2: gửi tin
+```
+
+Kiểm tra cả hạ tầng trên môi trường test, khoảng 20 giây, không đụng dữ liệu dev:
+
+```bash
+make test-check
 ```
 
 Trang quản trị Centrifugo ở http://localhost:8000/admin/, mật khẩu là `CENTRIFUGO_ADMIN_PASSWORD` trong `.env`. Gõ `make` để xem các lệnh khác, `make down` để tắt.

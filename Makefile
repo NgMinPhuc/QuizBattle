@@ -12,10 +12,10 @@ WHO  ?= an
 MSG  ?= xin chào
 
 .DEFAULT_GOAL := help
-.PHONY: help env up down test-up test-down restart ps logs health psql redis listen send wireframe db-html diagrams
+.PHONY: help env up down migrate test-up test-migrate test-check test-down restart ps logs health psql redis listen send wireframe db-html diagrams
 
 help: ## Xem danh sách lệnh
-	@awk -F ':.*## ' '/^[a-z-]+:.*## /{printf "  make %-9s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
+	@awk -F ':.*## ' '/^[a-z-]+:.*## /{printf "  make %-12s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
 env: ## Tạo .env từ .env.example (không ghi đè)
 	@if [ -f .env ]; then echo ".env đã có, giữ nguyên"; \
@@ -27,8 +27,24 @@ up: ## Bật Centrifugo, Redis, PostgreSQL
 down: ## Tắt, giữ nguyên dữ liệu
 	$(COMPOSE) down
 
+migrate: ## Tạo hoặc cập nhật bảng trong database dev
+	$(COMPOSE) run --rm migrate
+
 test-up: ## Bật môi trường test, trống và cổng riêng
 	$(TEST) up -d --wait
+
+test-migrate: ## Tạo hoặc cập nhật bảng trong database test
+	$(TEST) run --rm migrate
+
+test-check: test-up ## Kiểm tra realtime, migration và ràng buộc trên môi trường test
+	@$(MAKE) --no-print-directory -j2 check-realtime check-migrations
+
+# Hai phần không dùng chung service nào nên chạy cùng lúc được
+.PHONY: check-realtime check-migrations
+check-realtime:
+	@node deploy/check-realtime.mjs
+check-migrations:
+	@bash deploy/check-migrations.sh
 
 test-down: ## Tắt môi trường test và xoá dữ liệu test
 	$(TEST) down -v

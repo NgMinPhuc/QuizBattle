@@ -10,7 +10,7 @@ Dữ liệu nằm ở ba nơi, khác nhau ở chỗ mất đi thì hậu quả t
 
 ![Các bảng, cột và quan hệ](../images/table-relations.png)
 
-Có 12 bảng cho bản đầu, thêm `media` ở nhóm A. Migration nằm trong `backend/migrations/`, đã viết, mới chạy thử trên một database tạm, chưa áp dụng ở đâu. Xem nhanh từng bảng ở [database.html](database.html); trang này sinh bằng `make db-html`, không sửa tay.
+Có 12 bảng cho bản đầu, thêm `media` ở nhóm A. Migration nằm trong `backend/migrations/`, chạy bằng `make migrate`. `make test-check` thử chạy tới, chạy lui và những gì database phải từ chối. Xem nhanh từng bảng ở [database.html](database.html); trang này sinh bằng `make db-html`, không sửa tay.
 
 Quy ước chung:
 

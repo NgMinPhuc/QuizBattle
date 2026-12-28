@@ -12,9 +12,30 @@ Code chỉ có một bản. Môi trường chỉ khác ở file Compose và file
 
 Prod chạy cùng máy với dev thì đặt ở một bản clone riêng, để có `.env` với khoá riêng.
 
+## Migration
+
+- **Dev:** `make migrate`. **Test:** `make test-migrate`. Chạy lại nhiều lần được, chỉ áp dụng file mới.
+- Công cụ là golang-migrate, chạy bằng Docker image nên không phải cài.
+- Một file lỗi giữa chừng thì database bị đánh dấu `dirty` và các lần sau đều dừng. Sửa file, kiểm tra database đang ở bước nào, rồi đặt lại số phiên bản bằng `migrate force`.
+- File đã chạy ở nơi khác thì không sửa nữa, thêm file mới.
+
+## Kiểm tra hạ tầng
+
+`make test-check` bật môi trường test rồi chạy hai phần cùng lúc, khoảng 20 giây. CI cũng chạy lệnh này.
+
+- **Realtime** (`deploy/check-realtime.mjs`):
+  - Mất mạng 10 giây thì nhận bù đủ tin, đúng thứ tự.
+  - Khởi động lại Centrifugo hoặc Redis thì lịch sử còn nguyên.
+  - Gửi trùng `idempotency_key` thì chỉ nhận một lần.
+  - Token sai kênh, sai khoá, hết hạn đều bị từ chối. Người chơi không tự gửi được vào `quiz:`.
+  - Không có gateway thì chat bị từ chối.
+- **Database** (`deploy/check-migrations.sh`): migration chạy tới, lui, rồi tới lại trên một database tạm. Sau đó `deploy/check-constraints.sql` thử 32 trường hợp, như trả lời hai lần, trùng PIN, trùng nickname, và quyền của `quiz_app`.
+
+Chạy riêng một ca realtime: `node deploy/check-realtime.mjs "Redis restarts"`. Cổng 18081 phải trống, vì ca chat dựng một gateway giả ở đó.
+
 ## Chạy khi viết code
 
-Docker chỉ chạy Centrifugo, Redis và PostgreSQL, bật bằng `make up`. Backend và web chạy thẳng trên máy. Viết code được trên cả macOS và Ubuntu, dùng chung một file Compose. Có hai chỗ cần khớp:
+Docker chỉ chạy Centrifugo, Redis và PostgreSQL, bật bằng `make up`; lần đầu chạy thêm `make migrate`. Backend và web chạy thẳng trên máy. Viết code được trên cả macOS và Ubuntu, dùng chung một file Compose. Có hai chỗ cần khớp:
 
 - Centrifugo gọi gateway qua `http://host.docker.internal:8081/publish`. Trên Ubuntu, gateway phải nghe trên địa chỉ mà container tới được, không chỉ `127.0.0.1`.
 - Địa chỉ của Vite phải có trong `allowed_origins` của Centrifugo.

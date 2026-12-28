@@ -45,6 +45,21 @@ services:
       test: ["CMD-SHELL", "pg_isready -q -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
       interval: 5s
 
+  # Chỉ chạy khi gọi: make migrate, make test-migrate
+  migrate:
+    image: migrate/migrate:v4.20.1
+    profiles: [tools]
+    # Tài khoản đi qua biến PG*, nên mật khẩu có ký tự đặc biệt vẫn dùng được
+    entrypoint: ["migrate", "-path", "/migrations", "-database", "postgres://postgres:5432/?sslmode=disable"]
+    command: ["up"]
+    environment:
+      PGUSER: ${POSTGRES_USER:?}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?}
+      PGDATABASE: ${POSTGRES_DB:?}
+    volumes: ["../backend/migrations:/migrations:ro"]
+    depends_on:
+      postgres: { condition: service_healthy }
+
 volumes:
   redis-data:
   postgres-data:
