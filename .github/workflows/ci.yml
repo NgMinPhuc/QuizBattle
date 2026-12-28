@@ -1,0 +1,41 @@
+# Checks what exists today. Add the backend and web jobs together with their code.
+name: ci
+
+on: push
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  config:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Compose files are valid
+        run: |
+          docker compose --env-file deploy/test.env -f deploy/docker-compose.dev.yml config -q
+          APP_URL=http://localhost docker compose --env-file deploy/test.env config -q
+      - name: gRPC contract
+        run: docker run --rm -v "$PWD/backend/api/proto:/proto:ro" -w /proto bufbuild/buf:1.76.0 lint
+      - name: Agent hooks
+        run: bash .claude/hooks/test-hooks.sh
+
+  infrastructure:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Start the test environment
+        run: make test-up
+      - name: Centrifugo accepts a message
+        run: bash deploy/check-publish.sh
+      - name: Migrations go up, down and up again
+        run: bash deploy/check-migrations.sh
+      - name: Container logs
+        if: failure()
+        run: docker compose -p quizbattle-test --env-file deploy/test.env -f deploy/docker-compose.dev.yml logs --tail=100
