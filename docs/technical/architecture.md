@@ -37,6 +37,8 @@ Trận async đơn giản hơn: gửi đáp án bằng REST và nhận luôn k�
 
 - **Centrifugo thay vì tự viết WebSocket:** có sẵn nối lại, bù tin và danh sách người đang online, là những phần khó làm đúng. Đổi lại phải vận hành thêm một service.
 - **Có gateway thay vì gọi thẳng Centrifugo:** khoá, quyền và định dạng tin nằm một chỗ, app khác dùng lại được. Nếu gateway chết, kết nối vẫn còn nhưng không gửi được tin mới, nên trận live tạm dừng tới khi gateway chạy lại.
+- **Mỗi chặng một giao thức, theo lợi ích thật:** app gọi gateway bằng gRPC, vì hai bên đều tự viết và nhiều app sẽ dùng chung hợp đồng. Gateway và Centrifugo gọi nhau bằng HTTP, vì chỉ dùng vài lệnh có sẵn. Chỉ đổi chặng này sang gRPC khi thử tải cho thấy HTTP là chỗ nghẽn.
+- **Gateway không giữ trạng thái trong bộ nhớ:** quyền chat nằm trong Redis, nên khi tải tăng thì chạy thêm bản gateway.
 - **Một `game-api` thay vì nhiều service nhỏ:** luật chơi, điểm và trạng thái trận gắn chặt nhau, tách ra chỉ thêm phức tạp.
 - **Client render thay vì server render:** màn chơi đổi liên tục theo WebSocket và phải đăng nhập mới dùng được, nên render ở server không giúp nhanh hơn hay dễ tìm trên Google hơn. Nhược điểm là lần mở đầu phải tải JavaScript, nên cần tách code theo màn. Xem lại khi làm thư viện quiz công khai.
 - **Worker nền chỉ cho ảnh và video:** chuyển mã video tốn CPU, để chung sẽ làm chậm trận đang chơi. Hàng đợi River dùng luôn PostgreSQL thay vì thêm Kafka hay RabbitMQ.

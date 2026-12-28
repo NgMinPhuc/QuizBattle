@@ -1,6 +1,16 @@
 # Vận hành
 
-Phần chạy khi viết code đã dùng được. Phần chạy trọn hệ thống, theo dõi và backup là thiết kế đã chốt, chưa làm.
+Môi trường dev và test đã dùng được. Bản prod mới có hạ tầng, chưa có service của dự án. Theo dõi và backup là thiết kế đã chốt, chưa làm.
+
+## Ba môi trường
+
+Code chỉ có một bản. Môi trường chỉ khác ở file Compose và file biến, do lệnh chọn:
+
+- **Dev:** `make up`, dùng `deploy/docker-compose.dev.yml` với `.env`. Dữ liệu được giữ lại.
+- **Test:** `make test-up`, dùng cùng file Compose nhưng với `deploy/test.env`. Cổng riêng, khoá giả, chạy cùng lúc với dev được. `make test-down` xoá luôn dữ liệu.
+- **Prod:** `docker compose up -d`, dùng `compose.yaml` với `.env`. Dữ liệu tách khỏi dev.
+
+Prod chạy cùng máy với dev thì đặt ở một bản clone riêng, để có `.env` với khoá riêng.
 
 ## Chạy khi viết code
 
@@ -17,7 +27,7 @@ Mọi thứ nằm trong Docker trên một laptop, là máy Mac cá nhân. Từ 
 docker compose up -d
 ```
 
-Vì vậy file Compose đầy đủ đặt ở thư mục gốc, tên `compose.yaml`, và không cần Makefile. File này chưa có. Compose tự lo thứ tự:
+Vì vậy file Compose đầy đủ đặt ở thư mục gốc, tên `compose.yaml`, và không cần Makefile. Hiện file này chỉ có Traefik, Centrifugo, Redis và PostgreSQL. Khi đủ service, Compose tự lo thứ tự:
 
 1. PostgreSQL, Redis và Centrifugo chạy, chờ tới khi khoẻ.
 2. Một container chạy migration rồi tắt. Lỗi thì dừng ở đây.

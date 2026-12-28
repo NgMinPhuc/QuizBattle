@@ -1,0 +1,69 @@
+# Bản prod, chạy bằng `docker compose up -d`. Khi viết code thì dùng `make up`.
+# Chưa có migration, gateway, game-api và web: thêm vào khi từng phần có code.
+name: quizbattle
+
+x-logging: &logging
+  driver: json-file
+  options: { max-size: "10m", max-file: "5" }
+
+services:
+  traefik:
+    image: traefik:v3.8.3
+    # Chỉ mở trên máy; người ngoài vào qua Cloudflare Tunnel
+    ports: ["127.0.0.1:${HTTP_PORT:-80}:80"]
+    volumes: ["./deploy/traefik:/etc/traefik:ro"]
+    depends_on:
+      centrifugo: { condition: service_healthy }
+    restart: unless-stopped
+    logging: *logging
+    healthcheck:
+      test: ["CMD", "traefik", "healthcheck"]
+      interval: 5s
+
+  centrifugo:
+    image: centrifugo/centrifugo:v6.10.6
+    command: centrifugo -c /centrifugo/config.yml
+    environment:
+      CENTRIFUGO_CLIENT_TOKEN_HMAC_SECRET_KEY: ${CENTRIFUGO_HMAC_SECRET:?}
+      CENTRIFUGO_CLIENT_SUBSCRIPTION_TOKEN_HMAC_SECRET_KEY: ${CENTRIFUGO_SUB_HMAC_SECRET:?}
+      CENTRIFUGO_HTTP_API_KEY: ${CENTRIFUGO_API_KEY:?}
+      CENTRIFUGO_ADMIN_PASSWORD: ${CENTRIFUGO_ADMIN_PASSWORD:?}
+      CENTRIFUGO_ADMIN_SECRET: ${CENTRIFUGO_ADMIN_SECRET:?}
+      # Hai giá trị khác dev, ghi đè config.yml
+      CENTRIFUGO_CLIENT_ALLOWED_ORIGINS: ${APP_URL:?}
+      CENTRIFUGO_CHANNEL_PROXY_PUBLISH_ENDPOINT: http://gateway:8081/publish
+    volumes: ["./deploy/centrifugo/config.yml:/centrifugo/config.yml:ro"]
+    depends_on:
+      redis: { condition: service_healthy }
+    restart: unless-stopped
+    logging: *logging
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8000/health"]
+      interval: 5s
+
+  redis:
+    image: redis:8-alpine
+    command: redis-server --appendonly yes
+    volumes: ["redis-data:/data"]
+    restart: unless-stopped
+    logging: *logging
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      POSTGRES_DB: ${POSTGRES_DB:?}
+    volumes: ["postgres-data:/var/lib/postgresql/data"]
+    restart: unless-stopped
+    logging: *logging
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -q -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+
+volumes:
+  redis-data:
+  postgres-data:
