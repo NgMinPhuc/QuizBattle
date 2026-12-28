@@ -5,7 +5,6 @@ CREATE TABLE users (
   email         varchar(254) CHECK (position('@' in email) > 1),
   email_verified_at timestamptz,
   password_hash text,
-  total_score   bigint NOT NULL DEFAULT 0 CHECK (total_score >= 0),
   created_at    timestamptz NOT NULL DEFAULT now(),
   updated_at    timestamptz NOT NULL DEFAULT now(),
   -- Soft delete. After the restore period the personal columns are cleared, the row stays.
