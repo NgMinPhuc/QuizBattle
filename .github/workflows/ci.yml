@@ -1,4 +1,5 @@
-# Checks what exists today. Add the backend and web jobs together with their code.
+# Checks what exists today. Add the backend, web and image jobs together with their code,
+# and list them in `needs` of the last job.
 name: ci
 
 on: push
@@ -8,28 +9,57 @@ permissions:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # Let runs on dev and main finish, so every merge has a result.
+  cancel-in-progress: ${{ github.ref_name != 'dev' && github.ref_name != 'main' }}
 
 jobs:
-  config:
+  lint:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v7.0.1
-      - name: Compose files are valid
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: Workflow
+        run: docker run --rm -v "$PWD:/repo:ro" -w /repo rhysd/actionlint:1.7.12 -color
+      - name: Shell scripts
+        run: git ls-files -z '*.sh' | xargs -0 docker run --rm -v "$PWD:/mnt:ro" koalaman/shellcheck:v0.11.0 --severity=error
+      - name: Compose files
         run: |
           docker compose --env-file deploy/test.env -f deploy/docker-compose.dev.yml config -q
           APP_URL=http://localhost docker compose --env-file deploy/test.env config -q
-      - name: gRPC contract
-        run: docker run --rm -v "$PWD/backend/api/proto:/proto:ro" -w /proto bufbuild/buf:1.76.0 lint
       - name: Agent hooks
         run: bash .claude/hooks/test-hooks.sh
+
+  contracts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false, fetch-depth: 0 }
+      - name: gRPC lint
+        run: docker run --rm -v "$PWD:/repo:ro" -w /repo/backend/api/proto bufbuild/buf:1.76.0 lint
+      - name: gRPC stays compatible with dev
+        run: >
+          docker run --rm -v "$PWD:/repo:ro" -w /repo/backend/api/proto bufbuild/buf:1.76.0
+          breaking --against '/repo/.git#ref=refs/remotes/origin/dev,subdir=backend/api/proto'
+      - name: REST contract
+        run: npx -y @redocly/cli@2.99.0 lint backend/api/openapi/openapi.yaml
+
+  secrets:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false, fetch-depth: 0 }
+      - name: No keys anywhere in the history
+        run: docker run --rm -v "$PWD:/repo:ro" zricethezav/gitleaks:v8.30.1 git /repo --redact --no-banner
 
   infrastructure:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
       - name: Start the test environment
         run: make test-up
       - name: Centrifugo accepts a message
@@ -39,3 +69,14 @@ jobs:
       - name: Container logs
         if: failure()
         run: docker compose -p quizbattle-test --env-file deploy/test.env -f deploy/docker-compose.dev.yml logs --tail=100
+
+  # The only check branch protection needs to require.
+  ci-passed:
+    if: always()
+    needs: [lint, contracts, secrets, infrastructure]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 1
+    steps:
+      - env:
+          FAILED: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped') }}
+        run: test "$FAILED" = false

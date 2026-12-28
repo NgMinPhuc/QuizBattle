@@ -1,0 +1,3 @@
+# False positive: the name of a localStorage entry, not a key.
+1a8f07b73189661ceea8859d7c95659b3a059324:htmlneric-api-key:339
+12d347ac1ed8e3e5ebfd8c3f5ec361ce6da4a875:htmlneric-api-key:339
