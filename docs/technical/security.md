@@ -69,7 +69,16 @@ Mỗi tài khoản chỉ chơi hoặc xem ở một tab, tính cả trên nhiề
 - Tab cũ không còn kết nối thì tab mới vào luôn, không hỏi. Máy tắt đột ngột có thể mất khoảng nửa phút mới được tính là ngắt.
 - Trình duyệt chép cả `sessionStorage` khi nhân đôi tab. Tab mới phải hỏi các tab khác qua `BroadcastChannel`, trùng thì tạo `tab_id` mới.
 
-Khi chuyển tab, `game-api` ghi tab mới vào Redis, gọi `Unsubscribe` để ngắt kênh cũ, rồi mới cấp token cho tab mới.
+Khi chuyển tab, `game-api` làm đúng thứ tự:
+
+1. Ghi tab mới vào Redis.
+2. Phát `user.session_moved` để tab cũ biết và tự dừng.
+3. Gọi `Unsubscribe` để ngắt kênh cũ.
+4. Cấp token cho tab mới.
+
+Tab cũ lỡ tin thì vẫn dừng khi lệnh kế tiếp của nó nhận `ACTIVE_ELSEWHERE`.
+
+Đang ở một trận mà mở trận khác thì cũng phải bấm **Chuyển sang đây**. Trận cũ vẫn giữ chỗ và điểm, và coi người đó như đang rớt mạng cho tới khi họ chuyển lại.
 
 ## Giới hạn số lần thử
 

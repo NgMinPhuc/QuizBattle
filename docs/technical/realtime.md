@@ -34,10 +34,12 @@ Ba kênh đầu chỉ backend được gửi. Hai kênh chat thì người trong
 Có ba lớp để người chơi quay về đúng chỗ:
 
 1. Nối lại trong thời gian ngắn thì Centrifugo tự bù tin đã lỡ, đúng thứ tự.
-2. Mới vào hoặc tải lại trang thì `quizstate` đưa ngay màn đang chơi.
-3. Lỡ quá nhiều tin thì Centrifugo báo `recovered: false`, client mới gọi `GET /state` để lấy lại từ đầu. Bình thường không gọi.
+2. Mới vào hoặc tải lại trang thì client luôn gọi `GET /state` để lấy màn đang chơi, đồng hồ đúng và phần riêng của mình như đã trả lời hay chưa. Sau đó `quizstate` và các tin mới cập nhật tiếp.
+3. Lỡ quá nhiều tin thì Centrifugo báo `recovered: false`, client gọi lại `GET /state`.
 
 Trạng thái ở `quizstate`, `GET /state` và mọi tin làm đổi trạng thái đều có `state_version` tăng dần. Client bỏ bản cũ hơn bản đang có, nên tin tới muộn không kéo màn hình lùi lại.
+
+Tin lấy từ history mang `server_now` lúc phát, nên client không dùng nó để tính lệch giờ.
 
 `quizstate` chỉ giữ tin 1 giờ. Sảnh mở lâu hơn mà không có tin mới thì client cũng lấy trạng thái bằng `GET /state`.
 
@@ -93,9 +95,22 @@ apps:
 - `quizstate` chỉ gửi tin đang lưu khi client subscribe kèm `since: { offset: 0, epoch: "" }`.
 - Presence tính theo kết nối, nên phải gộp các tab của cùng một người và bỏ người xem. Người bị treo máy còn trong danh sách khoảng nửa phút.
 - Tin join/leave có thể mất, chỉ dùng cho hiệu ứng ở sảnh.
+- Khi trận live đang chạy, `game-api` gọi `GetPresence` mỗi 5 giây để biết ai còn kết nối, rồi phát `player.disconnected` hoặc `player.reconnected`. Gọi lỗi thì giữ danh sách cũ, không coi là mọi người đã rớt. Lỗi hai lần liền thì trận tạm dừng, xem phần dưới.
 - Tên người chat do gateway gắn, không lấy từ client.
 - Người chơi chỉ được cấp token `chat:room`; người xem được cấp cả hai. Quyền nhắn của người xem đổi theo giai đoạn trận, và phải chặn ở server, không chỉ ẩn ô nhập.
 - Token kết nối và token kênh sống 15 phút. `centrifuge-js` tự xin token mới trước khi hết hạn qua `POST /sessions/{id}/realtime-token`; lần xin này cũng gia hạn quyền chat.
+
+## Khi gateway hoặc Centrifugo ngừng
+
+Luật cho người chơi ở [Luật chơi](../product/game-rules.md#server-truyền-tin-ngừng-giữa-trận). `game-api` làm như sau:
+
+1. **Phát hiện:** phát tin đổi bước thất bại sau vài lần gửi lại cùng `id`, hoặc `GetPresence` trả `UNAVAILABLE` hai lần liền.
+2. **Dừng:** ghi `paused_at` vào `snapshot`, ngừng đồng hồ của trận. `GET /state` và gửi đáp án vẫn chạy vì là REST.
+3. **Thử lại:** gọi `GetPresence` mỗi 5 giây.
+4. **Chạy tiếp:** cộng khoảng dừng vào hạn của bước đang chạy, tăng `state_version`, xoá `paused_at`, rồi phát lại trạng thái kèm hạn mới.
+5. **Quá 5 phút** kể từ `paused_at`: huỷ trận với lý do `server_down`.
+
+Trong lúc dừng, trình duyệt không nhận được tin báo. Đồng hồ trên máy có thể về 0 trước, khi đó màn hình chờ trạng thái mới chứ không tự coi là hết giờ.
 
 ## Quyền chat
 

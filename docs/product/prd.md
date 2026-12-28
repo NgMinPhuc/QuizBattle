@@ -55,7 +55,7 @@ Mỗi dòng dưới đây cũng là điều kiện để coi tính năng đó l�
 - **Kết quả:** điểm khớp công thức ở [Luật chơi](game-rules.md) và xem lại được trong lịch sử. Host xem được theo lớp và mở lại cho lớp khác.
 - **Một tab trong trận:** mỗi tài khoản chỉ chơi hoặc xem ở một tab; mở ở tab hay máy khác thì chuyển sang đó được, điểm vẫn giữ.
 - **Mất kết nối:** tải lại trang hay rớt mạng đều quay về đúng câu. Host rớt mạng thì trận vẫn chạy.
-- **Khôi phục trận:** `game-api` khởi động lại giữa trận thì trận chạy tiếp từ câu đang chơi, điểm và câu đã trả lời còn nguyên.
+- **Khôi phục trận:** `game-api` khởi động lại giữa trận thì trận chạy tiếp từ câu đang chơi, điểm và câu đã trả lời còn nguyên. Phần realtime ngừng thì trận tạm dừng, sống lại thì chạy tiếp và được bù giờ.
 - **Thiết bị:** chạy tốt trên hai bản mới nhất của Chrome và Safari, điện thoại và máy tính, màn rộng từ 360 px.
 - **Triển khai:** cả hệ thống khởi động bằng một lệnh Docker Compose.
 
@@ -64,6 +64,7 @@ Mỗi dòng dưới đây cũng là điều kiện để coi tính năng đó l�
 **Nhóm A**, làm ngay khi phần trên xong:
 
 - Chat, emote và hai power-up: nhân đôi, loại bớt.
+- Thưởng khi trả lời đúng liên tiếp (streak), theo [Luật chơi](game-rules.md#tính-điểm).
 - Ảnh, video và lời giải thích trong câu hỏi. Video tối đa 60 giây; đồng hồ trả lời chỉ chạy sau khi video hết.
 - Xáo câu hỏi và xáo đáp án, host bật khi tạo trận.
 - Chat riêng của người xem trong lúc trận live đang chạy. Người chơi không thấy chat này.
@@ -81,7 +82,6 @@ Riêng chat bản tối thiểu cần làm sớm, vì nó là app thứ hai đ�
 
 ## Không làm
 
-- Thưởng khi trả lời đúng liên tiếp (streak).
 - Mạng xã hội: kết bạn, theo dõi, bài đăng, inbox riêng.
 - Gọi video hoặc thoại, thanh toán.
 - App native. Thay vào đó, web phải dùng tốt trên điện thoại.

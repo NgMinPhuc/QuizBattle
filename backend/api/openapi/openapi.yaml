@@ -1451,7 +1451,18 @@ components:
       properties:
         question_id: { type: string, format: uuid }
         is_correct: { type: boolean }
-        points: { type: integer }
+        points:
+          type: integer
+          description: Includes `streak_bonus`
+        streak:
+          type: integer
+          minimum: 0
+          description: Group A. Correct answers in a row up to this question, 0 after a wrong or missed one
+        streak_bonus:
+          type: integer
+          minimum: 0
+          maximum: 500
+          description: Group A. Part of `points` earned for the streak
         correct_answer: { $ref: '#/components/schemas/CorrectAnswer' }
         score:
           type: integer
@@ -1693,7 +1704,18 @@ components:
         session_id: { type: string, format: uuid }
         question_id: { type: string, format: uuid }
         is_correct: { type: boolean }
-        points: { type: integer }
+        points:
+          type: integer
+          description: Includes `streak_bonus`
+        streak:
+          type: integer
+          minimum: 0
+          description: Group A. Correct answers in a row up to this question, 0 after a wrong or missed one
+        streak_bonus:
+          type: integer
+          minimum: 0
+          maximum: 500
+          description: Group A. Part of `points` earned for the streak
         response_ms:
           type: integer
           description: Missing when I did not answer

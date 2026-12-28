@@ -3,8 +3,10 @@
 ## Luật và quyền
 
 - **Luật chơi:** chấm điểm, xếp hạng, vòng đời trận. Dùng đồng hồ giả để không phải chờ.
+- **Đúng liên tiếp (nhóm A):** thưởng từ câu thứ 2, dừng ở 500; sai, bỏ trống và lỡ câu đều về 0; khởi động lại giữa trận vẫn giữ chuỗi.
 - **Sát giờ:** đáp án tới đúng lúc hết giờ, trễ trong 300 ms và trễ hơn 300 ms.
 - **Cùng lúc:** hai người giành chỗ cuối, một người gửi đáp án hai lần.
+- **Trận 1v1:** người nhiều điểm hơn rời sớm thì trận vẫn chạy hết và người đó vẫn có thể thắng.
 - **Quyền API:** mỗi API thử với chủ quiz, host, người chơi, người xem và người ngoài. Không câu trả lời nào cho người chơi chứa đáp án khi câu còn mở.
 - **Giới hạn tốc độ:** nhập sai mật khẩu, sai PIN và xin link đặt lại quá số lần.
 
@@ -14,14 +16,19 @@
 - Link đặt lại mật khẩu: dùng lần hai, dùng khi hết hạn, dùng link cũ sau khi xin link mới đều bị từ chối. Link xác nhận email cũng vậy.
 - Email chưa xác nhận: vẫn chơi được, xin đặt lại mật khẩu thì không có thư nào được gửi. Hai tài khoản cùng một email thì chỉ một tài khoản xác nhận được.
 - Xoá tài khoản: bị chặn khi trận live đang chạy; khôi phục được trước 30 ngày; sau 30 ngày thì mất thông tin cá nhân nhưng thứ hạng trận cũ không đổi, và đăng ký lại được tên đó.
-- Mở trận ở tab thứ hai, chuyển sang tab mới, tải lại trang, nhân đôi tab. Tab cũ không gửi được đáp án.
+- Mở trận ở tab thứ hai, chuyển sang tab mới, tải lại trang, nhân đôi tab. Tab cũ không gửi được đáp án. Tab cũ nhận được `user.session_moved`. Đang ở trận live mà mở trận async thì bị hỏi chuyển.
 
 ## Realtime và khôi phục
 
 - **Chat:** gửi một tin thật qua Centrifugo tới gateway rồi về client, để bắt lỗi sai cổng. Người xem nhắn được ở sảnh, bị từ chối ngay khi trận bắt đầu, nhắn lại được khi trận kết thúc.
 - **Gateway:** chặn app lạ và kênh sai, gửi lại không trùng, thêm chat chỉ bằng YAML.
 - **Token hết hạn:** trận dài hơn 15 phút vẫn nhận tin và chat được.
+- **Tải lại giữa câu:** đồng hồ còn đúng số giây, câu đã trả lời không hiện lại ô trả lời.
+- **Presence lỗi một lần:** không ai bị báo rớt mạng, câu không đóng sớm sai.
+- **Sảnh:** `game-api` hoặc Redis khởi động lại thì `state_version` vẫn tăng.
 - **Khôi phục:** tắt `game-api` khi câu đang mở rồi bật lại; trận chạy tiếp, không mất câu trả lời, không cộng điểm hai lần. Xoá snapshot thì trận bị huỷ có lý do.
+- **Realtime ngừng:** tắt gateway, rồi tắt Centrifugo, ở từng bước của câu và lúc sắp bắt đầu. Đồng hồ dừng, bật lại thì chạy tiếp với hạn đã bù, đáp án gửi trong lúc dừng vẫn được tính. Quá 5 phút thì trận bị huỷ với `server_down`.
+- **Realtime và `game-api` cùng ngừng:** thời gian bù không bị cộng hai lần.
 - **Hai bản `game-api`:** tắt một bản, bản còn lại nhận trận và chạy tiếp.
 
 ## Tích hợp và thiết bị

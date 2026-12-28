@@ -78,7 +78,7 @@ CREATE TABLE attempts (
   member_role   text NOT NULL GENERATED ALWAYS AS ('player') STORED,
   attempt_no    smallint NOT NULL DEFAULT 1 CHECK (attempt_no >= 1),
   status        text NOT NULL DEFAULT 'in_progress' CHECK (status IN ('in_progress', 'ended')),
-  end_reason    text CHECK (end_reason IN ('completed', 'left', 'disconnected', 'session_closed', 'session_cancelled')),
+  end_reason    text CHECK (end_reason IN ('completed', 'left', 'session_closed', 'session_cancelled')),
   score         integer NOT NULL DEFAULT 0 CHECK (score >= 0),
   correct_count smallint NOT NULL DEFAULT 0 CHECK (correct_count >= 0),
   total_time_ms bigint NOT NULL DEFAULT 0 CHECK (total_time_ms >= 0),
@@ -93,6 +93,8 @@ CREATE TABLE attempts (
   CHECK ((status = 'ended') = (end_reason IS NOT NULL))
 ) WITH (fillfactor = 85); -- score changes on every answer; free space keeps those updates out of the indexes
 CREATE UNIQUE INDEX attempts_one_open_key ON attempts (session_id, user_id) WHERE status = 'in_progress';
+-- Only the best attempt gets a rank, so totals over ranked attempts never count a session twice.
+CREATE UNIQUE INDEX attempts_one_ranked_key ON attempts (session_id, user_id) WHERE final_rank IS NOT NULL;
 CREATE INDEX attempts_user_idx ON attempts (user_id, started_at DESC);
 
 -- The largest table: only the primary key, everything is reached through the attempt.
