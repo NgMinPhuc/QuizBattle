@@ -4,6 +4,8 @@ Hệ thống có hai phần tách rời: `game-api` giữ luật chơi, và ph�
 
 ![Sơ đồ kiến trúc](../images/architecture.png)
 
+Phần realtime (vùng xanh, mũi tên xanh) được làm trước, vì mọi trận live đều dựa vào nó.
+
 ## Các thành phần
 
 - **Traefik:** cửa vào duy nhất. Chia yêu cầu theo đường dẫn: `/` vào web, `/api` vào `game-api`, `/connection` vào Centrifugo.
@@ -16,7 +18,7 @@ Hệ thống có hai phần tách rời: `game-api` giữ luật chơi, và ph�
 - **Cloudflare Tunnel:** đưa hệ thống chạy trên laptop ra internet, đứng trước Traefik. Xem [Vận hành](operations.md).
 - **PostgreSQL, Redis, SeaweedFS:** dữ liệu bền, dữ liệu tạm, ảnh và video.
 
-Khi có ảnh và video, trình duyệt tải file lên và xem file thẳng từ SeaweedFS qua Traefik, bằng tên miền riêng cho file. Đường này, phần gửi email và Cloudflare Tunnel không vẽ trong sơ đồ.
+Khi có ảnh và video, trình duyệt tải file lên và xem file thẳng từ SeaweedFS qua Traefik, bằng tên miền riêng cho file. Đường này, server trả file giao diện, phần gửi email và Cloudflare Tunnel không vẽ trong sơ đồ.
 
 ## Một trận live chạy thế nào
 

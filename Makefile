@@ -10,7 +10,7 @@ WHO  ?= an
 MSG  ?= xin chào
 
 .DEFAULT_GOAL := help
-.PHONY: help env up down restart ps logs health psql redis listen send wireframe db-html
+.PHONY: help env up down restart ps logs health psql redis listen send wireframe db-html diagrams
 
 help: ## Xem danh sách lệnh
 	@awk -F ':.*## ' '/^[a-z-]+:.*## /{printf "  make %-9s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -62,3 +62,6 @@ wireframe: ## Tạo bản wireframe để gửi (bỏ Quy tắc UI, mã FR/US)
 
 db-html: ## Tạo trang xem các bảng từ migration và data.md
 	@python3 docs/tools/database_html.py
+
+diagrams: ## Chụp lại hình trong docs/images từ HTML: make diagrams NAME=architecture
+	@npx -y -p playwright@1.66.1 node .claude/skills/draw-diagram/render.mjs $(NAME)
