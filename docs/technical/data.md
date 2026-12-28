@@ -39,7 +39,6 @@ Server kiểm tra các quan hệ này ở mọi API, theo [Ai được gọi gì
 - `email`: tối đa 254 ký tự, không phân biệt hoa thường. Chỉ duy nhất giữa các email đã xác nhận. Dùng để lấy lại mật khẩu, không hiện cho người khác.
 - `email_verified_at`: lúc xác nhận email, trống là chưa xác nhận.
 - `password_hash`: bcrypt.
-- `total_score`: tổng điểm các trận đã kết thúc, cộng cùng lúc với việc kết thúc trận. Async lấy lượt cao nhất.
 - `deleted_at`: có giá trị là đã xoá mềm. Quá hạn khôi phục thì `username`, `email`, `email_verified_at` và `password_hash` bị xoá trắng, dòng vẫn còn.
 
 **`refresh_tokens`**
@@ -142,7 +141,7 @@ Ai đang online không nằm ở đây mà lấy từ presence của Centrifugo.
 - `session_id`, `user_id`, `attempt_no`: không trùng. Live tạo một lượt cho mỗi người chơi khi trận bắt đầu; async tạo khi bấm bắt đầu.
 - `member_role`: luôn là `player`, do database tự điền. Khoá ngoại dùng cột này để chặn người xem.
 - `status`: `in_progress` hoặc `ended`. Mỗi người chỉ có một lượt đang mở trong mỗi trận.
-- `end_reason`: `completed`, `left`, `disconnected`, `session_closed` hoặc `session_cancelled`; trống khi đang chơi.
+- `end_reason`: `completed`, `left`, `session_closed` hoặc `session_cancelled`; trống khi đang chơi.
 - `score`, `correct_count`, `total_time_ms`: cập nhật cùng lúc với câu trả lời.
 - `final_rank`: hạng cuối, trống đến khi trận kết thúc. Nhiều lượt thì chỉ lượt cao nhất có hạng.
 - `shuffle_seed` (A): thứ tự xáo riêng của lượt async.
@@ -156,7 +155,7 @@ Ai đang online không nằm ở đây mà lấy từ presence của Centrifugo.
 - `answered_at`: trống nghĩa là đã mở câu nhưng chưa trả lời.
 - `choice_ids` hoặc `answer_text`: đúng một trong hai có giá trị khi đã trả lời.
 - `is_correct`, `response_ms`: có giá trị khi đã trả lời.
-- `points`: mặc định 0.
+- `points`: mặc định 0. Đã gồm thưởng đúng liên tiếp (nhóm A).
 - `powerup`, `is_suspicious` (A): power-up đã dùng, đánh dấu trả lời nhanh bất thường.
 
 ## Quy tắc cần giữ
@@ -164,10 +163,12 @@ Ai đang online không nằm ở đây mà lấy từ presence của Centrifugo.
 - **Không trả lời hai lần:** live thêm dòng khi nhận đáp án, trùng khoá chính là bị chặn. Async thêm dòng khi gửi câu, rồi chỉ cập nhật nếu `answered_at` còn trống.
 - **Ghi ngay:** câu trả lời và điểm của lượt được ghi trong cùng một transaction khi nhận, không đợi hết trận.
 - **Giữ đúng số chỗ:** khi có người vào hoặc đổi vai, khoá dòng `game_sessions` rồi mới đếm chỗ. Hai người vào cùng lúc không thể vượt giới hạn.
-- **Kết thúc trận một lần:** chỉ đổi trạng thái nếu trận còn chạy, và cộng `total_score` trong cùng transaction. Chạy lại không cộng điểm hai lần.
+- **Kết thúc trận một lần:** chỉ đổi trạng thái nếu trận còn chạy, và ghi `final_rank` trong cùng transaction. Chạy lại không xếp hạng hai lần.
 - **Quiz đổi không ảnh hưởng trận:** trận và lịch sử chỉ đọc `session_questions`.
 - **Xoá quiz là xoá mềm:** ẩn khỏi danh sách và không mở trận mới được.
 - **Xoá tài khoản là xoá mềm:** không bao giờ xoá dòng `users`, vì trận và kết quả còn trỏ tới. Các bước ở [Xoá tài khoản](security.md#xoá-tài-khoản).
+- **Tổng điểm không lưu riêng:** `total_score` trong `GET /me` là tổng `attempts.score` của các lượt có `final_rank`, tính lúc đọc.
+- **Chuỗi đúng không lưu riêng (nhóm A):** tính lại từ các câu của lượt theo thứ tự đã mở. Trận live không có dòng cho câu bị lỡ, nên phải so với thứ tự câu của trận; thiếu dòng là đứt chuỗi.
 - **Không lưu chat và emote** vào database.
 
 ## Index
@@ -201,6 +202,7 @@ Cột so sánh bằng đứng trước, cột sắp xếp đứng sau. Index `(a
 - `session_members (user_id, joined_at DESC)`: trận mình đã vào.
 - `attempts (session_id, user_id, attempt_no)`, duy nhất: lượt của một người, và mọi lượt của trận để xếp hạng.
 - `attempts (session_id, user_id)`, duy nhất, chỉ lượt đang mở: chặn hai lượt cùng lúc.
+- `attempts (session_id, user_id)`, duy nhất, chỉ lượt có hạng: mỗi người một lượt được tính điểm trong mỗi trận.
 - `attempts (user_id, started_at DESC)`: lịch sử.
 - `session_answers (attempt_id, question_id)`, khoá chính: chặn trả lời hai lần, đọc câu trả lời của một lượt.
 
@@ -217,7 +219,7 @@ Cột so sánh bằng đứng trước, cột sắp xếp đứng sau. Index `(a
 - Cột JSONB, `content`, `title`: không tìm kiếm bên trong. Ô tìm quiz chỉ lọc trong quiz của một người.
 - `users.deleted_at`: chỉ việc dọn mỗi ngày dùng.
 
-Khi làm nhóm A thì thêm `users (total_score DESC, id)` cho bảng xếp hạng chung, và index `media_id` cho việc dọn file. Thư viện quiz công khai cần index tìm chữ `pg_trgm`.
+Khi làm nhóm A thì thêm index `media_id` cho việc dọn file. Bảng xếp hạng chung tính từ `attempts`; đo thấy chậm mới thêm bảng tổng hợp. Thư viện quiz công khai cần index tìm chữ `pg_trgm`.
 
 **Độ dài chuỗi**
 
@@ -250,9 +252,10 @@ Mỗi ngày một lần, `game-api` dọn `refresh_tokens`, `password_resets`, `
 
 ## Redis
 
-- `session:{id}:snapshot`: trạng thái trận đang chạy, gồm bước, số câu, hạn giờ, thứ tự câu và số phiên bản. Ghi trước khi phát tin của bước đó.
+- `session:{id}:snapshot`: trạng thái trận đang chạy, gồm bước, số câu, hạn giờ, thứ tự câu, số phiên bản và `paused_at` nếu trận đang tạm dừng. Ghi trước khi phát tin của bước đó.
 - `session:{id}:owner`: bản `game-api` nào đang chạy trận, tự hết hạn sau vài giây nếu không gia hạn. Nhờ vậy không có hai bản cùng chạy một trận.
-- `user:{id}:active`: tab nào đang giữ trận của người này, gồm `session_id` và `tab_id`. Xoá khi rời hoặc trận kết thúc.
+- `user:{id}:active`: tab nào đang giữ trận của người này, gồm `session_id` và `tab_id`. Mỗi người chỉ có một khoá, kể cả khi đang ở nhiều trận. Xoá khi rời hoặc trận kết thúc.
+- `session:{id}:version`: số `state_version` gần nhất, tăng bằng `INCR` từ lúc tạo trận nên dùng được cả ở sảnh. Không thấy khoá thì bắt đầu lại từ giờ hiện tại tính bằng mili giây, để số mới luôn lớn hơn số cũ. Xoá khi trận kết thúc.
 - `pin:{pin}`: PIN đang dùng. Không thấy thì tìm trong `game_sessions`.
 - `rate:{action}:{khoá}`: giới hạn tốc độ. Khoá là người dùng, IP, hoặc tên đăng nhập kèm IP; xem [Giới hạn số lần thử](security.md#giới-hạn-số-lần-thử).
 
@@ -266,6 +269,8 @@ Gateway lưu quyền chat ở `gw:perm:{channel}:{user}`. Centrifugo cũng lưu 
 4. Phát lại trạng thái với số phiên bản mới, rồi chạy tiếp.
 
 Không có `snapshot`, hoặc ngừng quá 5 phút, thì trận chuyển sang huỷ kèm lý do.
+
+Trận đang có `paused_at` thì khoảng dừng tính từ mốc đó, không cộng hai lần, và trận chỉ chạy tiếp khi phần realtime đã sống lại. Xem [Realtime](realtime.md#khi-gateway-hoặc-centrifugo-ngừng).
 
 ## Ảnh và video (nhóm A)
 
