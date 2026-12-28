@@ -1,6 +1,8 @@
 # Chạy từ thư mục gốc dự án. Gõ `make` để xem các lệnh.
 
 COMPOSE := docker compose --env-file .env -f deploy/docker-compose.dev.yml
+# Test dùng tên project riêng nên không đụng dữ liệu của dev
+TEST    := docker compose -p quizbattle-test --env-file deploy/test.env -f deploy/docker-compose.dev.yml
 CF      := $(COMPOSE) exec -T centrifugo centrifugo
 CF_CONF := /centrifugo/config.yml
 
@@ -10,7 +12,7 @@ WHO  ?= an
 MSG  ?= xin chào
 
 .DEFAULT_GOAL := help
-.PHONY: help env up down restart ps logs health psql redis listen send wireframe db-html diagrams
+.PHONY: help env up down test-up test-down restart ps logs health psql redis listen send wireframe db-html diagrams
 
 help: ## Xem danh sách lệnh
 	@awk -F ':.*## ' '/^[a-z-]+:.*## /{printf "  make %-9s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -24,6 +26,12 @@ up: ## Bật Centrifugo, Redis, PostgreSQL
 
 down: ## Tắt, giữ nguyên dữ liệu
 	$(COMPOSE) down
+
+test-up: ## Bật môi trường test, trống và cổng riêng
+	$(TEST) up -d --wait
+
+test-down: ## Tắt môi trường test và xoá dữ liệu test
+	$(TEST) down -v
 
 restart: ## Khởi động lại Centrifugo sau khi sửa config.yml
 	$(COMPOSE) restart centrifugo

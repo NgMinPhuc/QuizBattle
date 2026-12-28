@@ -1,0 +1,40 @@
+version: "2"
+
+linters:
+  default: standard
+  enable:
+    - bodyclose
+    - depguard
+    - errorlint
+    - gosec
+    - noctx
+  exclusions:
+    generated: strict
+    rules:
+      - path: _test\.go
+        linters: [gosec, noctx]
+  settings:
+    depguard:
+      rules:
+        # AGENTS.md: the gateway and the game code talk only over gRPC.
+        gateway:
+          files: ["**/internal/gateway/**", "**/cmd/gateway/**"]
+          deny:
+            - { pkg: github.com/NgMinPhuc/QuizBattle/backend/internal/identity, desc: the gateway must not know the game }
+            - { pkg: github.com/NgMinPhuc/QuizBattle/backend/internal/quiz, desc: the gateway must not know the game }
+            - { pkg: github.com/NgMinPhuc/QuizBattle/backend/internal/game, desc: the gateway must not know the game }
+        app:
+          files: ["**/internal/identity/**", "**/internal/quiz/**", "**/internal/game/**", "**/cmd/game-api/**", "**/cmd/realtime-demo/**"]
+          deny:
+            - { pkg: github.com/NgMinPhuc/QuizBattle/backend/internal/gateway, desc: call the gateway over gRPC }
+        domain:
+          files: ["**/internal/*/domain/**"]
+          deny:
+            - { pkg: net/http, desc: domain holds pure rules }
+            - { pkg: database/sql, desc: domain holds pure rules }
+            - { pkg: google.golang.org/grpc, desc: domain holds pure rules }
+            - { pkg: github.com/jackc/pgx, desc: domain holds pure rules }
+            - { pkg: github.com/redis/go-redis, desc: domain holds pure rules }
+
+formatters:
+  enable: [gofmt]

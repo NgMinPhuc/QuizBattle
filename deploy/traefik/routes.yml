@@ -1,0 +1,14 @@
+# Đường dẫn nào vào service nào. Thêm /api và / khi có game-api và web.
+http:
+  routers:
+    # Chỉ mở WebSocket. API và trang quản trị của Centrifugo không ra ngoài.
+    realtime:
+      rule: "Path(`/connection/websocket`)"
+      entryPoints: [web]
+      service: centrifugo
+
+  services:
+    centrifugo:
+      loadBalancer:
+        servers:
+          - url: "http://centrifugo:8000"

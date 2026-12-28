@@ -1,0 +1,10 @@
+# Cửa vào duy nhất của bản prod. Không bật dashboard.
+entryPoints:
+  web:
+    address: ":80"
+
+providers:
+  file:
+    filename: /etc/traefik/routes.yml
+
+ping: {}
