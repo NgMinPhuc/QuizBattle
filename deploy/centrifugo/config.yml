@@ -40,3 +40,4 @@ engine:
   type: redis
   redis:
     address: "redis://redis:6379"
+    startup_wait_timeout: 10m

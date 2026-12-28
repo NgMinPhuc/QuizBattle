@@ -6,7 +6,7 @@ Môi trường dev và test đã dùng được. Bản prod mới có hạ tần
 
 Code chỉ có một bản. Môi trường chỉ khác ở file Compose và file biến, do lệnh chọn:
 
-- **Dev:** `make up`, dùng `deploy/docker-compose.dev.yml` với `.env`. Dữ liệu được giữ lại.
+- **Dev:** `make up` bật từng service cách nhau 1 phút cho máy đỡ nặng (`make up GAP=0` để bật nhanh), dùng `deploy/docker-compose.dev.yml` với `.env`. Dữ liệu được giữ lại.
 - **Test:** `make test-up`, dùng cùng file Compose nhưng với `deploy/test.env`. Cổng riêng, khoá giả, chạy cùng lúc với dev được. `make test-down` xoá luôn dữ liệu.
 - **Prod:** `docker compose up -d`, dùng `compose.yaml` với `.env`. Dữ liệu tách khỏi dev.
 
@@ -18,6 +18,55 @@ Prod chạy cùng máy với dev thì đặt ở một bản clone riêng, để
 - Công cụ là golang-migrate, chạy bằng Docker image nên không phải cài.
 - Một file lỗi giữa chừng thì database bị đánh dấu `dirty` và các lần sau đều dừng. Sửa file, kiểm tra database đang ở bước nào, rồi đặt lại số phiên bản bằng `migrate force`.
 - File đã chạy ở nơi khác thì không sửa nữa, thêm file mới.
+
+## Xem dữ liệu bằng giao diện
+
+`make ui` bật Adminer (cổng 5050) và RedisInsight (cổng 5540). RedisInsight tự thêm kết nối tới Redis sau khi bấm đồng ý điều khoản ở lần mở đầu; Adminer thì đăng nhập bằng tài khoản PostgreSQL trong `.env`. `make down` tắt luôn cả hai. `make stop-ui` chỉ tạm tắt, `make start-ui` bật lại; nhóm `up` và `obs` cũng có lệnh tương tự, còn `make stop` và `make start` áp dụng cho tất cả. `make clean` xoá thêm image để lấy lại ổ đĩa, vẫn giữ dữ liệu.
+
+- Chỉ có ở dev, không có trong `compose.yaml` của prod.
+- Cổng chỉ mở trên `127.0.0.1`. Tài khoản này là chủ database, sửa xoá được mọi thứ.
+- Không sửa cấu trúc bảng ở đây; đổi bảng thì viết migration.
+
+## Theo dõi ở dev
+
+`make obs` bật cả bộ, xem mọi thứ ở Grafana (cổng 3000). Lý do chọn ở [ADR 004](../adr/004-BoTheoDoiChuan-ObservabilityStack.md).
+
+- **Số đo:** Prometheus lấy từ Centrifugo, PostgreSQL, Redis và chính bộ theo dõi. Gateway và `game-api` có `/metrics` thì thêm vào `deploy/observability/prometheus.yml`.
+- **Log và trace:** gateway và `game-api` gửi OTLP tới `localhost:4317` (gRPC) hoặc `localhost:4318` (HTTP). OpenTelemetry Collector chuyển log vào Loki, trace vào Tempo. Hai nơi này trống tới khi có code.
+- **Log của container** như Centrifugo hay PostgreSQL không vào Loki, xem bằng `make logs`.
+- Bảng nằm trong `deploy/observability/dashboards/`. Sửa trên trang Grafana thì phải chép JSON về file mới giữ được.
+- Số đo và log giữ 7 ngày.
+- Không ghi mật khẩu, token, PIN hay nội dung chat vào log, trace hay nhãn của số đo.
+
+## Giới hạn CPU và RAM
+
+Mỗi container có trần CPU và RAM. Trần là mức tối đa, không giữ riêng cho ai.
+
+- **Viết code trên MacBook** (4 nhân 8 luồng, 8 GB, Docker được cấp 2,9 GB): số nằm trong `deploy/docker-compose.dev.yml`, tổng trần RAM 2,1 GB. Cả 12 container dùng khoảng 1 GB lúc rảnh. Chỉ bật `make ui` và `make obs` khi cần xem.
+- **Deploy trên ThinkPad E14 Gen 7** (Intel Core 7 240H 10 nhân 16 luồng, 16 GB, swap 4 GB, SSD 512 GB, Ubuntu): số nằm trong `compose.yaml`. Chia như sau, là số ước lượng, chưa đo trên máy thật.
+
+| Service | Luồng | RAM | Trong `compose.yaml` |
+|---|---|---|---|
+| PostgreSQL | 6 | 3 GB | có |
+| Centrifugo | 6 | 1,5 GB | có |
+| Redis | 2 | 1 GB | có |
+| Traefik | 1 | 256 MB | có |
+| game-api | 4 | 1 GB | chờ code |
+| realtime-gateway | 2 | 512 MB | chờ code |
+| web | 0,5 | 128 MB | chờ code |
+| Prometheus | 0,75 | 1 GB | mới có ở dev |
+| Loki | 0,5 | 768 MB | mới có ở dev |
+| Tempo | 0,5 | 768 MB | mới có ở dev |
+| Grafana | 0,5 | 512 MB | mới có ở dev |
+| OpenTelemetry Collector | 0,5 | 512 MB | mới có ở dev |
+| postgres_exporter | 0,25 | 64 MB | mới có ở dev |
+| redis_exporter | 0,25 | 64 MB | mới có ở dev |
+| **Tổng trần** | **24,75** | **11 GB** | |
+
+- Tổng CPU vượt 16 luồng là cố ý, vì các service hiếm khi bận cùng lúc. Bộ theo dõi bị chặn ở 3,25 luồng để không giành CPU của trận đấu.
+- Tổng RAM phải thấp hơn RAM thật. Còn khoảng 4 GB cho Ubuntu và `media-worker` (nhóm A, khoảng 2 GB).
+- Khi thử tải trên ThinkPad, đặt lại trần RAM khoảng gấp đôi mức cao nhất đo được.
+- Chưa service nào cần GPU. Khi có `media-worker` (nhóm A) thì thêm nó vào bảng này; trên Ubuntu có thể đưa `/dev/dri` vào container để FFmpeg dùng GPU Intel.
 
 ## Kiểm tra hạ tầng
 
@@ -42,7 +91,7 @@ Docker chỉ chạy Centrifugo, Redis và PostgreSQL, bật bằng `make up`; l�
 
 ## Chạy trọn hệ thống
 
-Mọi thứ nằm trong Docker trên một laptop, là máy Mac cá nhân. Từ thư mục gốc, sau khi đã có `.env`, chạy đúng một lệnh:
+Mọi thứ nằm trong Docker trên một laptop chỉ để deploy, là ThinkPad E14 Gen 7 chạy Ubuntu. Từ thư mục gốc, sau khi đã có `.env`, chạy đúng một lệnh:
 
 ```
 docker compose up -d

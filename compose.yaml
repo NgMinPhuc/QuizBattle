@@ -1,5 +1,9 @@
 # Bản prod, chạy bằng `docker compose up -d`. Khi viết code thì dùng `make up`.
 # Chưa có migration, gateway, game-api và web: thêm vào khi từng phần có code.
+#
+# Giới hạn đặt cho máy deploy: ThinkPad E14 Gen 7, 16 luồng, 16 GB RAM, Ubuntu.
+# Đây là trần, không phải phần giữ riêng: tổng CPU được vượt 16 luồng, tổng RAM thì không vượt 13 GB.
+# Service thêm sau lấy số trong bảng chia ở docs/technical/operations.md.
 name: quizbattle
 
 x-logging: &logging
@@ -7,6 +11,9 @@ x-logging: &logging
   options: { max-size: "10m", max-file: "5" }
 
 services:
+  # =========================================================================
+  # 1. Edge Ingress (Traefik)
+  # =========================================================================
   traefik:
     image: traefik:v3.8.3
     # Chỉ mở trên máy; người ngoài vào qua Cloudflare Tunnel
@@ -16,10 +23,16 @@ services:
       centrifugo: { condition: service_healthy }
     restart: unless-stopped
     logging: *logging
+    deploy:
+      resources:
+        limits: { cpus: "1.0", memory: 256M }
     healthcheck:
       test: ["CMD", "traefik", "healthcheck"]
       interval: 5s
 
+  # =========================================================================
+  # 2. Realtime Server (Centrifugo)
+  # =========================================================================
   centrifugo:
     image: centrifugo/centrifugo:v6.10.6
     command: centrifugo -c /centrifugo/config.yml
@@ -37,20 +50,32 @@ services:
       redis: { condition: service_healthy }
     restart: unless-stopped
     logging: *logging
+    deploy:
+      resources:
+        limits: { cpus: "6.0", memory: 1536M }
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8000/health"]
       interval: 5s
 
+  # =========================================================================
+  # 3. Realtime Engine & Live State (Redis)
+  # =========================================================================
   redis:
     image: redis:8-alpine
     command: redis-server --appendonly yes
     volumes: ["redis-data:/data"]
     restart: unless-stopped
     logging: *logging
+    deploy:
+      resources:
+        limits: { cpus: "2.0", memory: 1G }
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
 
+  # =========================================================================
+  # 4. Database (PostgreSQL)
+  # =========================================================================
   postgres:
     image: postgres:17-alpine
     environment:
@@ -60,9 +85,14 @@ services:
     volumes: ["postgres-data:/var/lib/postgresql/data"]
     restart: unless-stopped
     logging: *logging
+    deploy:
+      resources:
+        limits: { cpus: "6.0", memory: 3G }
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -q -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
       interval: 5s
+      # Lần đầu phải tạo database, máy nặng có thể mất hơn 25 giây
+      start_period: 120s
 
 volumes:
   redis-data:

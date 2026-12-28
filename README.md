@@ -10,7 +10,7 @@ Cần có Docker, `make` và Node 22 trở lên (Node dùng cho lệnh nghe th�
 
 ```bash
 make env       # tạo .env, sau đó mở ra điền các giá trị còn trống
-make up        # bật Centrifugo, Redis, PostgreSQL
+make up        # bật lần lượt từng service, khoảng 2 phút; bật nhanh: make up GAP=0
 make health    # đúng thì hiện ba dòng ok
 make migrate   # tạo bảng trong database
 ```
@@ -29,6 +29,10 @@ Kiểm tra cả hạ tầng trên môi trường test, khoảng 20 giây, không
 ```bash
 make test-check
 ```
+
+Xem dữ liệu bằng giao diện: chạy `make ui`, rồi mở [Adminer](http://localhost:5050/?pgsql=postgres) và [RedisInsight](http://localhost:5540). Adminer hỏi tài khoản: lấy `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` trong `.env`.
+
+Xem số đo: chạy `make obs`, rồi mở Grafana ở http://localhost:3000.
 
 Trang quản trị Centrifugo ở http://localhost:8000/admin/, mật khẩu là `CENTRIFUGO_ADMIN_PASSWORD` trong `.env`. Gõ `make` để xem các lệnh khác, `make down` để tắt.
 
