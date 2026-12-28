@@ -98,7 +98,7 @@ OWN = {
     'session_answers.answer_text': 'Chữ đã nhập, với câu điền chữ.',
     'session_answers.is_correct': 'Đúng hay sai.',
     'session_answers.response_ms': 'Thời gian trả lời.',
-    'session_answers.points': 'Điểm nhận được, mặc định 0.',
+    'session_answers.points': 'Điểm nhận được, mặc định 0. Đã gồm thưởng đúng liên tiếp (nhóm A).',
     'session_answers.powerup': 'Power-up đã dùng.',
     'session_answers.is_suspicious': 'Đánh dấu trả lời nhanh bất thường.',
 }

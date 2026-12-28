@@ -5,7 +5,7 @@ def t(n,x,y,c,rows):
     T[n]=dict(x=x,y=y,c=c,rows=[r.split('|') for r in rows.split()],h=H+R*len(rows.split())+8)
 X=[70,520,970,1420]
 B,G,P,O,A=('#3b82f6','#eff6ff'),('#10b981','#ecfdf5'),('#8b5cf6','#f5f3ff'),('#f59e0b','#fff7ed'),('#64748b','#f8fafc')
-t('users',X[0],150,B,'id|PK username email email_verified_at password_hash total_score created_at updated_at deleted_at')
+t('users',X[0],150,B,'id|PK username email email_verified_at password_hash created_at updated_at deleted_at')
 t('refresh_tokens',X[0],450,B,'id|PK user_id|FK family_id token_hash expires_at used_at revoked_at created_at')
 t('password_resets',X[0],725,B,'id|PK user_id|FK token_hash expires_at used_at created_at')
 t('email_verifications',X[0],950,B,'id|PK user_id|FK email token_hash expires_at used_at created_at')

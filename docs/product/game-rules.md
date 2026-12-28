@@ -55,7 +55,9 @@ t: thời gian trả lời, T: thời gian của câu
 
 Ví dụ câu 20 giây, trả lời đúng sau 5 giây được 875 điểm.
 
-- **Power-up nhân đôi (nhóm A):** trả lời sai bị trừ 500, nhưng điểm không xuống dưới 0.
+- **Đúng liên tiếp (nhóm A):** câu đúng thứ 2 liên tiếp được thưởng 100, thứ 3 là 200, thứ 4 là 300, thứ 5 là 400, từ thứ 6 trở đi là 500 mỗi câu. Ví dụ câu đúng thứ 3 liên tiếp được 875 điểm thì nhận 875 + 200 = 1075.
+- **Mất chuỗi:** trả lời sai, bỏ trống hoặc lỡ câu vì rớt mạng thì chuỗi về 0. Rớt mạng mà không lỡ câu nào thì giữ chuỗi. Chuỗi tính riêng từng lượt chơi, cả live và async.
+- **Power-up nhân đôi (nhóm A):** trả lời sai bị trừ 500, nhưng điểm không xuống dưới 0. Chỉ nhân điểm của câu, không nhân thưởng đúng liên tiếp.
 - **Bằng điểm:** ai có tổng thời gian ít hơn xếp trên; bằng cả hai thì hoà.
 - **Bù trễ mạng:** server nhận đáp án trễ tối đa 300 ms và chờ hết khoảng này mới công bố. Đáp án đến trong lúc đó tính `t = T`, tức 500 điểm nếu đúng.
 
@@ -73,8 +75,19 @@ Phần ghi "nhóm A" làm sau, theo [PRD](prd.md). Bản đầu chỉ tính đi�
 - **Rớt mạng:** vẫn giữ chỗ. Câu nào lỡ thì 0 điểm, nối lại là chơi tiếp.
 - **Rời khi còn ở sảnh:** trả lại chỗ và nickname, vào lại được nếu còn chỗ.
 - **Chủ động rời khi trận đang chạy:** giữ điểm đã có, các câu sau tính 0 và không vào lại được.
-- **Trận 1v1:** là trận bắt đầu với đúng 2 người chơi. Ai chủ động rời, hoặc rớt mạng quá 60 giây trong khi người kia còn kết nối, thì thua ngay. Cả hai cùng rớt thì trận chạy tiếp như thường.
+- **Trận 1v1:** không có luật xử thua riêng. Một người rời hoặc rớt mạng thì người kia vẫn chơi hết trận, cuối trận ai nhiều điểm hơn thì thắng, kể cả người đã rời sớm.
 - **Host rớt mạng:** trận vẫn chạy bình thường.
+
+## Server truyền tin ngừng giữa trận
+
+Đây là khi gateway hoặc Centrifugo chết, tin không tới được ai. Một người tự rớt mạng thì không tính, trận vẫn chạy.
+
+- **Tạm dừng:** đồng hồ của cả phòng dừng, trận không sang bước mới. Tới giờ bắt đầu mà server truyền tin đang chết thì trận cũng chờ.
+- **Đáp án gửi trong lúc dừng:** vẫn nhận, thời gian trả lời tính tới lúc đồng hồ dừng.
+- **Chạy lại:** trận tiếp tục đúng bước đang dở. Khoảng dừng được cộng vào hạn của bước đó và không tính vào thời gian trả lời.
+- **Quá 5 phút:** trận bị huỷ, người chơi thấy lý do.
+
+Trận async không bị ảnh hưởng vì không đi qua phần realtime.
 
 ## Server khởi động lại
 
