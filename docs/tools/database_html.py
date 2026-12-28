@@ -262,3 +262,14 @@ document.querySelectorAll('a[href^="#"]').forEach(a=>a.addEventListener('click',
 '''
 (ROOT / 'docs/technical/database.html').write_text(page)
 print('Đã tạo docs/technical/database.html')
+
+# Source page of docs/images/table-relations.png, screenshot by `make diagrams`.
+(ROOT / 'docs/images/table-relations.html').write_text(f'''<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<title>Sơ đồ các bảng</title>
+<style>body{{margin:0}}svg{{display:block;width:1800px;height:1640px;background:#fff;font-family:Helvetica,Arial,sans-serif}}</style>
+{SVG}
+</html>
+''')
+print('Đã tạo docs/images/table-relations.html')

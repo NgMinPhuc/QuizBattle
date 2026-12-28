@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<title>Vòng đời một trận live</title>
+<style>
+  body { margin: 0; background: #fff; }
+  svg { display: block; background: #fff; font-family: Helvetica, Arial, sans-serif; }
+  text { fill: #334155; font-size: 14px; text-anchor: middle; }
+  .name { fill: #1e293b; font-size: 17px; font-weight: 700; }
+  .sub { fill: #64748b; font-size: 13px; }
+  .start { text-anchor: start; }
+  .end { text-anchor: end; }
+  rect { rx: 11px; stroke-width: 2; }
+  .blue rect { fill: #eff6ff; stroke: #3b82f6; }
+  .green rect { fill: #ecfdf5; stroke: #10b981; }
+  .purple rect { fill: #f5f3ff; stroke: #8b5cf6; }
+  .orange rect { fill: #fff7ed; stroke: #f59e0b; }
+  .gray rect { fill: #f8fafc; stroke: #94a3b8; }
+  .red rect { fill: #fef2f2; stroke: #ef4444; }
+  .later rect { stroke-dasharray: 6 5; }
+  .line { fill: none; stroke: #475569; stroke-width: 2; marker-end: url(#arrow); }
+  .both { marker-start: url(#arrow); }
+  .dash { stroke-dasharray: 6 5; }
+  .main { stroke: #2563eb; stroke-width: 3; marker-end: url(#arrow-main); }
+  .main.both { marker-start: url(#arrow-main); }
+  .life { stroke: #cbd5e1; stroke-width: 2; stroke-dasharray: 6 5; }
+</style>
+<svg width="1230" height="350" viewBox="0 0 1230 350" role="img" aria-label="Vòng đời một trận live">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#475569"/></marker>
+    <marker id="arrow-main" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#2563eb"/></marker>
+  </defs>
+  <circle cx="24" cy="150" r="8" fill="#475569"/>
+  <g class="box blue"><rect x="70" y="120" width="120" height="60"/><text class="name" x="130" y="156">LOBBY</text></g>
+  <g class="box green"><rect x="320" y="120" width="120" height="60"/><text class="name" x="380" y="156">INTRO</text></g>
+  <g class="box green"><rect x="570" y="120" width="120" height="60"/><text class="name" x="630" y="156">OPEN</text></g>
+  <g class="box purple"><rect x="820" y="120" width="120" height="60"/><text class="name" x="880" y="156">REVEAL</text></g>
+  <g class="box purple"><rect x="1070" y="120" width="120" height="60"/><text class="name" x="1130" y="156">BOARD</text></g>
+  <g class="box red"><rect x="65" y="270" width="130" height="60"/><text class="name" x="130" y="306">CANCELLED</text></g>
+  <g class="box gray"><rect x="1070" y="270" width="120" height="60"/><text class="name" x="1130" y="306">FINISHED</text></g>
+  <polyline class="line" points="32,150 68,150"/>
+  <polyline class="line" points="190,150 318,150"/>
+  <text x="255" y="122">tới giờ hoặc</text>
+  <text x="255" y="140">đầy phòng</text>
+  <polyline class="line" points="440,150 568,150"/>
+  <text x="505" y="140">3 giây</text>
+  <polyline class="line" points="690,150 818,150"/>
+  <text x="755" y="104">hết giờ hoặc</text>
+  <text x="755" y="122">mọi người đã</text>
+  <text x="755" y="140">trả lời</text>
+  <polyline class="line" points="940,150 1068,150"/>
+  <text x="1005" y="140">5 giây</text>
+  <polyline class="line" points="1130,120 1130,50 380,50 380,118"/>
+  <text x="755" y="40">còn câu</text>
+  <polyline class="line" points="130,180 130,268"/>
+  <text x="142" y="230" class="start">thiếu người hoặc host huỷ</text>
+  <polyline class="line" points="1130,180 1130,268"/>
+  <text x="1113" y="230" class="end">hết câu</text>
+</svg>
+</html>
