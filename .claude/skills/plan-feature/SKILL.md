@@ -22,7 +22,7 @@ No code until the user has agreed to the approach. If the user says to skip plan
 
 ## 3. Write the plan
 
-Save it to `.claude/plans/YYYY-MM-DD-HHmm-<slug>.md` in Vietnamese, taking the time from `date`. Include:
+Save it to `.claude/plans/<stt>-<TenTiengViet>-<TenTiengAnh>-<status>.md`, for example `001-ThemDangNhap-AddLogin-todo.md`. `<stt>` is 3 digits: the highest existing number + 1, ignoring old files named by date. Both names are PascalCase without accents. `<status>` is `todo`, `doing`, `blocked` or `done`; it lives only in the file name, so rename the file when it changes. Write the content entirely in English, detailed but under 70 lines (80 at most), taking dates from `date`. Include:
 
 - Goal, settled decisions with reasons, files to create or change and what each is for.
 - Order: `backend/api/` contract, then `domain`, `usecase`, `infra`, `delivery`, then `web`. Drop the parts not touched.
