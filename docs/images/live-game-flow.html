@@ -3,32 +3,32 @@
 <meta charset="utf-8">
 <title>Luồng một trận live</title>
 <style>
-  body { margin: 0; background: #fff; }
-  svg { display: block; background: #fff; font-family: Helvetica, Arial, sans-serif; }
-  text { fill: #334155; font-size: 14px; text-anchor: middle; }
-  .name { fill: #1e293b; font-size: 17px; font-weight: 700; }
-  .sub { fill: #64748b; font-size: 13px; }
+  body { margin: 0; background:#fdf6ec; }
+  svg { display: block; background:#fdf6ec; font-family: Helvetica, Arial, sans-serif; }
+  text { fill: #5a463f; font-size: 14px; text-anchor: middle; }
+  .name { fill: #3b2b26; font-size: 17px; font-weight: 700; }
+  .sub { fill: #76625b; font-size: 13px; }
   .start { text-anchor: start; }
   .end { text-anchor: end; }
   rect { rx: 11px; stroke-width: 2; }
-  .blue rect { fill: #eff6ff; stroke: #3b82f6; }
-  .green rect { fill: #ecfdf5; stroke: #10b981; }
-  .purple rect { fill: #f5f3ff; stroke: #8b5cf6; }
-  .orange rect { fill: #fff7ed; stroke: #f59e0b; }
-  .gray rect { fill: #f8fafc; stroke: #94a3b8; }
-  .red rect { fill: #fef2f2; stroke: #ef4444; }
+  .blue rect { fill: #fffdf9; stroke: #cdb6a8; }
+  .green rect { fill: #fffdf9; stroke: #cdb6a8; }
+  .purple rect { fill: #fbe6e1; stroke: #7a4a3e; }
+  .orange rect { fill: #fffdf9; stroke: #cdb6a8; }
+  .gray rect { fill: #fffdf9; stroke: #cdb6a8; }
+  .red rect { fill: #fffdf9; stroke: #c0392b; }
   .later rect { stroke-dasharray: 6 5; }
-  .line { fill: none; stroke: #475569; stroke-width: 2; marker-end: url(#arrow); }
+  .line { fill: none; stroke: #8a7267; stroke-width: 2; marker-end: url(#arrow); }
   .both { marker-start: url(#arrow); }
   .dash { stroke-dasharray: 6 5; }
-  .main { stroke: #2563eb; stroke-width: 3; marker-end: url(#arrow-main); }
+  .main { stroke: #7a4a3e; stroke-width: 3; marker-end: url(#arrow-main); }
   .main.both { marker-start: url(#arrow-main); }
-  .life { stroke: #cbd5e1; stroke-width: 2; stroke-dasharray: 6 5; }
+  .life { stroke: #e6d5c8; stroke-width: 2; stroke-dasharray: 6 5; }
 </style>
 <svg width="1040" height="640" viewBox="0 0 1040 640" role="img" aria-label="Luồng một trận live">
   <defs>
-    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#475569"/></marker>
-    <marker id="arrow-main" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#2563eb"/></marker>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#8a7267"/></marker>
+    <marker id="arrow-main" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#7a4a3e"/></marker>
   </defs>
   <line class="life" x1="110" y1="70" x2="110" y2="616"/>
   <line class="life" x1="380" y1="70" x2="380" y2="616"/>

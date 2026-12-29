@@ -62,7 +62,9 @@ files=$(git diff --name-only "$mb" HEAD | wc -l | tr -d ' ')
 # ---- Added lines: secrets, debug output, untracked TODOs ----
 added=$(git diff -U0 "$mb" HEAD | awk '/^\+\+\+ b\//{f=substr($0,7); next} /^\+[^+]/{print f "\t" substr($0,2)}')
 SECRET_RX='(sk-[A-Za-z0-9_-]{20,}|AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{36}|xox[baprs]-[A-Za-z0-9-]{10,}|-----BEGIN [A-Z ]*PRIVATE KEY|(password|passwd|secret|api_?key|token)[[:space:]]*[:=][[:space:]]*["'"'"'][^"'"'"'[:space:]]{8,})'
-sec=$(printf '%s\n' "$added" | grep -Ei "$SECRET_RX" | grep -Eiv 'example|placeholder|dummy|changeme|xxx|<[a-z_-]+>' | cut -f1 | sort -u)
+# In .sql files :'name' is a psql variable, not a value. Elsewhere (password:'abc' in JS) it is a real string.
+PSQL_VAR="/^[^[:space:]]*\\.sql[[:space:]]/s/:'[A-Za-z_][A-Za-z0-9_]*'//g"
+sec=$(printf '%s\n' "$added" | sed -E "$PSQL_VAR" | grep -Ei "$SECRET_RX" | grep -Eiv 'example|placeholder|dummy|changeme|xxx|<[a-z_-]+>' | cut -f1 | sort -u)
 [ -z "$sec" ] && add PASS "secrets" "none found in added lines" || add FAIL "secrets" "possible secret in: $(echo $sec | tr '\n' ' ')(remove it and rotate it)"
 DEBUG_RX='console\.(log|debug)\(|\bdebugger;|fmt\.Print(ln|f)?\(|System\.out\.print|binding\.pry|\bbyebug\b|\bdd\(|var_dump\(|pdb\.set_trace|\bbreakpoint\(\)|\bdbg!\('
 dbg=$(printf '%s\n' "$added" | grep -E "$DEBUG_RX" | cut -f1 | sort -u)

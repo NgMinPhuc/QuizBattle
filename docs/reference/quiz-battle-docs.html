@@ -5,8 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Quiz Battle — Tài liệu dự án</title>
 <style>
-:root{--bg:#f7f8fa;--card:#fff;--text:#1f2430;--muted:#6b7280;--accent:#8b5cf6;--soft:#f1eaff;--border:#e5e7eb;--codebg:#f1f5f9;--ok:#047857;--okbg:#d1fae5;--warn:#b45309;--warnbg:#fef3c7;--bad:#b91c1c;--badbg:#fee2e2}
-@media(prefers-color-scheme:dark){:root{--bg:#12141a;--card:#1b1e27;--text:#e6e8ee;--muted:#9aa1b0;--accent:#a78bfa;--soft:#2a2347;--border:#2b2f3b;--codebg:#10141b;--ok:#6ee7b7;--okbg:#12372c;--warn:#fcd34d;--warnbg:#3a2e0e;--bad:#fca5a5;--badbg:#3b1616}}
+:root{--bg:#f7f8fa;--card:#fff;--text:#1f2430;--muted:#6b7280;--accent:#7a4a3e;--soft:#fbe6e1;--border:#e5e7eb;--codebg:#f1f5f9;--ok:#047857;--okbg:#fbe6e1;--warn:#b45309;--warnbg:#fbe6e1;--bad:#b91c1c;--badbg:#fbe6e1}
 *{box-sizing:border-box}html{scroll-behavior:smooth}
 body{margin:0;background:var(--bg);color:var(--text);font:16.5px/1.7 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
 .layout{display:flex;max-width:1260px;margin:0 auto}
@@ -16,7 +15,7 @@ nav a{display:block;padding:4px 10px;border-radius:6px;color:var(--text);text-de
 nav a:hover{background:var(--soft);color:var(--accent)}
 nav a.home{margin-top:14px;background:#111827;color:#fff;text-align:center}
 main{flex:1;min-width:0;padding:30px 24px 90px}
-.hero{background:linear-gradient(135deg,#8b5cf6,#10b981);color:#fff;border-radius:16px;padding:28px 30px;margin-bottom:24px}
+.hero{background:linear-gradient(135deg,#7a4a3e,#7a4a3e);color:#fff;border-radius:16px;padding:28px 30px;margin-bottom:24px}
 .hero h1{margin:0 0 6px;font-size:28px}.hero p{margin:0;opacity:.95}
 .meta{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;font-size:13px}
 .meta span{background:rgba(255,255,255,.2);border-radius:99px;padding:2px 12px}
@@ -50,8 +49,8 @@ svg.dia .bx.ext{fill:var(--card);stroke:var(--muted)}
 svg.dia text{fill:var(--text);font:600 13px -apple-system,Segoe UI,sans-serif;text-anchor:middle}
 svg.dia text.sm{font-weight:400;font-size:11.5px;fill:var(--muted)}
 svg.dia text.lb{font-weight:600;font-size:12px;fill:var(--accent)}
-svg.dia .ar{stroke:#2563eb;stroke-width:2;fill:none;marker-end:url(#ah)}
-svg.dia .ar.d{stroke:#c2410c;stroke-dasharray:6 4;marker-end:url(#ah2)}
+svg.dia .ar{stroke:#7a4a3e;stroke-width:2;fill:none;marker-end:url(#ah)}
+svg.dia .ar.d{stroke:#7a4a3e;stroke-dasharray:6 4;marker-end:url(#ah2)}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
 .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px 18px}
 .card h3{margin:0 0 4px}.card p,.card ul{font-size:15.5px;margin:0}
@@ -71,20 +70,19 @@ details.more>summary{cursor:pointer;padding:12px 16px;font-weight:600}
 details.more .in{padding:0 16px 14px}
 svg.dia{width:100%;height:auto;margin:10px 0;border:1px solid var(--border);border-radius:12px;background:var(--card)}
 svg.dia .grp{fill:none;stroke:var(--muted);stroke-width:2;stroke-dasharray:7 5}
-svg.dia .g1{fill:#ede9fe;stroke:#8b5cf6}.g2{}
-svg.dia .g2{fill:#dcfce7;stroke:#16a34a}
-svg.dia .g3{fill:#fce7f3;stroke:#10b981}
-svg.dia .g4{fill:#f1f5f9;stroke:#64748b}
+svg.dia .g1{fill:#fbe6e1;stroke:#7a4a3e}.g2{}
+svg.dia .g2{fill:#fbe6e1;stroke:#7a4a3e}
+svg.dia .g3{fill:#fbe6e1;stroke:#7a4a3e}
+svg.dia .g4{fill:#fdf6ec;stroke:#76625b}
 svg.dia .ext{fill:var(--card);stroke:var(--muted);stroke-width:2}
 svg.dia .ai{fill:var(--warnbg);stroke:var(--warn);stroke-width:2;stroke-dasharray:6 4}
-@media(prefers-color-scheme:dark){svg.dia .g1{fill:#2a2347}svg.dia .g2{fill:#12372c}svg.dia .g3{fill:#3b1530}svg.dia .g4{fill:#1f2430}}
 svg.dia text{fill:var(--text);font:600 13px -apple-system,Segoe UI,sans-serif;text-anchor:middle}
 svg.dia text.t{font-weight:700;font-size:14px}
 svg.dia text.i{font-weight:400;font-size:12.5px;text-anchor:start}
 svg.dia text.sm{font-weight:400;font-size:11.5px;fill:var(--muted)}
 svg.dia text.lb{font-weight:600;font-size:12px;fill:var(--accent)}
-svg.dia .ar{stroke:#2563eb;stroke-width:2;fill:none;marker-end:url(#ah)}
-svg.dia .ar.d{stroke:#c2410c;stroke-dasharray:6 4;marker-end:url(#ah2)}
+svg.dia .ar{stroke:#7a4a3e;stroke-width:2;fill:none;marker-end:url(#ah)}
+svg.dia .ar.d{stroke:#7a4a3e;stroke-dasharray:6 4;marker-end:url(#ah2)}
 .seq{position:relative;margin:12px 0;padding:0 8px 8px;border:1px solid var(--border);border-radius:10px;background:var(--codebg);overflow:hidden}
 .seq .heads{display:flex;padding-top:10px}
 .seq .heads div{flex:1;text-align:center;font-weight:700;font-size:12.5px}
@@ -95,13 +93,13 @@ svg.dia .ar.d{stroke:#c2410c;stroke-dasharray:6 4;marker-end:url(#ah2)}
 .seq .row.note{height:32px;background:none;border:0;margin:0;padding:0}
 .seq .row.note span{position:absolute;left:50%;transform:translateX(-50%);top:4px;font-size:12px;color:var(--muted);font-style:italic;background:var(--codebg);padding:0 8px;white-space:nowrap;border:1px dashed var(--border);border-radius:6px}
 .seq .lbl{position:absolute;top:0;text-align:center;font-size:11.5px;line-height:1.2;padding:0 4px}
-.seq .ln{position:absolute;top:34px;height:0;border-top:2px solid #2563eb}
-.seq .ln.dash{border-top-style:dashed;border-top-color:#c2410c}
+.seq .ln{position:absolute;top:34px;height:0;border-top:2px solid #7a4a3e}
+.seq .ln.dash{border-top-style:dashed;border-top-color:#7a4a3e}
 .seq .ln:after{content:"";position:absolute;top:-6px;border:5px solid transparent}
-.seq .ln.r:after{right:-1px;border-left:9px solid #2563eb;border-right:0}
-.seq .ln.l:after{left:-1px;border-right:9px solid #2563eb;border-left:0}
-.seq .ln.dash.r:after{border-left-color:#c2410c}
-.seq .ln.dash.l:after{border-right-color:#c2410c}
+.seq .ln.r:after{right:-1px;border-left:9px solid #7a4a3e;border-right:0}
+.seq .ln.l:after{left:-1px;border-right:9px solid #7a4a3e;border-left:0}
+.seq .ln.dash.r:after{border-left-color:#7a4a3e}
+.seq .ln.dash.l:after{border-right-color:#7a4a3e}
 .flowrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0}
 .flowrow span{background:var(--soft);color:var(--accent);border-radius:8px;padding:5px 12px;font-size:14px;font-weight:600}
 .flowrow span.rule{background:var(--okbg);color:var(--ok)}
@@ -463,18 +461,18 @@ Chat:       trình duyệt ──WebSocket──▶ Centrifugo ──hỏi──
 <svg class="dia m7" viewBox="0 0 1100 764" role="img" aria-label="Mô hình thành phần">
 <style>.m7 text{text-anchor:middle;fill:var(--text);font-family:-apple-system,Segoe UI,sans-serif}
 .m7 .h{font-size:15px;font-weight:700}.m7 .s{font-size:12.5px;font-weight:400;fill:var(--muted)}.m7 .s.d{fill:var(--text)}
-.m7 .l{font-size:13px;font-weight:700}.m7 .al{text-anchor:start}.m7 .ld{fill:#ea580c}
-.m7 .z{font-size:12.5px;font-weight:800;letter-spacing:.06em}.m7 .zr{fill:#10b981}.m7 .zb{fill:#8b5cf6}
-.m7 .zone{stroke-width:2;stroke-dasharray:8 6}.m7 .rt{fill:#10b98110;stroke:#10b981}.m7 .be{fill:#8b5cf60d;stroke:#8b5cf6}
-.m7 .write{fill:var(--card);stroke:#8b5cf6;stroke-width:2.5}
-.m7 .conf{fill:#f59e0b22;stroke:#d97706;stroke-width:2.5;stroke-dasharray:7 4}
-.m7 .mod{fill:#8b5cf614;stroke:#8b5cf666;stroke-width:1.5}
-.m7 .item,.m7 .base{fill:#64748b18;stroke:#64748b55;stroke-width:1}
-.m7 .ext{fill:#64748b22;stroke:#64748b;stroke-width:2}.m7 .later{stroke-dasharray:6 5}
+.m7 .l{font-size:13px;font-weight:700}.m7 .al{text-anchor:start}.m7 .ld{fill:#7a4a3e}
+.m7 .z{font-size:12.5px;font-weight:800;letter-spacing:.06em}.m7 .zr{fill:#7a4a3e}.m7 .zb{fill:#7a4a3e}
+.m7 .zone{stroke-width:2;stroke-dasharray:8 6}.m7 .rt{fill:#fbe6e166;stroke:#7a4a3e}.m7 .be{fill:none;stroke:#7a4a3e}
+.m7 .write{fill:var(--card);stroke:#7a4a3e;stroke-width:2.5}
+.m7 .conf{fill:#fbe6e1;stroke:#7a4a3e;stroke-width:2.5;stroke-dasharray:7 4}
+.m7 .mod{fill:#fbe6e180;stroke:#dcb5aa;stroke-width:1.5}
+.m7 .item,.m7 .base{fill:#fdf6ec;stroke:#ecdccf;stroke-width:1}
+.m7 .ext{fill:#fffdf9;stroke:#76625b;stroke-width:2}.m7 .later{stroke-dasharray:6 5}
 .m7 .a{fill:none;stroke-width:2.5;marker-end:url(#m7g)}
-.m7 .a.down{stroke:#ea580c;marker-end:url(#m7o)}.m7 .a.up{stroke:#2563eb;marker-end:url(#m7b)}
-.m7 .a.imp,.m7 .a.db{stroke:#64748b;stroke-width:2}.m7 .a.imp{stroke-dasharray:4 4}</style>
-<defs><marker id="m7o" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L11,5 L0,10 z" fill="#ea580c"/></marker><marker id="m7b" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L11,5 L0,10 z" fill="#2563eb"/></marker><marker id="m7g" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L11,5 L0,10 z" fill="#64748b"/></marker></defs>
+.m7 .a.down{stroke:#7a4a3e;marker-end:url(#m7o)}.m7 .a.up{stroke:#7a4a3e;marker-end:url(#m7b)}
+.m7 .a.imp,.m7 .a.db{stroke:#76625b;stroke-width:2}.m7 .a.imp{stroke-dasharray:4 4}</style>
+<defs><marker id="m7o" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L11,5 L0,10 z" fill="#7a4a3e"/></marker><marker id="m7b" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L11,5 L0,10 z" fill="#7a4a3e"/></marker><marker id="m7g" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L11,5 L0,10 z" fill="#64748b"/></marker></defs>
 <rect class="zone rt" x="10" y="10" width="1080" height="190" rx="18"/>
 <text class="z zr" x="550" y="36">REALTIME MESSAGE SERVICE · không biết gì về game</text>
 <rect class="write" x="40" y="60" width="210" height="116" rx="12"/>
@@ -649,8 +647,8 @@ Centrifugo --> Player : WS đáp án + bảng xếp hạng
 <h3>7.2. Triển khai</h3>
 <svg class="dia" viewBox="0 0 900 400" role="img" aria-label="Triển khai">
 <defs>
-<marker id="ah" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#2563eb"/></marker>
-<marker id="ah2" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#c2410c"/></marker>
+<marker id="ah" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#7a4a3e"/></marker>
+<marker id="ah2" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#7a4a3e"/></marker>
 </defs>
 <rect class="bx ext" x="10" y="120" width="100" height="60" rx="10"/><text x="60" y="155">Trình duyệt</text>
 <rect class="bx" x="170" y="120" width="110" height="60" rx="10"/><text x="225" y="148">Traefik</text><text class="sm" x="225" y="164">:80 / :443</text>

@@ -21,7 +21,7 @@ Each diagram is a pair in `docs/images/` with the same name: `<name>.html` is th
 1. Copy the closest existing HTML as the start: `architecture` for components, `game-lifecycle` for states, `live-game-flow` for messages over time, `realtime-message-flow` for short chains.
 2. Keep one inline `<svg>` with fixed `width`, `height` and `viewBox`, and an `aria-label` in Vietnamese. No external fonts, images or scripts.
 3. Wrap each box as `<g class="box <color>">` with one `<rect>` and its texts, so the overflow check covers it.
-4. Colors: blue browser, green our game code, purple realtime, orange storage, gray other, red failure. Add `later` for parts not built yet.
+4. Cream background, brown text and lines. Light pink boxes for the part the diagram is about (usually realtime), cream-white for the rest, red only for failure. Copy the hex values from an existing diagram. Add `later` for parts not built yet.
 5. Run `make diagrams NAME=<name>`, open the PNG to check it, then link it from the docs with Vietnamese alt text.
 
 `make diagrams` without `NAME` redraws everything; use it only after changing `render.mjs` or shared styles.

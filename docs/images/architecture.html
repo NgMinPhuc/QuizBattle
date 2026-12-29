@@ -1,72 +1,11 @@
 <!doctype html>
 <html lang="vi">
 <meta charset="utf-8">
-<title>Kiến trúc Quiz Battle, phần realtime ở trung tâm</title>
-<style>
-  body { margin: 0; background: #fff; }
-  svg { display: block; background: #fff; font-family: Helvetica, Arial, sans-serif; }
-  text { fill: #334155; font-size: 14px; text-anchor: middle; }
-  .name { fill: #1e293b; font-size: 17px; font-weight: 700; }
-  .sub { fill: #64748b; font-size: 13px; }
-  .start { text-anchor: start; }
-  .end { text-anchor: end; }
-  rect { rx: 11px; stroke-width: 2; }
-  .blue rect { fill: #eff6ff; stroke: #3b82f6; }
-  .green rect { fill: #ecfdf5; stroke: #10b981; }
-  .purple rect { fill: #f5f3ff; stroke: #8b5cf6; }
-  .orange rect { fill: #fff7ed; stroke: #f59e0b; }
-  .gray rect { fill: #f8fafc; stroke: #94a3b8; }
-  .red rect { fill: #fef2f2; stroke: #ef4444; }
-  .later rect { stroke-dasharray: 6 5; }
-  .line { fill: none; stroke: #475569; stroke-width: 2; marker-end: url(#arrow); }
-  .both { marker-start: url(#arrow); }
-  .dash { stroke-dasharray: 6 5; }
-  .main { stroke: #2563eb; stroke-width: 3; marker-end: url(#arrow-main); }
-  .main.both { marker-start: url(#arrow-main); }
-  .life { stroke: #cbd5e1; stroke-width: 2; stroke-dasharray: 6 5; }
-  .zone { fill: #eaf1fe; stroke: none; }
-  .zone-later { fill: #f1f5f9; stroke: none; }
-  .head { fill: #2563eb; font-weight: 700; }
-  .head-later { fill: #64748b; font-weight: 700; }
-</style>
-<svg width="900" height="735" viewBox="0 0 900 735" role="img" aria-label="Kiến trúc Quiz Battle, phần realtime ở trung tâm">
-  <defs>
-    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#475569"/></marker>
-    <marker id="arrow-main" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#2563eb"/></marker>
-  </defs>
-  <!-- Realtime -->
-  <rect class="zone" x="10" y="10" width="560" height="425"/>
-  <text x="30" y="38" class="head start">ƯU TIÊN 1: REALTIME</text>
-  <g class="box blue"><rect x="150" y="60" width="280" height="68"/><text class="name" x="290" y="91">Trình duyệt</text><text class="sub" x="290" y="112">web/src/realtime nhận tin, nối lại</text></g>
-  <g class="box gray"><rect x="150" y="185" width="280" height="64"/><text class="name" x="290" y="214">Traefik</text><text class="sub" x="290" y="235">cổng vào</text></g>
-  <g class="box purple"><rect x="30" y="340" width="210" height="72"/><text class="name" x="135" y="373">Centrifugo</text><text class="sub" x="135" y="394">WebSocket, bù tin</text></g>
-  <g class="box purple"><rect x="340" y="340" width="210" height="72"/><text class="name" x="445" y="373">realtime-gateway</text><text class="sub" x="445" y="394">token, gửi tin, duyệt chat</text></g>
-  <polyline class="line main both" points="290,130 290,183"/>
-  <polyline class="line main both" points="200,251 200,290 135,290 135,338"/>
-  <text x="125" y="322" class="end">/connection</text>
-  <polyline class="line main" points="340,364 242,364"/>
-  <text x="290" y="354">gửi tin</text>
-  <polyline class="line main" points="240,392 338,392"/>
-  <text x="290" y="411">duyệt chat</text>
-  <!-- Game and data -->
-  <g class="box green"><rect x="660" y="340" width="220" height="72"/><text class="name" x="770" y="373">game-api</text><text class="sub" x="770" y="394">luật, giờ, điểm, GET /state</text></g>
-  <polyline class="line" points="430,217 770,217 770,338"/>
-  <text x="600" y="207">/api: gửi đáp án, lấy trạng thái</text>
-  <polyline class="line main" points="660,376 552,376"/>
-  <text x="612" y="366">gRPC</text>
-  <g class="box orange"><rect x="190" y="500" width="210" height="64"/><text class="name" x="295" y="529">Redis</text><text class="sub" x="295" y="550">history, trạng thái trận</text></g>
-  <g class="box orange"><rect x="660" y="500" width="220" height="64"/><text class="name" x="770" y="529">PostgreSQL</text><text class="sub" x="770" y="550">dữ liệu bền, việc River</text></g>
-  <polyline class="line" points="135,412 135,532 188,532"/>
-  <polyline class="line" points="445,412 445,520 402,520"/>
-  <polyline class="line" points="700,412 700,455 620,455 620,545 402,545"/>
-  <polyline class="line" points="800,412 800,498"/>
-  <!-- Later -->
-  <rect class="zone-later" x="10" y="600" width="880" height="125"/>
-  <text x="30" y="628" class="head-later start">LÀM SAU</text>
-  <g class="box green later"><rect x="660" y="642" width="220" height="64"/><text class="name" x="770" y="671">media-worker</text><text class="sub" x="770" y="692">ảnh, video (nhóm A)</text></g>
-  <g class="box orange later"><rect x="345" y="642" width="210" height="64"/><text class="name" x="450" y="671">SeaweedFS</text><text class="sub" x="450" y="692">kho file (nhóm A)</text></g>
-  <g class="box gray later"><rect x="30" y="642" width="210" height="64"/><text class="name" x="135" y="671">Kafka</text><text class="sub" x="135" y="692">chỉ khi thật sự cần</text></g>
-  <polyline class="line" points="770,564 770,640"/>
-  <polyline class="line" points="660,674 557,674"/>
-</svg>
+<title>Kiến trúc Quiz Battle</title>
+<link rel="stylesheet" href="../assets/theme.css">
+<style>svg{display:block;width:1264px;height:1002px;background:var(--bg)}</style>
+<svg role="img" aria-label="Toàn cảnh kiến trúc bản deploy"></svg>
+<!-- Hình vẽ nằm trong architecture.js, dùng chung với docs/technical/realtime-map.html -->
+<script src="../assets/architecture.js"></script>
+<script>still(document.querySelector('svg'))</script>
 </html>

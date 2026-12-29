@@ -1,0 +1,8 @@
+# Chặn hết rồi mới mở, để .env và dữ liệu riêng không lọt vào image
+*
+!backend
+!web
+**/.env*
+**/node_modules
+**/dist
+backend/bin
