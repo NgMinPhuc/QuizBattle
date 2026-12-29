@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kiến trúc – Quiz Battle</title>
+<link rel="stylesheet" href="../assets/theme.css">
+<style>
+.site main{max-width:1680px;padding:18px 28px}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;margin-bottom:10px}.site header h1{margin:0}
+#tabs{display:flex;gap:6px}#tabs a{padding:5px 14px;border-radius:8px;text-decoration:none;color:var(--ink)}#tabs a[aria-current]{background:var(--main-soft);color:var(--main);font-weight:600}
+#gr{margin-bottom:8px}.site #gr button{border-color:transparent;background:none;font-weight:600}.site #gr button[aria-pressed=true]{background:var(--main-soft);color:var(--main)}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:24px;align-items:start}.wrap>div{position:sticky;top:16px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}.site .lead{margin-bottom:12px}
+.site .chips button{padding:5px 12px;font-weight:400;background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.site .chips button:hover{border-color:var(--main)}.site .chips button[aria-pressed=true]{background:var(--main);border-color:var(--main);color:var(--on-main)}
+.site article{padding:12px;margin:0}
+svg{display:block;width:100%}
+.ctl{display:flex;gap:6px;margin-bottom:10px}
+ol{margin:0;padding:0;list-style:none}
+.site li button{display:flex;gap:10px;width:100%;padding:6px 10px;text-align:left;white-space:normal;font-weight:400;background:none;color:var(--mute)}
+.site li.now button{background:var(--main-soft);color:var(--ink);font-weight:600}li i{font-style:normal;min-width:12px}
+#note,#info{font-size:15px}#note{border-top:1px solid var(--line);margin-top:10px}#note p{margin:8px 10px 0;overflow-wrap:anywhere}#info{margin:12px 10px 0;color:var(--mute)}
+.edge{fill:none;stroke:var(--mute);stroke-opacity:.38;stroke-width:1.8;stroke-linejoin:round}
+.edge.ds{stroke-dasharray:6 5}.edge.hid{opacity:0}.edge.on{stroke:var(--k);stroke-opacity:1;stroke-width:3.5;opacity:1}
+.node{cursor:pointer;outline:none}
+.node:hover .box,.node.sel .bx{fill:var(--main-soft)}.node.on .bx{stroke:var(--main);stroke-opacity:1;stroke-width:3}
+.node:focus-visible .bx{stroke:var(--main);stroke-width:4}
+.node.dead .bx{stroke:var(--red);stroke-opacity:1;stroke-dasharray:7 5;stroke-width:2.5}.node.dead .nm{opacity:.45}.node.dead .sub{fill:var(--red)}
+svg{--blue:var(--main);--vio:#dc9a8a}
+.mv{--k:var(--blue)}.mv.v{--k:var(--vio)}.mv.bad{--k:var(--red)}.mv circle,.pill rect{fill:var(--k)}
+.pill text{fill:var(--card);font-size:15px;font-weight:600;text-anchor:middle}
+.mv.v .pill text{fill:var(--ink)}
+@media(max-width:1100px){.wrap{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:800px){.site article{overflow-x:auto}svg{min-width:760px}}
+.off #M{display:none}
+#tech h2:first-child{margin-top:0}.tbl{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:12px}
+#tech table{width:100%;min-width:640px;border-collapse:collapse}#tech th,#tech td{text-align:left;vertical-align:top;padding:10px 16px;border-bottom:1px solid var(--line)}#tech tr:last-child td{border-bottom:0}
+#tech th{color:var(--mute);font-size:14px}#tech td:first-child{width:22%}#tech td:last-child{width:30%}#tech p{max-width:800px}
+.tag{display:inline-block;padding:0 8px;border-radius:6px;font-size:14px;font-weight:600;white-space:nowrap}
+.co{background:var(--main-soft);color:var(--main)}.code{background:var(--amber-soft);color:var(--mute)}.ngoai{border:1px solid var(--line);color:var(--mute)}
+/* Màn hình rộng: cả trang vừa khít màn hình, chỉ cột phải tự cuộn khi dài */
+#hint{font-size:14px;margin:12px 10px 0}
+@media(min-width:1101px){body:not(.tech) main{height:100vh;display:flex;flex-direction:column;padding:10px 20px 14px;max-width:none}
+body:not(.tech) header{margin-bottom:8px}.site header h1{font-size:22px}
+#flow{flex:1;min-height:0}.wrap{height:100%;grid-template-columns:minmax(0,1fr) 330px;grid-template-rows:minmax(0,1fr);gap:20px}
+.site .wrap article{height:100%;padding:6px}.wrap svg{height:100%}.wrap>.side2{position:static;height:100%;overflow-y:auto}}
+</style></head><body class="site">
+<main><header><a class="back" href="../index.html">‹ Trang chung</a><h1>Kiến trúc</h1><nav id="tabs"><a href="#so-do-1">Sơ đồ</a><a href="#cong-nghe">Các công nghệ</a></nav></header>
+<div id="tech" hidden>
+<h2>Chơi game</h2>
+<div class="tbl"><table>
+<tr><th>Công nghệ</th><th>Dùng để làm gì trong Quiz Battle</th><th>Trạng thái</th></tr>
+<tr><td><b>web</b></td><td>Trả các file giao diện đã build cho trình duyệt.</td><td><span class="tag code">Chưa có code</span></td></tr>
+<tr><td><b>Traefik</b></td><td>Cổng vào duy nhất. Chia yêu cầu: <code>/api</code> vào game-api, <code>/connection</code> vào Centrifugo, còn lại vào web.</td><td><span class="tag co">Đã có</span> Chỉ có ở prod</td></tr>
+<tr><td><b>Centrifugo</b></td><td>Giữ kết nối WebSocket của người chơi, phát câu hỏi và bảng điểm cho cả phòng, bù tin khi rớt mạng.</td><td><span class="tag co">Đã có</span> Bản deploy chạy hai bản</td></tr>
+<tr><td><b>realtime-gateway</b></td><td>Nơi duy nhất giữ khoá Centrifugo: cấp token, gửi tin giúp game-api, duyệt chat.</td><td><span class="tag code">Chưa có code</span></td></tr>
+<tr><td><b>game-api</b></td><td>Luật chơi, đồng hồ, chấm điểm, đăng nhập, soạn quiz.</td><td><span class="tag code">Chưa có code</span></td></tr>
+<tr><td><b>Redis</b></td><td>Trạng thái trận đang chạy, lịch sử tin của Centrifugo, dữ liệu tạm.</td><td><span class="tag co">Đã có</span> Bản deploy có bốn: hai cặp chính, phụ</td></tr>
+<tr><td><b>Sentinel</b></td><td>Ba bản cùng canh bốn Redis. Redis chính của cặp nào chết thì đưa Redis phụ của cặp đó lên thay.</td><td><span class="tag co">Đã có</span> Chỉ có ở bản deploy</td></tr>
+<tr><td><b>PostgreSQL</b></td><td>Tài khoản, quiz, trận, câu trả lời. Bảng hàng đợi của River cũng nằm ở đây.</td><td><span class="tag co">Đã có</span></td></tr>
+<tr><td><b>golang-migrate</b></td><td>Tạo và cập nhật bảng, chạy xong thì tắt.</td><td><span class="tag co">Đã có</span> Dùng ở dev, test</td></tr>
+<tr><td><b>Gmail SMTP</b></td><td>game-api gửi email xác nhận và link đặt lại mật khẩu qua đây.</td><td><span class="tag ngoai">Dịch vụ ngoài</span> Cần tài khoản Gmail riêng</td></tr>
+</table></div>
+<h2>Việc chạy nền</h2>
+<div class="tbl"><table>
+<tr><th>Công nghệ</th><th>Dùng để làm gì trong Quiz Battle</th><th>Trạng thái</th></tr>
+<tr><td><b>River</b></td><td>Thư viện Go làm hàng đợi, không phải một service riêng. game-api thêm việc, media-worker lấy ra làm; lỗi thì thử lại tối đa 3 lần.</td><td><span class="tag code">Chưa có code</span> Nhóm A</td></tr>
+<tr><td><b>media-worker</b></td><td>Kiểm tra file tải lên, tạo nhiều cỡ ảnh, chuyển video bằng FFmpeg. Chạy riêng để không làm chậm trận đang chơi.</td><td><span class="tag code">Chưa có code</span> Nhóm A</td></tr>
+<tr><td><b>SeaweedFS</b></td><td>Kho file: khu riêng tư giữ file gốc, khu công khai giữ file đã xử lý.</td><td><span class="tag code">Chưa có code</span> Nhóm A, chưa có trong Compose</td></tr>
+</table></div>
+<h2>Xem dữ liệu khi viết code</h2>
+<div class="tbl"><table>
+<tr><th>Công nghệ</th><th>Dùng để làm gì trong Quiz Battle</th><th>Trạng thái</th></tr>
+<tr><td><b>Adminer</b></td><td>Xem bảng và chạy SQL trên trình duyệt. Nhẹ hơn pgAdmin.</td><td><span class="tag co">Đã có</span> Chỉ ở dev</td></tr>
+<tr><td><b>RedisInsight</b></td><td>Xem khoá, stream và trạng thái trận trong Redis.</td><td><span class="tag co">Đã có</span> Chỉ ở dev</td></tr>
+</table></div>
+<h2>Theo dõi hệ thống</h2>
+<div class="tbl"><table>
+<tr><th>Công nghệ</th><th>Dùng để làm gì trong Quiz Battle</th><th>Trạng thái</th></tr>
+<tr><td><b>OpenTelemetry Collector</b></td><td>Trạm trung chuyển: nhận log và trace từ code, gửi sang Loki và Tempo. Đổi nơi lưu thì không phải sửa code.</td><td><span class="tag co">Đã có</span> Chờ code gửi dữ liệu</td></tr>
+<tr><td><b>Prometheus</b></td><td>Lấy số đo đều đặn và lưu lại: số kết nối, tin mỗi giây, độ trễ.</td><td><span class="tag co">Đã có</span></td></tr>
+<tr><td><b>postgres_exporter</b></td><td>Cho Prometheus đọc số liệu PostgreSQL: số kết nối, khoá, dung lượng.</td><td><span class="tag co">Đã có</span></td></tr>
+<tr><td><b>redis_exporter</b></td><td>Cho Prometheus đọc số liệu Redis: RAM, số lệnh mỗi giây.</td><td><span class="tag co">Đã có</span></td></tr>
+<tr><td><b>Loki</b></td><td>Lưu log của game-api và gateway để tìm lại, ví dụ mọi log của một trận bị lỗi.</td><td><span class="tag co">Đã có</span> Trống tới khi có code</td></tr>
+<tr><td><b>Tempo</b></td><td>Lưu đường đi của một yêu cầu qua game-api, gateway, để thấy chậm ở đâu.</td><td><span class="tag co">Đã có</span> Trống tới khi có code</td></tr>
+<tr><td><b>Grafana</b></td><td>Trang xem chung cho số đo, log và trace. Bấm mã trace trong log để mở trace đó.</td><td><span class="tag co">Đã có</span></td></tr>
+</table></div>
+<h2>Vì sao có River rồi thì không cần Asynqmon</h2>
+<p>Asynqmon không phải hàng đợi. Nó chỉ là trang xem của <b>Asynq</b>, một thư viện hàng đợi khác. River và Asynq làm cùng một việc, nên chỉ chọn một.</p>
+<div class="tbl"><table>
+<tr><th></th><th>River (dự án chọn)</th><th>Asynq</th></tr>
+<tr><td><b>Việc nằm ở đâu</b></td><td>Bảng trong PostgreSQL</td><td>Redis</td></tr>
+<tr><td><b>Trang xem</b></td><td>River UI</td><td>Asynqmon</td></tr>
+<tr><td><b>Lưu dữ liệu và thêm việc</b></td><td>Cùng một transaction: có cả hai hoặc không có gì</td><td>Hai lần ghi riêng: hỏng ở giữa thì có dữ liệu mà mất việc</td></tr>
+<tr><td><b>Hợp khi</b></td><td>Việc gắn với dữ liệu, số lượng vừa phải</td><td>Rất nhiều việc ngắn, cần nhanh</td></tr>
+</table></div>
+<p>Asynqmon chỉ đọc việc của Asynq trong Redis. Việc của River nằm trong PostgreSQL, nên mở Asynqmon lên sẽ trống. Muốn xem việc của River thì dùng River UI, hoặc mở bảng <code>river_job</code> bằng Adminer.</p>
+<p>Ví dụ: người dùng tải ảnh lên, game-api ghi dòng <code>media</code> và thêm việc xử lý ảnh trong cùng một transaction. Nhờ vậy không có ảnh nào kẹt mãi ở trạng thái chờ vì việc của nó bị rơi.</p>
+</div>
+<div id="flow"><div class="wrap"><article><svg id="svg" role="group" aria-label="Sơ đồ và đường đi của yêu cầu"><g id="Z"></g><g id="E"></g><g id="N"></g><g id="M"></g></svg></article>
+<div class="side2"><div class="chips" id="gr" role="group" aria-label="Chọn nhóm tình huống"></div><div class="chips" id="er" role="group" aria-label="Chọn tình huống"></div><div class="ctl"><button id="play"></button><button id="next">Bước tiếp</button></div><ol id="steps"></ol><div id="note"></div><p id="info" aria-live="polite"></p><p class="lead" id="hint">Bản deploy; ở dev và test mỗi thứ chỉ có một bản. Đường nâu là yêu cầu đang chạy, hồng là yêu cầu thứ hai, đỏ là lỗi. Bấm vào một ô để xem việc của nó.</p></div></div></div>
+</main>
+<script src="../assets/architecture.js"></script>
+<script>
+const OK='Đã chốt, chưa có code',DONE='Đã chạy thử trên hạ tầng thật';
+const F1=[
+['Mở trang, lấy token',0,[['An mở trang, nhập mã PIN',['b1>t>w>t>b1|trang web']],['game-api kiểm tra phòng',['b1>t>a>p|mã PIN']],['Gateway ký hai token: An là ai, An được nghe kênh nào',['a>g>a|token']],['Token về tới An',['a>t>b1|token']]],OK+'. Token sống 15 phút, SDK tự xin mới.','IssueConnectionToken, IssueSubscriptionToken'],
+['Vào kênh của phòng',0,[['An mở WebSocket, đưa token',['b1>t>c1|token']],['Authentication kiểm tra, không cần hỏi lại gateway',['c1>au1>c1|token']],['An vào quiz:room.4821, Redis ghi là An online',['c1>cf1>en1>r1|An online']],['Bình thấy hiệu ứng "An vừa vào"',['r1>en2>c2>t>b2|An vào']]],OK+'. Tin vào/ra có thể mất, chỉ dùng cho hiệu ứng ở sảnh.','presence, join_leave ở kênh quiz'],
+['Gửi câu hỏi',1,[['Tới giờ, game-api lưu trạng thái ván vào Redis',['a>r1|câu 5 mở']],['Gửi cho gateway, không kèm đáp án',['a>g|câu 5']],['Gateway gọi Server API của một bản, kèm id chống trùng',['g>sa1>cf1|câu 5']],['Kênh quiz có giữ lịch sử: lưu vào Redis, Redis phụ chép theo',['cf1>en1>r1>q1|câu 5']],['Redis báo cho cả hai bản',['r1>en1|câu 5','r1>en2|câu 5']],['An và Bình cùng nhận, mỗi người một lần',['en1>c1>t>b1|câu 5','en2>c2>t>b2|câu 5']]],OK+'.','quiz:room.4821, idempotency_key'],
+['Trả lời',1,[['Bình gửi đáp án qua REST, không qua Centrifugo',['b2>t>a|đáp án B']],['game-api chấm theo giờ của server rồi lưu',['a>p>a|lưu điểm']],['Báo đã nhận, chưa cho biết đúng sai',['a>t>b2|đã nhận']]],OK+'. Centrifugo chỉ dùng để đẩy tin xuống.','POST qua game-api'],
+['Kết quả riêng',1,[['Hết giờ, game-api gửi kết quả của mọi người trong một lần gọi',['a>g>sa1|kết quả cả phòng']],['Mỗi người một kênh riêng, có thể nằm ở hai cặp Redis',['sa1>cf1>en1>r1|của An','~sa1>cf1>en1>r2|của Bình']],['An chỉ thấy của An, Bình chỉ thấy của Bình',['r1>en1>c1>t>b1|đúng, +900','~r2>en2>c2>t>b2|sai, +0']]],OK+'. An không vào được kênh của Bình vì không có token.','quiz:user.{userId}, PublishBatch'],
+['Vào giữa ván',1,[['An tải lại trang, lấy màn đang chơi qua REST trước',['b1>t>a>t>b1|GET /state']],['Rồi vào kênh quizstate, chỉ giữ 1 tin mới nhất',['b1>t>c1>cf1>en1>r1|mới nhất?']],['Nhận ngay trạng thái ván, các tin sau cập nhật tiếp',['r1>en1>c1>t>b1|trạng thái ván']]],OK+'. Tin ở đây không được chứa đáp án khi câu còn mở.','quizstate:room.4821, force_recovery_mode: cache'],
+['Ai còn kết nối',1,[['Mỗi 5 giây, game-api hỏi phòng còn ai',['a>g>sa1|GetPresence']],['Đọc danh sách online trong Redis',['sa1>cf1>en1>r1|có ai?']],['Trả về. Đủ người trả lời thì đóng câu sớm',['r1>en1>cf1>sa1>g>a|An, Bình']]],OK+'.','GetPresence'],
+['Hai phòng cùng lúc',1,[['Hai phòng cùng có câu mới. Gateway gọi một bản Centrifugo cho cả hai',['a>g>sa1>cf1|4821','~a>g>sa1>cf1|7350']],['Centrifugo chia theo tên kênh: phòng 4821 vào cặp 1, phòng 7350 vào cặp 2',['cf1>en1>r1>q1|4821','~cf1>en1>r2>q2|7350']],['Mỗi cặp báo cho cả hai Centrifugo',['r1>en1|4821','r1>en2|4821','~r2>en1|7350','~r2>en2|7350']],['Ai ở phòng nào nhận câu của phòng đó',['en1>c1>t>b1|4821','en2>c2>t>b2|4821','~en1>c1>t>d1|7350','~en2>c2>t>d2|7350']]],DONE+': hai phòng ở hai cặp Redis, người ở cả hai Centrifugo đều nhận đủ.','quiz:room.{id}'],
+['Gửi tin chat',2,[['An gửi tin chat qua WebSocket',['b1>t>c1|chào cả nhà']],['Proxy hỏi gateway: An có được nhắn không?',['c1>px1>g|được nhắn?']],['Được. Gateway gắn tên người gửi vào tin',['g>px1>c1|An: chào cả nhà']],['Từ đây đi như câu hỏi',['c1>cf1>en1>r1|An: chào cả nhà']],['Cả phòng nhận',['r1>en1>c1>t>b1|chào cả nhà','r1>en2>c2>t>b2|chào cả nhà']]],OK+'. Tên do gateway gắn nên không giả được.','chat:room.4821, publish_proxy_enabled'],
+['Bị khoá chat',2,[['Trận bắt đầu, game-api tắt quyền nhắn của người xem',['a>g|tắt quyền chat']],['Người xem vẫn thử gửi',['b2>t>c2>px2>g|gợi ý nè']],['Gateway từ chối, tin không được phát',['g>px2>c2>t>b2|không được!']]],OK+'. Chặn ở server, không chỉ ẩn ô nhập.','SetCanPublish'],
+['Rớt mạng rồi vào lại',4,[['An rớt mạng, mới có tới số 11',['c1>t>b1|số 12!']],['Nối lại, lần này vào Centrifugo 2',['b1>t>c2>au2>c2|có tới số 11']],['Tìm trong lịch sử ở Redis',['c2>cf2>en2>r1|sau số 11?']],['Nhận bù số 12',['r1>en2>c2>t>b1|số 12']]],OK+'. Lỡ quá 100 tin hoặc quá 5 phút thì gọi lại GET /state.','force_recovery, history_size: 100'],
+['Gateway chết',4,[['Gateway không trả lời, ván tạm dừng',['a>g|câu 5!'],{g:'đã chết'}],['Người chơi vẫn giữ kết nối. Gửi đáp án vẫn được vì là REST',['b1>t>c1|còn nối','b2>t>a|đáp án']],['Docker bật lại gateway, game-api gửi lại với cùng id',['a>g|câu 5'],{g:'đã bật lại'}],['Tin tới nơi. Trùng id thì chỉ nhận một lần',['g>sa2>cf2>en2>r1|câu 5']],['Ván chơi tiếp',['r1>en1>c1>t>b1|câu 5','r1>en2>c2>t>b2|câu 5']]],OK+'. Quá 5 phút thì huỷ trận.','idempotency_key'],
+['Centrifugo 1 chết',4,[['An và Chi mất kết nối, Bình và Dũng không bị gì',['c1>t>b1|mất nối!','c1>t>d1|mất nối!'],{c1:'đã chết',au1:'đã chết',px1:'đã chết',cf1:'đã chết',sa1:'đã chết',en1:'đã chết',as1:'đã chết',ob1:'đã chết'}],['Traefik đưa hai người sang Centrifugo 2',['b1>t>c2|nối lại','~d1>t>c2|nối lại']],['Lấy tin bị lỡ của từng phòng trong Redis',['c2>cf2>en2>r1|tin lỡ','~c2>cf2>en2>r2|tin lỡ']],['Được gửi bù rồi chơi tiếp',['r1>en2>c2>t>b1|gửi bù','~r2>en2>c2>t>d1|gửi bù']],['Gateway gửi các câu sau vào Centrifugo 2',['a>g>sa2|câu 6']]],DONE+': tắt một bản khi đang gửi, 12 người ở hai phòng nối lại và nhận đủ, đúng thứ tự.','engine.type: redis, 2 bản'],
+['Redis chính chết',4,[['Redis 1 chết: phòng 4821 tạm dừng',['a>g>sa1>cf1>en1>r1|câu 5!'],{r1:'đã chết'}],['Kênh của phòng 7350 ở cặp 2 vẫn nhận tin',['r2>en1>c1>t>d1|7350','r2>en2>c2>t>d2|7350']],['Ít nhất 2 trên 3 Sentinel đồng ý, đưa Redis phụ lên thay',['s>r1|còn sống?!','s>q1|lên thay'],{q1:'giờ là chính'}],['Hai Engine chuyển sang Redis mới',['en1>q1|nối lại','en2>q1|nối lại']],['Vài tin cuối có thể mất, trình duyệt hỏi lại trạng thái',['b1>t>a|GET /state','b2>t>a|GET /state']],['game-api gửi lại với cùng id, ván chơi tiếp',['a>g>sa1>cf1>en1>q1|câu 5','q1>en2>c2>t>b2|câu 5']],['Redis cũ bật lại thì thành Redis phụ',['q1>r1|chép lại'],{r1:'giờ là phụ'}]],DONE+' cho cả hai cặp: tin tới lại sau khoảng 8 đến 15 giây, phòng ở cặp kia vẫn nhận tin. Trạng thái ván nằm ở cặp 1, nên khi cặp 1 đổi vai thì ván nào cũng phải chờ game-api ghi lại được.','engine.redis.address, detect_lost_writes'],
+['Báo bài đã chấm',3,[
+['An nộp bài tự luyện qua REST',['b1>t>a|nộp bài']],
+['game-api lưu điểm và lệnh báo tin trong cùng một transaction',['a>p|điểm + lệnh']],
+['Consumer của một bản tự lấy lệnh ra. Không ai phải gọi Server API',['p>as1>cf1|đã chấm xong']],
+['Vào kênh riêng của An, đi qua Redis như mọi tin khác',['cf1>en1>r1|đã chấm xong']],
+['An nhận thông báo',['r1>en1>c1>t>b1|đã chấm xong']]],'Đã chốt, làm cùng bài tự luyện, chưa có code. Đã thử bằng container tạm: 100 tin tới đủ, đúng thứ tự, không trùng.','quiz:user.{userId}, consumers type: postgresql'],
+['Lưu điểm bị lỗi',3,[
+['game-api lưu điểm nhưng transaction hỏng',['a>p|điểm + lệnh!']],
+['Lệnh báo tin cũng bị huỷ theo, nên An không nhận tin sai',['p>as1|không có gì!']],
+['game-api báo lỗi, An nộp lại',['a>t>b1|thử lại']]],'Đã chốt, làm cùng bài tự luyện, chưa có code. Đã thử bằng container tạm: huỷ transaction thì không có tin nào được gửi.','Cùng một transaction'],
+['Cả hai Centrifugo tắt',3,[
+['Hai bản cùng tắt. game-api vẫn lưu bình thường, lệnh nằm chờ trong PostgreSQL',['a>p|10 lệnh','p>as1|chưa ai lấy!','p>as2|chưa ai lấy!'],{c1:'đã chết',c2:'đã chết',as1:'đã chết',as2:'đã chết',en1:'đã chết',en2:'đã chết'}],
+['Bật lại, consumer lấy tiếp từ chỗ dừng',['p>as2>cf2|10 lệnh'],{c1:'1 · giữ kết nối',c2:'1 · giữ kết nối',as1:'4 · tự lấy tin',as2:'4 · tự lấy tin',en1:'2 · nối Redis',en2:'2 · nối Redis'}],
+['An nối lại và nhận đủ',['cf2>en2>r1|10 tin','r1>en1>c1>t>b1|10 tin']]],'Đã chốt, làm cùng bài tự luyện, chưa có code. Đã thử bằng container tạm: 10 lệnh chờ, bật lại nhận đủ 10.','Không cần cấu hình thêm'],
+['Một bản chết giữa chừng',3,[
+['Consumer 1 đang lấy lệnh thì chết',['p>as1|lệnh 50!'],{c1:'đã chết',au1:'đã chết',px1:'đã chết',cf1:'đã chết',sa1:'đã chết',en1:'đã chết',as1:'đã chết',ob1:'đã chết'}],
+['Consumer 2 lấy tiếp. Lệnh nào lỡ gửi rồi thì trùng mã nên bị bỏ qua',['p>as2>cf2|lệnh 50']],
+['Người chơi nhận đủ, không trùng',['cf2>en2>r1|tin 50','r1>en2>c2>t>b2|tin 50']]],'Đã chốt, làm cùng bài tự luyện, chưa có code. Đã thử bằng container tạm: tắt đột ngột một trong hai bản lúc đang gửi 200 tin, vẫn đủ 200, không trùng.','idempotency_key trong từng lệnh'],
+['Không gửi bậy được',3,[
+['game-api không được ghi thẳng vào bảng lệnh',['a>p|ghi thẳng!']],
+['Chỉ được gọi một hàm có sẵn, hàm này chỉ gửi vào kênh riêng của một người',['a>p|báo cho An']],
+['Câu hỏi và tin cả phòng vẫn bắt buộc đi qua gateway',['a>g>sa1|câu 5']]],'Đã chốt, làm cùng bài tự luyện, chưa có code. Đã thử bằng container tạm: ghi thẳng và gửi sai kênh đều bị PostgreSQL chặn.','Một hàm SQL, chỉ cấp quyền gọi cho game-api'],
+['Ảnh, video',3,[['game-api lưu ảnh gốc và thêm việc vào hàng đợi River',['a>p|việc mới']],['media-worker lấy việc ra xử lý',['p>m|việc mới']],['Lưu file đã xử lý vào SeaweedFS',['m>f|ảnh đã xử lý']],['Ghi lại là đã xong',['m>p|xong']]],'Nhóm A, chưa có code.','River, FFmpeg'],
+['Gửi email',3,[['An đăng ký tài khoản',['b1>t>a|đăng ký']],['game-api lưu tài khoản',['a>p|lưu']],['Gửi email xác nhận qua Gmail',['a>ml|email xác nhận']]],OK+'.','SMTP'],
+['Theo dõi',3,[['Prometheus lấy số đo từ hai Centrifugo và các exporter',['ob1>pm|số đo','ob2>pm|số đo','ex>pm|số đo']],['Log và đường đi của yêu cầu vào Loki và Tempo',['ot>lk|log']],['Xem tất cả trong Grafana',['pm>gf|số đo','lk>gf|log']]],'Bộ theo dõi đã có. Log và đường đi của yêu cầu còn trống tới khi có code.','docker compose --profile obs up -d'],
+['Sentinel canh Redis',3,[['Redis phụ chép theo Redis chính trong từng cặp',['r1>q1|bản chép','r2>q2|bản chép']],['Ba Sentinel hỏi thăm cả bốn Redis',['s>r1|còn sống?','s>q1|còn sống?','s>r2|còn sống?','s>q2|còn sống?']]],DONE+'.','sentinel monitor quizbattle, quizbattle-2'],
+['Mạng chặn WebSocket',4,[['Mạng trường học chặn WebSocket',['b1>t>c1|WebSocket!']],['SDK tự chuyển sang HTTP streaming',['b1>t>c1|HTTP streaming']],['An nhận câu hỏi như bình thường',['c1>t>b1|câu 5']]],'Đề xuất, làm sau khi có gateway. Hiện Traefik chỉ mở đường WebSocket, nên mạng như vậy chưa vào được.','http_stream.enabled, sse.enabled']];
+const F=F1,GROUPS=['Vào phòng','Trong ván','Chat','Chạy nền','Khi có lỗi'];
+const $=i=>document.getElementById(i);
+const HINT='Bấm vào một ô để xem việc của nó.';const E={},N={};let sel=null;
+$('svg').setAttribute('viewBox',VB1.join(' '));base($('Z'));
+for(const k in EDGES1)E[k]=mk('path',{d:soft(EDGES1[k]),class:'edge'},$('E'));
+for(const k in NODES1){const[,,,,a,b,info]=NODES1[k],{g,s}=node(k,NODES1[k],$('N'),later(k));g.setAttribute('tabindex',0);g.setAttribute('role','button');g.setAttribute('aria-label',a);
+ const show=()=>{const same=sel==k;if(sel)N[sel].g.classList.remove('sel');sel=same?null:k;if(sel)g.classList.add('sel');$('info').textContent=sel?a+': '+info:HINT};
+ g.onclick=show;g.onkeydown=e=>{if(e.key=='Enter'||e.key==' '){e.preventDefault();show()}};N[k]={g,s,b}}
+$('info').textContent=HINT;
+function chips(el,names,fn){el.replaceChildren(...names.map((n,i)=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>fn(i);return b}))}
+function press(el,i){el.querySelectorAll('button').forEach((b,j)=>b.setAttribute('aria-pressed',j==i))}
+let cur=[];chips($('gr'),GROUPS,i=>location.hash='so-do-'+(i+1));
+function group(i){press($('gr'),i);cur=F.map((x,j)=>j).filter(j=>F[j][1]==i);chips($('er'),cur.map(j=>F[j][0]),k=>pick(cur[k]));pick(cur[0])}
+let f=0,st=0,t0=0,playing=true,moves=[],dur=0;const HOP=480,GAP=80,TRAIL=3,REST=1300;
+// Dừng hay chạy request, nhớ cho lần mở sau
+let run=!matchMedia('(prefers-reduced-motion: reduce)').matches;try{run=(localStorage.getItem('qb-run')||(run?'1':'0'))=='1'}catch{}
+function setRun(v){run=playing=v;try{localStorage.setItem('qb-run',v?'1':'0')}catch{}document.body.classList.toggle('off',!v);$('play').textContent=v?'Dừng request':'Chạy request';t0=performance.now()}
+function open(){const tech=location.hash=='#cong-nghe',m=location.hash.match(/-(\d)$/);
+ document.body.classList.toggle('tech',tech);$('tech').hidden=!tech;$('flow').hidden=tech;[...$('tabs').children].forEach((a,i)=>i==tech?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+ if(!tech)group(m&&GROUPS[m[1]-1]?m[1]-1:0)}
+addEventListener('hashchange',open);
+function pick(i){f=i;st=0;playing=run;press($('er'),cur.indexOf(i));$('note').innerHTML='';if(F[i][3])[['Trạng thái',F[i][3]],['Dùng',F[i][4]]].forEach(([a,b],q)=>{const p=document.createElement('p'),h=document.createElement('b'),c=document.createElement(q?'code':'span');h.textContent=a+': ';c.textContent=b;p.append(h,c);$('note').append(p);});$('steps').innerHTML='';
+ F[f][2].forEach((s,j)=>{const l=document.createElement('li'),b=document.createElement('button'),n=document.createElement('i'),t=document.createElement('span');n.textContent=j+1;t.textContent=s[0];b.append(n,t);b.onclick=()=>{playing=false;st=j;enter()};l.append(b);$('steps').append(l)});enter()}
+function enter(){const S=F[f][2];[...$('steps').children].forEach((l,i)=>l.className=i==st?'now':'');
+ for(const k in N){N[k].g.classList.remove('on','dead');N[k].s.textContent=N[k].b}
+ const up=new Set;for(let i=0;i<=st;i++){const c=S[i][2]||{};for(const k in c){N[k].s.textContent=c[k];N[k].g.classList.toggle('dead',c[k]=='đã chết');if(c[k]=='giờ là chính')up.add(k)}}
+ for(const k in E){E[k].setAttribute('class','edge'+(HID1.includes(k)&&!up.has(k.split('-')[1])?' hid':'')+dash(k));E[k].style=''}
+ $('M').innerHTML='';
+ moves=S[st][1].map(m=>{const v=m[0]=='~',bad=m.endsWith('!')&&!m.endsWith('chào!'),[pth,lb]=(bad?m.slice(0,-1):m).replace('~','').split('|'),n=pth.split('>');n.forEach(k=>N[k].g.classList.add('on'));
+  const segs=[];let T=0,last=null;const add=(e,rev,d)=>{const len=e.getTotalLength();segs.push({e,rev,len,a:T,d});T+=d;last=e.getPointAtLength(rev?0:len)};
+  n.slice(1).forEach((b,i)=>{const a=n[i],fw=E[a+'-'+b],e=fw||E[b+'-'+a],rev=!fw,p=e.getPointAtLength(rev?e.getTotalLength():0),H=HOP;
+   if(last&&Math.hypot(p.x-last.x,p.y-last.y)>2)add(mk('path',{d:`M${last.x} ${last.y}L${p.x} ${p.y}`}),false,H*.45);
+   e.classList.add('on');e.style.setProperty('--k',`var(--${bad?'red':v?'vio':'blue'})`);add(e,rev,H)});
+  const g=mk('g',{class:'mv'+(bad?' bad':v?' v':'')},$('M')),dots=Array.from({length:TRAIL},(_,i)=>mk('circle',{r:5.5-i*1.3,opacity:0},g));
+  const pl=mk('g',{class:'pill'},g),r=mk('rect',{height:24,y:-12,rx:12},pl),t=mk('text',{y:5},pl,lb),w=t.getComputedTextLength()+20;r.setAttribute('width',w);r.setAttribute('x',-w/2);
+  return{segs,dots,pl,w,T}});
+ dur=Math.max(...moves.map(m=>m.T))+GAP*TRAIL;t0=performance.now()}
+$('play').onclick=()=>setRun(!run);setRun(run);
+$('next').onclick=()=>{playing=false;st=(st+1)%F[f][2].length;enter()};
+function at(m,t){const g=m.segs.find(s=>t<s.a+s.d)||m.segs[m.segs.length-1];let u=Math.max(0,Math.min(1,(t-g.a)/g.d));u=u*u*(3-2*u);return g.e.getPointAtLength((g.rev?1-u:u)*g.len)}
+function tick(now){if($('flow').hidden)return requestAnimationFrame(tick);const t=now-t0;for(const m of moves){
+ m.dots.forEach((d,i)=>{const q=t-i*GAP;if(q<0||q>m.T){d.setAttribute('opacity',0);return}const p=at(m,q);d.setAttribute('cx',p.x);d.setAttribute('cy',p.y);d.setAttribute('opacity',1-i*.18)});
+ const p=at(m,Math.max(0,t)),x=Math.max(4+m.w/2,Math.min(VB1[2]-4-m.w/2,p.x));m.pl.setAttribute('transform',`translate(${x} ${p.y})`);m.pl.setAttribute('opacity',Math.max(0,Math.min(1,(m.T-t)/120)))}
+ if(playing&&t>dur+REST){st=(st+1)%F[f][2].length;enter()}requestAnimationFrame(tick)}
+open();requestAnimationFrame(tick);
+</script></body></html>

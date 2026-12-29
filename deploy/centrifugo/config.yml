@@ -39,4 +39,6 @@ channel:
 engine:
   type: redis
   redis:
-    address: "redis://redis:6379"
+    address: "redis://redis:6379/0"
+    presence_ttl: "120s"
+    startup_wait_timeout: 8m

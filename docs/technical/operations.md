@@ -1,38 +1,137 @@
 # Vận hành
 
-Phần chạy khi viết code đã dùng được. Phần chạy trọn hệ thống, theo dõi và backup là thiết kế đã chốt, chưa làm.
+Môi trường dev và test đã dùng được. Bản prod mới có hạ tầng, chưa có service của dự án. Theo dõi và backup là thiết kế đã chốt, chưa làm.
+
+## Ba môi trường
+
+Code chỉ có một bản. Môi trường chỉ khác ở file Compose và file biến, do lệnh chọn:
+
+- **Dev:** `make up` bật từng service cách nhau 1 phút cho máy đỡ nặng (`make up GAP=0` để bật nhanh), dùng `deploy/docker-compose.dev.yml` với `.env`. Dữ liệu được giữ lại.
+- **Test:** `make test-up`, dùng cùng file Compose nhưng với `deploy/test.env`. Cổng riêng, khoá giả, chạy cùng lúc với dev được. `make test-down` xoá luôn dữ liệu.
+- **Prod:** `docker compose up -d`, dùng `compose.yaml` với `.env`. Dữ liệu tách khỏi dev. Chỉ bản này có hai Centrifugo, bốn Redis và Sentinel.
+
+Prod chạy cùng máy với dev thì đặt ở một bản clone riêng, để có `.env` với khoá riêng.
+
+## Migration
+
+- **Dev:** `make migrate`. **Test:** `make test-migrate`. Chạy lại nhiều lần được, chỉ áp dụng file mới.
+- Công cụ là golang-migrate, chạy bằng Docker image nên không phải cài.
+- Một file lỗi giữa chừng thì database bị đánh dấu `dirty` và các lần sau đều dừng. Sửa file, kiểm tra database đang ở bước nào, rồi đặt lại số phiên bản bằng `migrate force`.
+- File đã chạy ở nơi khác thì không sửa nữa, thêm file mới.
+
+## Xem dữ liệu bằng giao diện
+
+`make ui` bật Adminer (cổng 5050) và RedisInsight (cổng 5540). RedisInsight tự thêm kết nối tới Redis sau khi bấm đồng ý điều khoản ở lần mở đầu; Adminer thì đăng nhập bằng tài khoản PostgreSQL trong `.env`. `make down` tắt luôn cả hai. `make stop-ui` chỉ tạm tắt, `make start-ui` bật lại; nhóm `up` và `obs` cũng có lệnh tương tự, còn `make stop` và `make start` áp dụng cho tất cả. `make clean` xoá thêm image để lấy lại ổ đĩa, vẫn giữ dữ liệu.
+
+- Chỉ có ở dev, không có trong `compose.yaml` của prod.
+- Cổng chỉ mở trên `127.0.0.1`. Tài khoản này là chủ database, sửa xoá được mọi thứ.
+- Không sửa cấu trúc bảng ở đây; đổi bảng thì viết migration.
+
+## Theo dõi ở dev
+
+`make obs` bật cả bộ, xem mọi thứ ở Grafana (cổng 3000). Lý do chọn ở [ADR 004](../adr/004-BoTheoDoiChuan-ObservabilityStack.md).
+
+- **Trên máy deploy:** `docker compose --profile obs up -d`, rồi mở `localhost:3000` ngay trên máy đó, đăng nhập `admin` bằng `GRAFANA_ADMIN_PASSWORD`. Grafana không đi qua Traefik nên người ngoài không vào được.
+- **Số đo:** Prometheus lấy từ Centrifugo, PostgreSQL, Redis và chính bộ theo dõi. Gateway và `game-api` có `/metrics` thì thêm vào `deploy/observability/prometheus.yml`.
+- **Log và trace:** gateway và `game-api` gửi OTLP tới `localhost:4317` (gRPC) hoặc `localhost:4318` (HTTP). OpenTelemetry Collector chuyển log vào Loki, trace vào Tempo. Hai nơi này trống tới khi có code.
+- **Log của container** như Centrifugo hay PostgreSQL không vào Loki, xem bằng `make logs`.
+- Bảng nằm trong `deploy/observability/dashboards/`. Sửa trên trang Grafana thì phải chép JSON về file mới giữ được.
+- Số đo và log giữ 7 ngày.
+- Không ghi mật khẩu, token, PIN hay nội dung chat vào log, trace hay nhãn của số đo.
+
+## Giới hạn CPU và RAM
+
+Mỗi container có trần CPU và RAM. Trần là mức tối đa, không giữ riêng cho ai.
+
+- **Viết code trên MacBook** (4 nhân 8 luồng, 8 GB, Docker được cấp 2,9 GB): số nằm trong `deploy/docker-compose.dev.yml`, tổng trần RAM 2,1 GB. Cả 12 container dùng khoảng 1 GB lúc rảnh. Chỉ bật `make ui` và `make obs` khi cần xem.
+- **Viết code trên ThinkPad**: số đề xuất nằm ở dòng `# Ubuntu:` cạnh từng service trong `deploy/docker-compose.dev.yml`, chép vào dòng `limits` rồi chạy `make up`. Đừng chạy bản dev và bản deploy cùng lúc trên máy này, vì tổng trần RAM có thể vượt 16 GB.
+- **Deploy trên ThinkPad E14 Gen 7** (Intel Core 7 240H 10 nhân 16 luồng, 16 GB, swap 4 GB, SSD 512 GB, Ubuntu): số nằm trong `compose.yaml`. Chia như sau, là số ước lượng, chưa đo trên máy thật.
+
+| Service | Luồng | RAM | Trong `compose.yaml` |
+|---|---|---|---|
+| PostgreSQL | 6 | 3 GB | có |
+| Centrifugo, 2 bản | 3 mỗi bản | 768 MB mỗi bản | có |
+| Redis, 4 bản | 2 mỗi bản | 512 MB mỗi bản | có |
+| Sentinel, 3 bản | 0,25 mỗi bản | 64 MB mỗi bản | có |
+| Traefik | 1 | 256 MB | có |
+| game-api | 4 | 1 GB | có, chưa bật |
+| realtime-gateway | 2 | 512 MB | có, chưa bật |
+| web | 0,5 | 128 MB | có, chưa bật |
+| Prometheus | 0,75 | 1 GB | có, bật bằng profile `obs` |
+| Loki | 0,5 | 768 MB | có, bật bằng profile `obs` |
+| Tempo | 0,5 | 768 MB | có, bật bằng profile `obs` |
+| Grafana | 0,5 | 512 MB | có, bật bằng profile `obs` |
+| OpenTelemetry Collector | 0,5 | 512 MB | có, bật bằng profile `obs` |
+| postgres_exporter | 0,25 | 64 MB | có, bật bằng profile `obs` |
+| redis_exporter | 0,25 | 64 MB | có, bật bằng profile `obs` |
+| **Tổng trần** | **31,5** | **12,2 GB** | |
+
+- Tổng CPU vượt 16 luồng là cố ý, vì các service hiếm khi bận cùng lúc. Bộ theo dõi bị chặn ở 3,25 luồng để không giành CPU của trận đấu.
+- Tổng RAM phải thấp hơn RAM thật. Còn khoảng 3,8 GB cho Ubuntu và `media-worker` (nhóm A, khoảng 2 GB), nên khi bật `media-worker` thì tắt profile `obs` hoặc giảm bớt trần.
+- Khi thử tải trên ThinkPad, đặt lại trần RAM khoảng gấp đôi mức cao nhất đo được.
+- `engine.redis.pub_sub_queue_max_size` của Centrifugo đang là 64 MB (mặc định). Khi thử tải, xem `centrifugo_broker_redis_pub_sub_dropped_messages` và `..._buffered_messages`, rồi mới quyết định có đổi không.
+- Chưa service nào cần GPU. Khi có `media-worker` (nhóm A) thì thêm nó vào bảng này; trên Ubuntu có thể đưa `/dev/dri` vào container để FFmpeg dùng GPU Intel.
+
+## Kiểm tra hạ tầng
+
+`make test-check` bật môi trường test rồi chạy hai phần cùng lúc, khoảng 20 giây. CI cũng chạy lệnh này.
+
+- **Realtime** (`deploy/check-realtime.mjs`):
+  - Mất mạng 10 giây thì nhận bù đủ tin, đúng thứ tự.
+  - Khởi động lại Centrifugo hoặc Redis thì lịch sử còn nguyên.
+  - Gửi trùng `idempotency_key` thì chỉ nhận một lần.
+  - Token sai kênh, sai khoá, hết hạn đều bị từ chối. Người chơi không tự gửi được vào `quiz:`.
+  - Không có gateway thì chat bị từ chối.
+- **Database** (`deploy/check-migrations.sh`): migration chạy tới, lui, rồi tới lại trên một database tạm. Sau đó `deploy/check-constraints.sql` thử 32 trường hợp, như trả lời hai lần, trùng PIN, trùng nickname, và quyền của `quiz_app`.
+
+Chạy riêng một ca realtime: `node deploy/check-realtime.mjs "Redis restarts"`. Cổng 18081 phải trống, vì ca chat dựng một gateway giả ở đó.
+
+### Thử tắt từng service của bản deploy
+
+`make failover-check` bật `compose.yaml` với tên, cổng và khoá riêng, rồi tắt từng thứ khi 12 người chơi giả ở hai phòng đang nối qua Traefik. Hai phòng nằm ở hai cặp Redis khác nhau. Chạy khoảng 2 phút. Nên tắt bản dev trước (`make stop`) cho nhẹ máy. Kết quả ngày 29/12 trên MacBook:
+
+- **Tắt một Centrifugo khi đang gửi:** cả 12 người nối sang bản kia, nhận đủ, đúng thứ tự, không trùng.
+- **Tắt Redis chính của từng cặp:** Redis phụ lên thay, tin tới lại sau 9,1 giây ở cặp 1 và 8,0 giây ở cặp 2; lúc máy đang nặng từng đo 15,3 giây. Phòng ở cặp kia vẫn nhận tin, có lúc chậm tới 2,8 giây. Trong đó 5 giây là thời gian chờ để chắc Redis đã chết.
+- **Bật lại Redis cũ:** nó thành Redis phụ của cặp đó.
+- **Tắt hết rồi bật lại:** hệ thống nhớ Redis nào là chính trong từng cặp, dữ liệu còn nguyên.
+
+Chạy xong container tự tắt. `make failover-down` xoá dữ liệu của lần thử.
+
+Hai điều cần biết khi vận hành:
+
+- Tên `redis` và `redis-replica` chỉ là tên lúc đầu. Sau một lần đổi vai, `redis-replica` có thể đang là Redis chính. Xem bằng `docker compose exec sentinel-1 redis-cli -p 26379 sentinel get-master-addr-by-name quizbattle`; cặp 2 tên là `quizbattle-2`.
+- Mỗi lần Redis khởi động lại hoặc đổi vai, lịch sử tin bị bỏ. Người đang mất mạng không được bù tin cũ mà lấy trạng thái hiện tại.
+
+Thứ tự mở rộng khi thử tải cho thấy không đủ: thêm Centrifugo, thêm gateway, rồi thêm cặp Redis. Thêm cặp thì nhiều kênh chuyển sang Redis khác và mất lịch sử, nên chỉ làm khi không có trận nào đang chạy.
 
 ## Chạy khi viết code
 
-Docker chỉ chạy Centrifugo, Redis và PostgreSQL, bật bằng `make up`. Backend và web chạy thẳng trên máy. Viết code được trên cả macOS và Ubuntu, dùng chung một file Compose. Có hai chỗ cần khớp:
+Docker chỉ chạy Centrifugo, Redis và PostgreSQL, bật bằng `make up`; lần đầu chạy thêm `make migrate`. Backend và web chạy thẳng trên máy. Viết code được trên cả macOS và Ubuntu, dùng chung một file Compose. Có hai chỗ cần khớp:
 
 - Centrifugo gọi gateway qua `http://host.docker.internal:8081/publish`. Trên Ubuntu, gateway phải nghe trên địa chỉ mà container tới được, không chỉ `127.0.0.1`.
 - Địa chỉ của Vite phải có trong `allowed_origins` của Centrifugo.
 
 ## Chạy trọn hệ thống
 
-Mọi thứ nằm trong Docker trên một laptop, là máy Mac cá nhân. Từ thư mục gốc, sau khi đã có `.env`, chạy đúng một lệnh:
+Mọi thứ nằm trong Docker trên một laptop chỉ để deploy, là ThinkPad E14 Gen 7 chạy Ubuntu. Từ thư mục gốc, sau khi đã có `.env`, chạy đúng một lệnh:
 
 ```
 docker compose up -d
 ```
 
-Vì vậy file Compose đầy đủ đặt ở thư mục gốc, tên `compose.yaml`, và không cần Makefile. File này chưa có. Compose tự lo thứ tự:
+Vì vậy file Compose đầy đủ đặt ở thư mục gốc, tên `compose.yaml`, và không cần Makefile. Hiện lệnh này chỉ bật Traefik, hai Centrifugo, bốn Redis, ba Sentinel và PostgreSQL. Gateway, `game-api` và web chưa có code nên nằm trong profile `local-app`; có code rồi thì chạy `docker compose --profile local-app up -d --build`. Khi đủ service, Compose tự lo thứ tự:
 
-1. PostgreSQL, Redis và Centrifugo chạy, chờ tới khi khoẻ.
-2. Một container chạy migration rồi tắt. Lỗi thì dừng ở đây.
-3. `realtime-gateway`, `game-api`, rồi web và Traefik.
+1. PostgreSQL và bốn Redis chạy trước, rồi tới ba Sentinel, rồi tới hai Centrifugo và Traefik.
+2. Một container chạy migration, một container tạo tài khoản `quiz_app_login` (`deploy/app-login.sql`), rồi cả hai tắt. Lỗi thì dừng ở đây.
+3. `realtime-gateway`, `game-api`, rồi web.
 
 Chỉ Traefik nhận yêu cầu từ ngoài. Trong Docker, địa chỉ khác lúc viết code nên phải đổi bằng biến môi trường: Centrifugo gọi gateway qua `http://gateway:8081/publish`, và `allowed_origins` là địa chỉ thật của web.
 
 ### Cho người ngoài truy cập
 
-Cloudflare Tunnel tạo một link HTTPS dẫn về Traefik, không cần mở cổng modem.
+Hiện chưa mở ra internet: Traefik chỉ nhận yêu cầu từ chính máy đang chạy. Khi cần mời người ngoài mới chọn cách mở, và cách đó phải có HTTPS.
 
-- **Hiện tại, chưa có tên miền:** dùng link tạm. Mỗi lần bật lại thì link đổi, tối đa 200 yêu cầu cùng lúc và không cam kết chạy ổn định. Chỉ dùng để demo.
-- **Khi cần link cố định:** mua một tên miền.
-
-Link tạm đổi thì các link đã gửi qua email trước đó không mở được nữa, người dùng phải xin link mới. Link đổi thì phải cập nhật `APP_URL`, rồi khởi động lại Centrifugo và `game-api`. Biến này dùng cho `allowed_origins`, link mời, link đặt lại mật khẩu và link xác nhận email. Phần tunnel là lệnh riêng, không nằm trong lệnh bật hệ thống; hệ thống vẫn chạy đủ trên máy khi không có tunnel.
+Địa chỉ web nằm trong `APP_URL`, dùng cho `allowed_origins`, link mời, link đặt lại mật khẩu và link xác nhận email. Đổi địa chỉ thì sửa `APP_URL` rồi khởi động lại Centrifugo và `game-api`; các link đã gửi trước đó không mở được nữa.
 
 Laptop phải cắm điện, tắt chế độ ngủ và có mạng. Laptop tắt thì web cũng ngừng.
 
@@ -64,9 +163,10 @@ Các biến backend sẽ cần thêm:
 
 ```
 APP_URL
-DATABASE_URL  MIGRATE_DATABASE_URL  REDIS_URL  JWT_SECRET
+DATABASE_URL  REDIS_URL  JWT_SECRET   # hai biến đầu compose.yaml tự ghép
 SMTP_HOST  SMTP_PORT  SMTP_USER  SMTP_PASSWORD  MAIL_FROM
-GATEWAY_GRPC_ADDR  GATEWAY_APPS_FILE  CENTRIFUGO_API_URL
+REDIS_SENTINEL_ADDRS  REDIS_SENTINEL_MASTER  REDIS_PASSWORD   # bản deploy dùng ba biến này thay REDIS_URL
+GATEWAY_GRPC_ADDR  GATEWAY_APPS_FILE  CENTRIFUGO_API_URLS   # danh sách, cách nhau dấu phẩy
 MAX_PLAYERS_PER_ROOM=10  MAX_SPECTATORS_PER_ROOM=10  MIN_PLAYERS_DEFAULT=2  ASYNC_DEFAULT_OPEN_DAYS=7  MAX_PLAYERS_PER_ASYNC=100
 PRESENCE_POLL_SEC=5
 INTRO_SEC=3  REVEAL_SEC=5  BOARD_SEC=5  ANSWER_GRACE_MS=300
@@ -96,4 +196,4 @@ Mỗi service có `/healthz` và `/metrics`, chỉ mở trong mạng Docker. Pro
 - Hơn 8 giờ chưa có backup mới.
 - Trên 5% yêu cầu bị lỗi trong 5 phút.
 
-Laptop tắt hẳn thì cảnh báo cũng không gửi được. Grafana chỉ bật khi cần xem biểu đồ hoặc thử tải, cùng với bản thứ hai của Centrifugo và gateway.
+Laptop tắt hẳn thì cảnh báo cũng không gửi được. Grafana chỉ bật khi cần xem biểu đồ hoặc thử tải.

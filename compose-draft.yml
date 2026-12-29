@@ -1,0 +1,33 @@
+# Bản nháp để thử compose.yaml trên MacBook (Docker 2,9 GB). Chỉ hạ CPU và RAM, tổng trần RAM khoảng 1,5 GB.
+# Tắt bản dev trước (make stop), rồi chạy:
+#   docker compose -f compose.yaml -f compose-draft.yml up -d
+# Thêm `--profile local-app` ngay sau `docker compose` khi gateway, game-api và web đã có code.
+
+# Tên riêng để không dùng chung dữ liệu với bản deploy
+name: quizbattle-draft
+
+services:
+  # Dưới khoảng 160 MB thì Traefik nghẹt: CPU kịch trần mà không trả lời
+  traefik: { deploy: { resources: { limits: { cpus: "0.5", memory: 192M } } } }
+  centrifugo-1: { deploy: { resources: { limits: { cpus: "1.0", memory: 192M } } } }
+  centrifugo-2: { deploy: { resources: { limits: { cpus: "1.0", memory: 192M } } } }
+  redis: { deploy: { resources: { limits: { cpus: "0.5", memory: 96M } } } }
+  redis-replica: { deploy: { resources: { limits: { cpus: "0.5", memory: 96M } } } }
+  redis-2: { deploy: { resources: { limits: { cpus: "0.5", memory: 96M } } } }
+  redis-2-replica: { deploy: { resources: { limits: { cpus: "0.5", memory: 96M } } } }
+  sentinel-1: { deploy: { resources: { limits: { cpus: "0.25", memory: 32M } } } }
+  sentinel-2: { deploy: { resources: { limits: { cpus: "0.25", memory: 32M } } } }
+  sentinel-3: { deploy: { resources: { limits: { cpus: "0.25", memory: 32M } } } }
+  postgres: { deploy: { resources: { limits: { cpus: "1.0", memory: 256M } } } }
+  gateway: { deploy: { resources: { limits: { cpus: "0.5", memory: 64M } } } }
+  game-api: { deploy: { resources: { limits: { cpus: "0.5", memory: 128M } } } }
+  web: { deploy: { resources: { limits: { cpus: "0.25", memory: 32M } } } }
+
+  # Bộ theo dõi, thêm khoảng 1,2 GB trần RAM: thêm `--profile obs` ngay sau `docker compose`
+  prometheus: { deploy: { resources: { limits: { cpus: "0.5", memory: 256M } } } }
+  loki: { deploy: { resources: { limits: { cpus: "0.5", memory: 192M } } } }
+  tempo: { deploy: { resources: { limits: { cpus: "0.5", memory: 192M } } } }
+  otel-collector: { deploy: { resources: { limits: { cpus: "0.25", memory: 96M } } } }
+  postgres-exporter: { deploy: { resources: { limits: { cpus: "0.1", memory: 64M } } } }
+  redis-exporter: { deploy: { resources: { limits: { cpus: "0.1", memory: 32M } } } }
+  grafana: { deploy: { resources: { limits: { cpus: "1.5", memory: 384M } } } }

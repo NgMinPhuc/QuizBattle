@@ -4,7 +4,7 @@ T={}
 def t(n,x,y,c,rows):
     T[n]=dict(x=x,y=y,c=c,rows=[r.split('|') for r in rows.split()],h=H+R*len(rows.split())+8)
 X=[70,520,970,1420]
-B,G,P,O,A=('#3b82f6','#eff6ff'),('#10b981','#ecfdf5'),('#8b5cf6','#f5f3ff'),('#f59e0b','#fff7ed'),('#64748b','#f8fafc')
+B,G,P,O,A=('#b59a8b','#fbf0e4'),('#7a4a3e','#fbe6e1'),('#b59a8b','#fbf0e4'),('#b59a8b','#fbf0e4'),('#b59a8b','#fbf0e4')
 t('users',X[0],150,B,'id|PK username email email_verified_at password_hash created_at updated_at deleted_at')
 t('refresh_tokens',X[0],450,B,'id|PK user_id|FK family_id token_hash expires_at used_at revoked_at created_at')
 t('password_resets',X[0],725,B,'id|PK user_id|FK token_hash expires_at used_at created_at')
@@ -57,11 +57,11 @@ e('attempts','id','r','session_answers','attempt_id','r',[('x',L(3,55))])
 for n,b in T.items():
     c,f=b['c'];x,y,h=b['x'],b['y'],b['h'];d=' stroke-dasharray="7 5"' if n=='media' else ''
     s.append(f'<a href="#{n}">')
-    s.append(f'<rect x="{x}" y="{y}" width="{W}" height="{h}" rx="10" fill="#fff" stroke="{c}" stroke-width="2.5"{d}/><path d="M{x+2} {y+H}V{y+11}q0-9 9-9H{x+W-11}q9 0 9 9V{y+H}z" fill="{f}"/><text x="{x+14}" y="{y+26}" font-size="18" font-weight="700" fill="#1e293b">{n}</text>')
-    if n=='media': s.append(f'<text x="{x+W-14}" y="{y+25}" font-size="14" text-anchor="end" fill="#64748b">nhóm A</text>')
+    s.append(f'<rect x="{x}" y="{y}" width="{W}" height="{h}" rx="10" fill="#fffdf9" stroke="{c}" stroke-width="2.5"{d}/><path d="M{x+2} {y+H}V{y+11}q0-9 9-9H{x+W-11}q9 0 9 9V{y+H}z" fill="{f}"/><text x="{x+14}" y="{y+26}" font-size="18" font-weight="700" fill="#3b2b26">{n}</text>')
+    if n=='media': s.append(f'<text x="{x+W-14}" y="{y+25}" font-size="14" text-anchor="end" fill="#76625b">nhóm A</text>')
     for i,r in enumerate(b['rows']):
         k=r[1] if len(r)>1 else ''; yy=y+H+R*i+21
-        s.append(f'<text x="{x+14}" y="{yy}" font-size="15" fill="{"#64748b" if "A" in k else "#1e293b"}" font-weight="{600 if "PK" in k else 400}">{r[0]}</text><text x="{x+W-14}" y="{yy}" font-size="13" text-anchor="end" fill="#64748b">{k.replace(","," · ")}</text>')
+        s.append(f'<text x="{x+14}" y="{yy}" font-size="15" fill="{"#76625b" if "A" in k else "#3b2b26"}" font-weight="{600 if "PK" in k else 400}">{r[0]}</text><text x="{x+W-14}" y="{yy}" font-size="13" text-anchor="end" fill="#76625b">{k.replace(","," · ")}</text>')
     s.append('</a>')
-s.append('<text x="70" y="45" font-size="16" fill="#334155">PK: khoá chính · FK: khoá ngoại · A: cột của nhóm A, thêm sau · 1 – n: một dòng bên này ứng với nhiều dòng bên kia</text>')
+s.append('<text x="70" y="45" font-size="16" fill="#5a463f">PK: khoá chính · FK: khoá ngoại · A: cột của nhóm A, thêm sau · 1 – n: một dòng bên này ứng với nhiều dòng bên kia</text>')
 SVG='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1800 1640" role="img" aria-label="Sơ đồ các bảng">'+''.join(s)+'</svg>'

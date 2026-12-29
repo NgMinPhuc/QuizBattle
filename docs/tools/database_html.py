@@ -12,9 +12,9 @@ sql = ''.join(re.sub(r'--.*', '', Path(f).read_text())
 THEME = (ROOT / 'docs/assets/theme.css').read_text()
 
 GROUPS = [
-    ('Người dùng', '#3b82f6', ['users', 'refresh_tokens', 'password_resets', 'email_verifications']),
-    ('Bộ câu hỏi', '#10b981', ['quizzes', 'questions', 'choices', 'media']),
-    ('Trận đấu', '#8b5cf6', ['game_sessions', 'session_questions', 'session_members', 'attempts', 'session_answers']),
+    ('Người dùng', '#cdb6a8', ['users', 'refresh_tokens', 'password_resets', 'email_verifications']),
+    ('Bộ câu hỏi', '#7a4a3e', ['quizzes', 'questions', 'choices', 'media']),
+    ('Trận đấu', '#76625b', ['game_sessions', 'session_questions', 'session_members', 'attempts', 'session_answers']),
 ]
 ABOUT = {
     'users': 'Tài khoản của mọi người, host và người chơi dùng chung.',
@@ -235,7 +235,7 @@ html{{scroll-behavior:smooth;scroll-padding-top:16px}}
 input{{width:100%;margin:0 0 18px;padding:9px 11px;font:inherit;font-size:15px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:inherit}}
 nav div b{{color:var(--mute)}}.site nav div a{{border-left:3px solid var(--c);border-radius:0 8px 8px 0}}
 .points{{margin:0 0 24px;padding-left:20px}}.points li{{margin:6px 0}}
-.map{{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:auto}}.map svg{{display:block;width:100%;min-width:900px}}.map a:hover rect{{stroke-width:4.5}}
+.map{{background:#fdf6ec;border:1px solid var(--line);border-radius:12px;overflow:auto}}.map svg{{display:block;width:100%;min-width:900px}}.map a:hover rect{{stroke-width:4.5}}
 .site article{{border-top:4px solid var(--c)}}article:target{{outline:2px solid var(--c)}}h3{{margin:0;font:700 19px ui-monospace,Menlo,monospace}}article p{{margin:2px 0 12px;color:var(--mute)}}
 .scroll{{overflow-x:auto}}table{{width:100%;border-collapse:collapse;font-size:15px;min-width:620px}}
 th,td{{text-align:left;vertical-align:top;padding:8px 12px 8px 0;border-top:1px solid var(--line);font-weight:400}}
@@ -262,3 +262,14 @@ document.querySelectorAll('a[href^="#"]').forEach(a=>a.addEventListener('click',
 '''
 (ROOT / 'docs/technical/database.html').write_text(page)
 print('Đã tạo docs/technical/database.html')
+
+# Source page of docs/images/table-relations.png, screenshot by `make diagrams`.
+(ROOT / 'docs/images/table-relations.html').write_text(f'''<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<title>Sơ đồ các bảng</title>
+<style>body{{margin:0}}svg{{display:block;width:1800px;height:1640px;background:#fdf6ec;font-family:Helvetica,Arial,sans-serif}}</style>
+{SVG}
+</html>
+''')
+print('Đã tạo docs/images/table-relations.html')

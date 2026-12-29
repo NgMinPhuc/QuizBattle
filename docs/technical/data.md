@@ -10,7 +10,7 @@ Dữ liệu nằm ở ba nơi, khác nhau ở chỗ mất đi thì hậu quả t
 
 ![Các bảng, cột và quan hệ](../images/table-relations.png)
 
-Có 12 bảng cho bản đầu, thêm `media` ở nhóm A. Migration nằm trong `backend/migrations/`, đã viết, mới chạy thử trên một database tạm, chưa áp dụng ở đâu. Xem nhanh từng bảng ở [database.html](database.html); trang này sinh bằng `make db-html`, không sửa tay.
+Có 12 bảng cho bản đầu, thêm `media` ở nhóm A. Migration nằm trong `backend/migrations/`, chạy bằng `make migrate`. `make test-check` thử chạy tới, chạy lui và những gì database phải từ chối. Xem nhanh từng bảng ở [database.html](database.html); trang này sinh bằng `make db-html`, không sửa tay.
 
 Quy ước chung:
 
@@ -260,6 +260,28 @@ Mỗi ngày một lần, `game-api` dọn `refresh_tokens`, `password_resets`, `
 - `rate:{action}:{khoá}`: giới hạn tốc độ. Khoá là người dùng, IP, hoặc tên đăng nhập kèm IP; xem [Giới hạn số lần thử](security.md#giới-hạn-số-lần-thử).
 
 Gateway lưu quyền chat ở `gw:perm:{channel}:{user}`. Centrifugo cũng lưu history và presence vào Redis, với tiền tố riêng.
+
+Bản deploy có hai cặp Redis, mỗi cặp một chính một phụ. Các khoá ở trên và quyền chat nằm ở cặp 1. Centrifugo chia kênh của nó vào cả hai cặp theo tên kênh. `game-api` và gateway hỏi Sentinel để biết Redis nào của cặp 1 đang là chính. Khi đổi vai, vài thay đổi cuối có thể mất, nên câu trả lời và điểm luôn lấy từ PostgreSQL.
+
+## Lệnh báo tin
+
+Dùng cho [tin riêng không gấp](realtime.md#tin-riêng-gửi-qua-postgresql). Chưa có migration, sẽ thêm cùng trận async.
+
+```sql
+CREATE TABLE centrifugo_outbox (
+  id bigserial PRIMARY KEY, method text NOT NULL, payload jsonb NOT NULL,
+  partition integer NOT NULL DEFAULT 0, created_at timestamptz NOT NULL DEFAULT now());
+
+CREATE FUNCTION notify_user(uid uuid, msg_id text, body jsonb) RETURNS void
+LANGUAGE sql SECURITY DEFINER SET search_path = public, pg_temp AS $$
+  INSERT INTO centrifugo_outbox (method, payload) VALUES ('publish', jsonb_build_object(
+    'channel', 'quiz:user.' || uid, 'data', body, 'idempotency_key', msg_id));
+$$;
+REVOKE ALL ON FUNCTION notify_user FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION notify_user TO quiz_app;
+```
+
+Centrifugo gửi xong thì xoá dòng, nên bảng bình thường gần như trống. Tên cột do Centrifugo quy định, không đổi được.
 
 ## Khôi phục trận đang chạy
 

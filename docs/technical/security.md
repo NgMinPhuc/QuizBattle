@@ -90,7 +90,7 @@ Tab cũ lỡ tin thì vẫn dừng khi lệnh kế tiếp của nó nhận `ACTI
 - **Gửi link xác nhận:** 3 lần mỗi giờ cho mỗi tài khoản, không tính lần gửi lúc đăng ký.
 - **Khôi phục, đổi email, xoá tài khoản:** nhập sai mật khẩu thì tính chung với đăng nhập sai.
 
-Ngưỡng theo IP để rộng vì cả lớp thường dùng chung một mạng. Địa chỉ IP chỉ lấy từ thông tin do Cloudflare Tunnel và Traefik gắn, không tin giá trị trình duyệt tự gửi.
+Ngưỡng theo IP để rộng vì cả lớp thường dùng chung một mạng. Địa chỉ IP chỉ lấy từ thông tin do Traefik gắn, không tin giá trị trình duyệt tự gửi.
 
 ## Chống gian lận
 
@@ -105,9 +105,12 @@ Ngưỡng theo IP để rộng vì cả lớp thường dùng chung một mạng
 Các giá trị nằm trong một file `.env` ở thư mục gốc, chép từ `.env.example` và không commit. Mỗi service chỉ được nhận đúng biến nó cần, khai từng biến trong Docker Compose, không đưa cả file vào:
 
 - **Chỉ gateway và Centrifugo:** các khoá `CENTRIFUGO_*`. Mật khẩu trang quản trị chỉ Centrifugo nhận.
-- **Chỉ `game-api`:** `DATABASE_URL`, `JWT_SECRET`, `SMTP_*`.
-- **Chỉ bước chạy migration:** `MIGRATE_DATABASE_URL`, tài khoản chủ database.
+- **Redis, Sentinel, Centrifugo, gateway và `game-api`:** `REDIS_PASSWORD`. Ở dev thêm RedisInsight và redis_exporter.
+- **Chỉ `game-api`:** `DATABASE_URL` (ghép từ `POSTGRES_APP_PASSWORD`), `JWT_SECRET`, `SMTP_*`.
+- **Chỉ bước chạy migration và tạo tài khoản:** `POSTGRES_USER`, `POSTGRES_PASSWORD`, tài khoản chủ database.
 
 `game-api` đăng nhập database bằng tài khoản `quiz_app_login`, có quyền của vai trò `quiz_app` nên không xoá hay sửa được cấu trúc bảng.
+
+Khi Centrifugo đọc lệnh báo tin từ PostgreSQL ([ADR 006](../adr/006-TinRiengQuaPostgres-PostgresConsumer.md)), nó dùng một tài khoản riêng chỉ đọc và xoá được bảng đó. `game-api` không ghi thẳng vào bảng mà gọi một hàm chỉ gửi được tới kênh riêng của một người.
 
 Khi chạy thẳng trên máy, mỗi service cũng chỉ được nạp phần biến của nó.

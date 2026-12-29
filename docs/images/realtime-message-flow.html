@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<title>Ba luồng tin: gửi xuống, gửi lên, chat</title>
+<style>
+  body { margin: 0; background:#fdf6ec; }
+  svg { display: block; background:#fdf6ec; font-family: Helvetica, Arial, sans-serif; }
+  text { fill: #5a463f; font-size: 14px; text-anchor: middle; }
+  .name { fill: #3b2b26; font-size: 17px; font-weight: 700; }
+  .sub { fill: #76625b; font-size: 13px; }
+  .start { text-anchor: start; }
+  .end { text-anchor: end; }
+  rect { rx: 11px; stroke-width: 2; }
+  .blue rect { fill: #fffdf9; stroke: #cdb6a8; }
+  .green rect { fill: #fffdf9; stroke: #cdb6a8; }
+  .purple rect { fill: #fbe6e1; stroke: #7a4a3e; }
+  .orange rect { fill: #fffdf9; stroke: #cdb6a8; }
+  .gray rect { fill: #fffdf9; stroke: #cdb6a8; }
+  .red rect { fill: #fffdf9; stroke: #c0392b; }
+  .later rect { stroke-dasharray: 6 5; }
+  .line { fill: none; stroke: #8a7267; stroke-width: 2; marker-end: url(#arrow); }
+  .both { marker-start: url(#arrow); }
+  .dash { stroke-dasharray: 6 5; }
+  .main { stroke: #7a4a3e; stroke-width: 3; marker-end: url(#arrow-main); }
+  .main.both { marker-start: url(#arrow-main); }
+  .life { stroke: #e6d5c8; stroke-width: 2; stroke-dasharray: 6 5; }
+</style>
+<svg width="1200" height="380" viewBox="0 0 1200 380" role="img" aria-label="Ba luồng tin: gửi xuống, gửi lên, chat">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#8a7267"/></marker>
+    <marker id="arrow-main" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#7a4a3e"/></marker>
+  </defs>
+  <text x="70" y="66" class="name">Gửi xuống</text>
+  <g class="box green"><rect x="150" y="30" width="130" height="60"/><text class="name" x="215" y="66">game-api</text></g>
+  <polyline class="line" points="280,60 368,60"/>
+  <text x="325" y="50">gRPC</text>
+  <g class="box purple"><rect x="370" y="30" width="130" height="60"/><text class="name" x="435" y="66">gateway</text></g>
+  <polyline class="line" points="500,60 588,60"/>
+  <text x="545" y="50">HTTP</text>
+  <g class="box purple"><rect x="590" y="30" width="130" height="60"/><text class="name" x="655" y="66">Centrifugo</text></g>
+  <polyline class="line" points="720,60 808,60"/>
+  <text x="765" y="50">WebSocket</text>
+  <g class="box blue"><rect x="810" y="30" width="130" height="60"/><text class="name" x="875" y="66">Trình duyệt</text></g>
+  <text x="70" y="196" class="name">Gửi lên</text>
+  <g class="box blue"><rect x="150" y="160" width="130" height="60"/><text class="name" x="215" y="187">Trình duyệt</text><text class="sub" x="215" y="208">đáp án, lệnh</text></g>
+  <polyline class="line" points="280,190 368,190"/>
+  <text x="325" y="180">REST</text>
+  <g class="box green"><rect x="370" y="160" width="130" height="60"/><text class="name" x="435" y="196">game-api</text></g>
+  <text x="70" y="326" class="name">Chat</text>
+  <g class="box blue"><rect x="150" y="290" width="130" height="60"/><text class="name" x="215" y="326">Trình duyệt</text></g>
+  <polyline class="line" points="280,320 368,320"/>
+  <text x="325" y="310">gửi tin</text>
+  <g class="box purple"><rect x="370" y="290" width="130" height="60"/><text class="name" x="435" y="326">Centrifugo</text></g>
+  <polyline class="line" points="500,320 588,320"/>
+  <text x="545" y="310">hỏi</text>
+  <g class="box purple"><rect x="590" y="290" width="130" height="60"/><text class="name" x="655" y="317">gateway</text><text class="sub" x="655" y="338">duyệt tin</text></g>
+  <polyline class="line" points="720,320 808,320"/>
+  <text x="765" y="310">cho phép</text>
+  <g class="box purple"><rect x="810" y="290" width="130" height="60"/><text class="name" x="875" y="326">Centrifugo</text></g>
+  <polyline class="line" points="940,320 1028,320"/>
+  <text x="985" y="310">phát</text>
+  <g class="box blue"><rect x="1030" y="290" width="130" height="60"/><text class="name" x="1095" y="326">Cả phòng</text></g>
+</svg>
+</html>
