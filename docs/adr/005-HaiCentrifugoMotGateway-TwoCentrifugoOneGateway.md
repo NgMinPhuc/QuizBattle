@@ -1,7 +1,7 @@
 # 005 — Hai Centrifugo, Redis có bản phụ và Sentinel, một gateway
 
 - **Ngày:** 2026-12-29
-- **Trạng thái:** Đã chốt; phần số lượng Redis được thay bởi [ADR 007](007-BonRedisHaiCap-FourRedisTwoPairs.md). Hạ tầng đã chạy thử, gateway chưa có code
+- **Trạng thái:** Đã chốt; phần số lượng Redis được thay bởi [ADR 009](009-RedisRealtimeVaGame-RealtimeAndGameRedis.md), dev và test theo [ADR 008](008-BonRedisChoDev-FourRedisInDev.md). Hạ tầng đã chạy thử, gateway chưa có code
 
 ## Bối cảnh
 

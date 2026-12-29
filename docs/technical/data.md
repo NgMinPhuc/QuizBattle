@@ -261,7 +261,7 @@ Mỗi ngày một lần, `game-api` dọn `refresh_tokens`, `password_resets`, `
 
 Gateway lưu quyền chat ở `gw:perm:{channel}:{user}`. Centrifugo cũng lưu history và presence vào Redis, với tiền tố riêng.
 
-Bản deploy có hai cặp Redis, mỗi cặp một chính một phụ. Các khoá ở trên và quyền chat nằm ở cặp 1. Centrifugo chia kênh của nó vào cả hai cặp theo tên kênh. `game-api` và gateway hỏi Sentinel để biết Redis nào của cặp 1 đang là chính. Khi đổi vai, vài thay đổi cuối có thể mất, nên câu trả lời và điểm luôn lấy từ PostgreSQL.
+Các khoá của `game-api` nằm ở `redis-game`, chỉ `game-api` nối vào. Quyền chat và dữ liệu của Centrifugo nằm ở Redis của realtime, gồm hai chính và một phụ. Quyền chat ở Redis 1; kênh của Centrifugo được chia vào cả hai con theo tên. Bản deploy hỏi Sentinel để biết địa chỉ Redis chính hiện tại. Khi đổi vai hoặc `redis-game` chết, vài thay đổi cuối có thể mất, nên câu trả lời và điểm luôn lấy từ PostgreSQL.
 
 ## Lệnh báo tin
 

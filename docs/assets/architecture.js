@@ -1,8 +1,11 @@
 // Nguồn chung của mọi hình kiến trúc: docs/technical/realtime-map.html và docs/images/architecture.html.
 // Sửa ở đây rồi chạy: make diagrams NAME=architecture
-// Một sơ đồ duy nhất: toàn hệ thống bản deploy, mở cả hai Centrifugo ra xem bên trong
+// Toàn hệ thống bản deploy, mở cả hai Centrifugo ra xem bên trong. Có hai bản:
+// - thực tế (mặc định): 4 Redis, 1 PostgreSQL, đúng với compose.yaml
+// - mong muốn (?ban=mong-muon): 5 Redis, 2 PostgreSQL, chỉ để tham khảo, dự án không làm
+const WANT=new URLSearchParams(location.search).get('ban')=='mong-muon';
 const FR1=[[20,322,492,252,'Centrifugo 1'],[752,322,492,252,'Centrifugo 2']];
-const ZN1=[[20,632,492,120,'Cặp Redis 1'],[752,632,492,120,'Cặp Redis 2'],[20,846,1224,122,'Theo dõi hệ thống']];
+const ZN1=[...WANT?[[20,632,492,120,'Cặp Redis 1 · realtime'],[752,632,492,120,'Cặp Redis 2 · realtime']]:[[20,632,706,120,'Realtime'],[242,640,266,104,'Redis phụ'],[752,632,492,120,'Ảnh, video']],[20,846,1224,122,'Theo dõi hệ thống']];
 const VB1=[0,6,1264,1002];
 const NODES1={
 d1:[36,16,140,50,'Chi','phòng 7350','Người chơi phòng 7350, đang nối vào Centrifugo 1.'],
@@ -12,26 +15,38 @@ d2:[1088,16,140,50,'Dũng','phòng 7350','Người chơi phòng 7350, đang nố
 t:[36,108,1192,46,'Traefik','cửa vào duy nhất','Cửa vào duy nhất: WebSocket vào Centrifugo, /api vào game-api, còn lại vào web. Bỏ qua Centrifugo đang chết.'],
 w:[36,208,140,50,'web','trang React','Trả các file giao diện cho trình duyệt.'],
 a:[557,208,150,50,'game-api','luật chơi, điểm','Giữ thời gian, luật chơi và điểm. Không tin giờ hay điểm do trình duyệt gửi lên.'],
-g:[557,362,150,118,'Gateway','token, duyệt chat','Nơi duy nhất ngoài Centrifugo giữ khoá Centrifugo. Quyền chat được lưu trong Redis (đường này không vẽ).'],
+rg:[330,208,160,50,'Redis game','trạng thái ván','Chỉ game-api dùng: trạng thái ván, PIN, giới hạn số lần thử. Tách khỏi Redis của realtime để app khác không ảnh hưởng tới ván chơi. Không có bản phụ: chết thì Docker bật lại, đọc dữ liệu từ đĩa.'],
+g:[557,362,150,118,'Gateway','token, duyệt chat','Nơi duy nhất ngoài Centrifugo giữ khoá Centrifugo. Quyền chat được lưu ở Redis của realtime.'],
 p:[557,504,150,50,'PostgreSQL','dữ liệu, River','Tài khoản, bộ câu hỏi, ván chơi, điểm và hàng đợi River. Redis mất tin thì dữ liệu gốc vẫn ở đây.'],
 ml:[1088,208,140,50,'Gmail SMTP','gửi email','game-api gửi email xác nhận và link đặt lại mật khẩu qua đây. Dịch vụ ngoài.'],
 m:[557,632,150,50,'media-worker','ảnh, video','Lấy việc từ hàng đợi River trong PostgreSQL, xử lý bằng FFmpeg. Nhóm A, chưa có code.'],
 f:[557,712,150,50,'SeaweedFS','kho file','Giữ file gốc ở khu riêng tư, file đã xử lý ở khu công khai. Nhóm A, chưa có trong Compose.'],
-r1:[256,674,240,54,'Redis 1','chính · trạng thái ván, kênh','Giữ trạng thái ván, quyền chat và một phần kênh: lịch sử tin, ai online.'],
+r1:[256,674,240,54,'Redis 1','chính · quyền chat, kênh','Giữ quyền chat và một phần kênh: lịch sử tin, ai online.'],
 q1:[36,674,160,54,'Redis 1 phụ','chép theo','Chép theo Redis 1, lên thay khi Redis 1 chết.'],
-r2:[768,674,240,54,'Redis 2','chính · kênh','Giữ phần kênh còn lại: lịch sử tin, ai online. Centrifugo tự chia theo tên kênh, mỗi kênh chỉ nằm ở một cặp.'],
+r2:[768,674,240,54,'Redis 2','chính · kênh','Giữ phần kênh còn lại: lịch sử tin, ai online. Centrifugo tự chia theo tên kênh, mỗi kênh chỉ nằm ở một Redis chính.'],
 q2:[1068,674,160,54,'Redis 2 phụ','chép theo','Chép theo Redis 2, lên thay khi Redis 2 chết.'],
-s:[36,784,1192,46,'Sentinel','3 bản, canh cả bốn Redis','Ít nhất 2 bản đồng ý thì mới đổi Redis chính. Mỗi cặp đổi riêng. Câu hỏi không đi qua đây.'],
-ex:[36,882,200,50,'Exporter','Redis, PostgreSQL','redis_exporter và postgres_exporter cho Prometheus đọc số liệu của bốn Redis và PostgreSQL. Đường nối không vẽ.'],
+s:[36,784,1192,46,'Sentinel','3 bản, canh Redis của realtime','Ít nhất 2 bản đồng ý thì mới đổi Redis chính. Mỗi Redis chính đổi riêng. Câu hỏi không đi qua đây.'],
+ex:[36,882,200,50,'Exporter','Redis, PostgreSQL','redis_exporter và postgres_exporter cho Prometheus đọc số liệu của mọi Redis và PostgreSQL. Đường nối không vẽ.'],
 pm:[284,882,200,50,'Prometheus','số đo','Lấy số đo đều đặn, kể cả từ hai Centrifugo: số kết nối, tin mỗi giây, độ trễ.'],
 gf:[532,882,200,50,'Grafana','xem tất cả','Trang xem chung cho số đo, log và đường đi của yêu cầu.'],
 lk:[780,882,200,50,'Loki, Tempo','log, đường đi yêu cầu','Loki lưu log. Tempo lưu đường đi của một yêu cầu qua game-api và gateway.'],
 ot:[1028,882,200,50,'OpenTelemetry','nhận từ code','Collector nhận log và trace từ game-api, gateway rồi gửi sang Loki và Tempo. Đường nối từ code không vẽ.']};
+const PG='Tài khoản, bộ câu hỏi, ván chơi, điểm và hàng đợi River. Redis mất tin thì dữ liệu gốc vẫn ở đây.';
+Object.assign(NODES1,WANT?{
+p:[782,208,150,50,'PostgreSQL','của game',PG+' Chỉ game-api và media-worker dùng.'],
+p2:[557,504,150,50,'PostgreSQL','của realtime','Giữ lệnh báo tin chờ gửi của mọi app. Chỉ gateway ghi vào, Centrifugo lấy ra. App không nối thẳng vào đây.']
+}:{
+r1:[36,674,180,54,'Redis 1','chính · quyền chat',NODES1.r1[6]],
+r2:[534,674,180,54,'Redis 2','chính · kênh',NODES1.r2[6]],
+q1:[254,674,116,54,'Phần 1','chép Redis 1','Nửa đầu của container Redis phụ, chép theo Redis 1 và lên thay khi Redis 1 chết. Phải chia hai phần vì một Redis chỉ chép được theo một Redis chính.'],
+q2:[380,674,116,54,'Phần 2','chép Redis 2','Nửa sau của container Redis phụ, chép theo Redis 2 và lên thay khi Redis 2 chết.'],
+m:[780,674,190,54,'media-worker','ảnh, video',NODES1.m[6]],
+f:[1026,674,190,54,'SeaweedFS','kho file',NODES1.f[6]]});
 // Ô viền đứt: chưa có code hoặc là dịch vụ ngoài
-const LATER1=['w','a','ml','g','m','f'];
+const LATER1=[...WANT?['p2']:[],'w','a','ml','g','m','f'];
 // Chữ cố định cạnh đường nối
-const TEXT1=[[116,186,'giao diện'],[642,186,'/api'],[276,300,'WebSocket'],[1008,300,'WebSocket'],[642,300,'gRPC'],[24,996,'Ô viền đứt: chưa có code hoặc là dịch vụ ngoài. Đường nét đứt: làm sau. Gateway cũng dùng Redis 1, đường này không vẽ.']];
-const EDGES1={'d1-t':'M106 66V108','b1-t':'M266 66V108','b2-t':'M998 66V108','d2-t':'M1158 66V108','t-w':'M106 154V208','t-a':'M632 154V208','a-g':'M632 258V362','a-p':'M707 240H730V529H707','a-ml':'M707 224H1088','a-r1':'M557 240H534V701H496','p-m':'M632 554V632','m-f':'M632 682V712',
+const TEXT1=[[116,186,'giao diện'],[642,186,'/api'],[276,300,'WebSocket'],[1008,300,'WebSocket'],[642,300,'gRPC'],[24,996,'Ô viền đứt: chưa có code hoặc là dịch vụ ngoài. Đường nét đứt: làm sau.']];
+const EDGES1={'d1-t':'M106 66V108','b1-t':'M266 66V108','b2-t':'M998 66V108','d2-t':'M1158 66V108','t-w':'M106 154V208','t-a':'M632 154V208','a-g':'M632 258V362','a-p':'M707 240H730V529H707','a-ml':'M707 224H1088','a-rg':'M557 233H490','g-r1':'M557 470H534V701H496','p-m':'M632 554V632','m-f':'M632 682V712',
 'r1-q1':'M256 701H196','r2-q2':'M1008 701H1068','s-r1':'M376 784V728','s-q1':'M116 784V728','s-r2':'M888 784V728','s-q2':'M1148 784V728',
 'ex-pm':'M236 907H284','pm-gf':'M484 907H532','lk-gf':'M780 907H732','ot-lk':'M1028 907H980'};
 [['1',36,196,356],['2',1088,928,768]].forEach(([n,out,mid,inn])=>{const L=n=='1',m=mid+70,X=L?x=>x:x=>1264-x;
@@ -49,9 +64,18 @@ const EDGES1={'d1-t':'M106 66V108','b1-t':'M266 66V108','b2-t':'M998 66V108','d2
  e(`sa${n}-cf${n}`,[[356,457],[336,457]]);e(`c${n}-cf${n}`,[[266,408],[266,434]]);e(`cf${n}-en${n}`,[[266,480],[266,506]]);e(`en${n}-c${n}`,[[196,529],[186,529],[186,396],[196,396]]);
  e(`as${n}-cf${n}`,[[380,506],[320,480]]);e(`p-as${n}`,[[557,529],[496,529]]); EDGES1[`ob${n}-pm`]=L?'M36 529H8V952H384V932':'M1228 529H1256V952H384V932';
  });
-// Mỗi Centrifugo nối vào cả hai cặp Redis
+// Cả hai Centrifugo nối vào mọi Redis chính
 Object.assign(EDGES1,{'en1-r1':'M296 552V674','en2-r1':'M944 552V592H440V674','en1-r2':'M322 552V612H908V674','en2-r2':'M968 552V674',
 'en1-q1':'M216 552V622H160V674','en2-q1':'M1048 552V602H182V674','en1-q2':'M216 552V602H1124V674','en2-q2':'M1048 552V622H1148V674'});
+if(WANT){
+ Object.assign(EDGES1,{'a-p':'M707 240H782','a-ml':'M707 222H744V174H1158V208','p-m':'M857 258V292H730V657H707','g-p2':'M632 480V504','p2-as1':EDGES1['p-as1'],'p2-as2':EDGES1['p-as2']});
+ delete EDGES1['p-as1'];delete EDGES1['p-as2'];
+}else{
+ Object.assign(EDGES1,{'p-m':'M632 554V618H875V674','m-f':'M970 701H1026','g-r1':'M557 470H534V598H166V674',
+ 'en1-r1':'M206 552V674','en2-r1':'M944 552V584H126V674','en1-r2':'M322 552V610H580V674','en2-r2':'M968 552V598H660V674',
+ 'r1-q1':'M216 701H254','r2-q2':'M534 701H496','s-r1':'M126 784V728','s-q1':'M312 784V728','s-q2':'M438 784V728','s-r2':'M624 784V728',
+ 'en1-q1':'M296 552V674','en2-q1':'M1048 552V591H330V674','en1-q2':'M310 552V624H420V674','en2-q2':'M984 552V604H460V674'});
+}
 // Chỉ hiện khi Redis phụ đã lên thay
 const HID1=['en1-q1','en2-q1','en1-q2','en2-q2'];
 
@@ -82,7 +106,7 @@ function frames(fr,p,cls='fr',tc='frt'){for(const[x,y,w,h,n,c='']of fr){mk('rect
 
 // Nền của sơ đồ: khung, vùng và chữ cố định
 function base(p){frames(ZN1,p,'zn','znt');frames(FR1,p);for(const[x,y,t]of TEXT1)mk('text',{x,y,class:'lb'},p,t)}
-const later=k=>LATER1.includes(k)?'later':'',dash=k=>/^p-as/.test(k)?' ds':'';
+const later=k=>LATER1.includes(k)?'later':'',dash=k=>/^p2?-as/.test(k)?' ds':'';
 // Hình tĩnh cho PNG: không chuyển động nên có mũi tên
 function still(svg){svg.setAttribute('viewBox',VB1.join(' '));
  const mm=mk('marker',{id:'ar',viewBox:'0 0 10 10',refX:9,refY:5,markerWidth:5,markerHeight:5,orient:'auto'},mk('defs',{},svg));mk('path',{d:'M0 0L10 5L0 10z',style:'fill:var(--ln)'},mm);
