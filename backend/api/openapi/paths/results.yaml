@@ -1,0 +1,58 @@
+sessions-leaderboard:
+  parameters:
+    - { $ref: '../parameters.yaml#/SessionId' }
+  get:
+    tags: [results]
+    operationId: getLeaderboard
+    summary: Current ranking (members and host)
+    description: Not paginated, a session has at most 100 players. During a live question it shows the ranking after the previous question.
+    responses:
+      '200':
+        description: Players from first to last
+        content:
+          application/json:
+            schema: { $ref: '../schemas/results.yaml#/Leaderboard' }
+      '401': { $ref: '../responses.yaml#/Unauthenticated' }
+      '403': { $ref: '../responses.yaml#/Forbidden' }
+      '404': { $ref: '../responses.yaml#/SessionNotFound' }
+      default: { $ref: '../responses.yaml#/Error' }
+
+sessions-result:
+  parameters:
+    - { $ref: '../parameters.yaml#/SessionId' }
+  get:
+    tags: [results]
+    operationId: getResult
+    summary: Final result of an ended session (members and host)
+    responses:
+      '200':
+        description: Final ranking, and my own result when I played
+        content:
+          application/json:
+            schema: { $ref: '../schemas/results.yaml#/SessionResult' }
+      '401': { $ref: '../responses.yaml#/Unauthenticated' }
+      '403': { $ref: '../responses.yaml#/Forbidden' }
+      '404': { $ref: '../responses.yaml#/SessionNotFound' }
+      '409': { $ref: '../responses.yaml#/InvalidState' }
+      '410': { $ref: '../responses.yaml#/SessionOver' }
+      default: { $ref: '../responses.yaml#/Error' }
+
+sessions-report:
+  parameters:
+    - { $ref: '../parameters.yaml#/SessionId' }
+  get:
+    tags: [results]
+    operationId: getReport
+    summary: Statistics of an ended session (host)
+    responses:
+      '200':
+        description: The report
+        content:
+          application/json:
+            schema: { $ref: '../schemas/results.yaml#/SessionReport' }
+      '401': { $ref: '../responses.yaml#/Unauthenticated' }
+      '403': { $ref: '../responses.yaml#/Forbidden' }
+      '404': { $ref: '../responses.yaml#/SessionNotFound' }
+      '409': { $ref: '../responses.yaml#/InvalidState' }
+      '410': { $ref: '../responses.yaml#/SessionOver' }
+      default: { $ref: '../responses.yaml#/Error' }

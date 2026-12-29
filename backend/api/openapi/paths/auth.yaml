@@ -1,0 +1,166 @@
+register:
+  post:
+    tags: [auth]
+    operationId: register
+    summary: Create an account, log in and send the email confirmation link
+    description: Succeeds even when the confirmation email cannot be sent.
+    security: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: '../schemas/account.yaml#/RegisterRequest' }
+    responses:
+      '201': { $ref: '../responses.yaml#/LoggedIn' }
+      '400': { $ref: '../responses.yaml#/BadRequest' }
+      '409':
+        description: '`USERNAME_TAKEN`, or `EMAIL_TAKEN` when another account has confirmed this email'
+        content:
+          application/json:
+            schema: { $ref: '../schemas/errors.yaml#/ErrorResponse' }
+      default: { $ref: '../responses.yaml#/Error' }
+
+login:
+  post:
+    tags: [auth]
+    operationId: login
+    summary: Log in with username and password
+    security: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: '../schemas/account.yaml#/Credentials' }
+    responses:
+      '200': { $ref: '../responses.yaml#/LoggedIn' }
+      '401': { $ref: '../responses.yaml#/Unauthenticated' }
+      '403':
+        description: '`ACCOUNT_DELETED`: the password is right but the account is waiting to be erased. `details.restore_until` tells until when it can be restored.'
+        content:
+          application/json:
+            schema: { $ref: '../schemas/errors.yaml#/ErrorResponse' }
+      default: { $ref: '../responses.yaml#/Error' }
+
+refresh:
+  post:
+    tags: [auth]
+    operationId: refresh
+    summary: Exchange the refresh cookie for a new access token
+    security:
+      - refreshCookie: []
+    responses:
+      '200':
+        description: New access token. The refresh cookie is replaced.
+        headers:
+          Set-Cookie: { $ref: '../responses.yaml#/RefreshCookie' }
+        content:
+          application/json:
+            schema: { $ref: '../schemas/account.yaml#/AccessToken' }
+      '401': { $ref: '../responses.yaml#/Unauthenticated' }
+      default: { $ref: '../responses.yaml#/Error' }
+
+logout:
+  post:
+    tags: [auth]
+    operationId: logout
+    summary: Revoke this login and clear the refresh cookie
+    description: Succeeds when already logged out.
+    security:
+      - refreshCookie: []
+      - {}
+    responses:
+      '204': { description: Logged out }
+      default: { $ref: '../responses.yaml#/Error' }
+
+forgot-password:
+  post:
+    tags: [auth]
+    operationId: forgotPassword
+    summary: Send a password reset link
+    description: Always answers 202. A link is sent only when an account has confirmed this email.
+    security: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [email]
+            properties:
+              email: { $ref: '../schemas/account.yaml#/Email' }
+    responses:
+      '202': { description: Request accepted }
+      '400': { $ref: '../responses.yaml#/BadRequest' }
+      default: { $ref: '../responses.yaml#/Error' }
+
+reset-password:
+  post:
+    tags: [auth]
+    operationId: resetPassword
+    summary: Set a new password with the code from the link
+    description: Logs out every device.
+    security: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [token, new_password]
+            properties:
+              token: { $ref: '../schemas/account.yaml#/LinkToken' }
+              new_password: { $ref: '../schemas/account.yaml#/Password' }
+    responses:
+      '204': { description: Password changed }
+      '400':
+        description: '`VALIDATION_FAILED` or `RESET_TOKEN_INVALID`'
+        content:
+          application/json:
+            schema: { $ref: '../schemas/errors.yaml#/ErrorResponse' }
+      default: { $ref: '../responses.yaml#/Error' }
+
+verify-email:
+  post:
+    tags: [auth]
+    operationId: verifyEmail
+    summary: Confirm an email with the code from the link
+    description: Call it when the user presses the confirm button, not when the page opens.
+    security: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [token]
+            properties:
+              token: { $ref: '../schemas/account.yaml#/LinkToken' }
+    responses:
+      '204': { description: Email confirmed }
+      '400':
+        description: '`VALIDATION_FAILED` or `VERIFY_TOKEN_INVALID`'
+        content:
+          application/json:
+            schema: { $ref: '../schemas/errors.yaml#/ErrorResponse' }
+      '409':
+        description: '`EMAIL_TAKEN`: another account confirmed this email first'
+        content:
+          application/json:
+            schema: { $ref: '../schemas/errors.yaml#/ErrorResponse' }
+      default: { $ref: '../responses.yaml#/Error' }
+
+restore:
+  post:
+    tags: [auth]
+    operationId: restoreAccount
+    summary: Restore a deleted account within the restore period and log in
+    security: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: '../schemas/account.yaml#/Credentials' }
+    responses:
+      '200': { $ref: '../responses.yaml#/LoggedIn' }
+      '401': { $ref: '../responses.yaml#/Unauthenticated' }
+      default: { $ref: '../responses.yaml#/Error' }

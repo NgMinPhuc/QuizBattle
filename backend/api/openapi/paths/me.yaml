@@ -1,0 +1,124 @@
+me:
+  get:
+    tags: [me]
+    operationId: getMe
+    summary: My account
+    responses:
+      '200':
+        description: My account
+        content:
+          application/json:
+            schema: { $ref: '../schemas/account.yaml#/Me' }
+      '401': { $ref: '../responses.yaml#/Unauthenticated' }
+      default: { $ref: '../responses.yaml#/Error' }
+
+password:
+  post:
+    tags: [me]
+    operationId: changePassword
+    summary: Change my password
+    description: Logs out every other device.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [current_password, new_password]
+            properties:
+              current_password: { $ref: '../schemas/account.yaml#/PasswordAttempt' }
+              new_password: { $ref: '../schemas/account.yaml#/Password' }
+    responses:
+      '204': { description: Password changed }
+      '400': { $ref: '../responses.yaml#/WrongPassword' }
+      '401': { $ref: '../responses.yaml#/Unauthenticated' }
+      default: { $ref: '../responses.yaml#/Error' }
+
+email:
+  post:
+    tags: [me]
+    operationId: sendEmailVerification
+    summary: Resend the confirmation link, or change my email
+    description: |
+      Without `email`, sends a new link to the address waiting to be confirmed.
+      With a new `email`, `password` is required and the old address stays in use until the new one is confirmed.
+      A new link makes the previous one invalid.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              email: { $ref: '../schemas/account.yaml#/Email' }
+              password: { $ref: '../schemas/account.yaml#/PasswordAttempt' }
+    responses:
+      '202': { description: Link will be sent }
+      '400': { $ref: '../responses.yaml#/WrongPassword' }
+      '401': { $ref: '../responses.yaml#/Unauthenticated' }
+      '409':
+        description: '`EMAIL_TAKEN`, or `INVALID_STATE` when there is no address waiting to be confirmed'
+        content:
+          application/json:
+            schema: { $ref: '../schemas/errors.yaml#/ErrorResponse' }
+      default: { $ref: '../responses.yaml#/Error' }
+
+delete:
+  post:
+    tags: [me]
+    operationId: deleteAccount
+    summary: Delete my account, restorable for a limited time
+    description: Logs out every device and cancels live sessions I host that have not started.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [password]
+            properties:
+              password: { $ref: '../schemas/account.yaml#/PasswordAttempt' }
+    responses:
+      '204': { description: Account deleted }
+      '400': { $ref: '../responses.yaml#/WrongPassword' }
+      '401': { $ref: '../responses.yaml#/Unauthenticated' }
+      '409':
+        description: '`INVALID_STATE`: I am playing or hosting a live session that is running'
+        content:
+          application/json:
+            schema: { $ref: '../schemas/errors.yaml#/ErrorResponse' }
+      default: { $ref: '../responses.yaml#/Error' }
+
+history:
+  get:
+    tags: [me]
+    operationId: listMyHistory
+    summary: Ended sessions I played, newest first
+    parameters:
+      - { $ref: '../parameters.yaml#/Cursor' }
+      - { $ref: '../parameters.yaml#/Limit' }
+    responses:
+      '200':
+        description: One page of history
+        content:
+          application/json:
+            schema: { $ref: '../schemas/account.yaml#/HistoryPage' }
+      '401': { $ref: '../responses.yaml#/Unauthenticated' }
+      default: { $ref: '../responses.yaml#/Error' }
+
+sessions:
+  get:
+    tags: [me]
+    operationId: listMySessions
+    summary: Sessions I joined that have not ended
+    parameters:
+      - { $ref: '../parameters.yaml#/Cursor' }
+      - { $ref: '../parameters.yaml#/Limit' }
+    responses:
+      '200':
+        description: One page of sessions
+        content:
+          application/json:
+            schema: { $ref: '../schemas/sessions.yaml#/SessionPage' }
+      '401': { $ref: '../responses.yaml#/Unauthenticated' }
+      default: { $ref: '../responses.yaml#/Error' }

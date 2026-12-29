@@ -1,0 +1,71 @@
+# Results
+
+LeaderboardEntry:
+  type: object
+  required: [rank, user_id, nickname, score, correct_count, total_time_ms]
+  properties:
+    rank:
+      type: integer
+      description: Players with the same score and total time share a rank
+    user_id: { type: string, format: uuid }
+    nickname: { type: string }
+    score: { type: integer }
+    correct_count: { type: integer }
+    total_time_ms: { type: integer, format: int64 }
+
+Leaderboard:
+  type: object
+  required: [items]
+  properties:
+    items:
+      type: array
+      maxItems: 100
+      items: { $ref: '#/LeaderboardEntry' }
+
+PlayerResult:
+  type: object
+  required: [score, correct_count, question_count, rank]
+  properties:
+    score: { type: integer }
+    correct_count: { type: integer }
+    question_count: { type: integer }
+    rank:
+      type: integer
+      description: Provisional while an async session is still open
+
+SessionResult:
+  type: object
+  required: [session, leaderboard]
+  properties:
+    session: { $ref: 'sessions.yaml#/Session' }
+    leaderboard:
+      type: array
+      maxItems: 100
+      items: { $ref: '#/LeaderboardEntry' }
+    me: { $ref: '#/PlayerResult' }
+
+SessionReport:
+  type: object
+  required: [session, correct_rate, average_response_ms, completed_count, questions, players]
+  properties:
+    session: { $ref: 'sessions.yaml#/Session' }
+    correct_rate: { $ref: 'sessions.yaml#/Rate' }
+    average_response_ms: { type: integer }
+    completed_count:
+      type: integer
+      description: Players who stayed until the last question
+    questions:
+      type: array
+      maxItems: 50
+      items:
+        type: object
+        required: [position, content, correct_rate, average_response_ms]
+        properties:
+          position: { type: integer }
+          content: { type: string }
+          correct_rate: { $ref: 'sessions.yaml#/Rate' }
+          average_response_ms: { type: integer }
+    players:
+      type: array
+      maxItems: 100
+      items: { $ref: '#/LeaderboardEntry' }
