@@ -90,7 +90,7 @@ Tab cũ lỡ tin thì vẫn dừng khi lệnh kế tiếp của nó nhận `ACTI
 - **Gửi link xác nhận:** 3 lần mỗi giờ cho mỗi tài khoản, không tính lần gửi lúc đăng ký.
 - **Khôi phục, đổi email, xoá tài khoản:** nhập sai mật khẩu thì tính chung với đăng nhập sai.
 
-Ngưỡng theo IP để rộng vì cả lớp thường dùng chung một mạng. Địa chỉ IP chỉ lấy từ thông tin do Cloudflare Tunnel và Traefik gắn, không tin giá trị trình duyệt tự gửi.
+Ngưỡng theo IP để rộng vì cả lớp thường dùng chung một mạng. Địa chỉ IP chỉ lấy từ thông tin do Traefik gắn, không tin giá trị trình duyệt tự gửi.
 
 ## Chống gian lận
 

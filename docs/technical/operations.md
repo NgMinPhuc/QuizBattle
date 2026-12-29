@@ -129,12 +129,9 @@ Chỉ Traefik nhận yêu cầu từ ngoài. Trong Docker, địa chỉ khác l�
 
 ### Cho người ngoài truy cập
 
-Cloudflare Tunnel tạo một link HTTPS dẫn về Traefik, không cần mở cổng modem.
+Hiện chưa mở ra internet: Traefik chỉ nhận yêu cầu từ chính máy đang chạy. Khi cần mời người ngoài mới chọn cách mở, và cách đó phải có HTTPS.
 
-- **Hiện tại, chưa có tên miền:** dùng link tạm. Mỗi lần bật lại thì link đổi, tối đa 200 yêu cầu cùng lúc và không cam kết chạy ổn định. Chỉ dùng để demo.
-- **Khi cần link cố định:** mua một tên miền.
-
-Link tạm đổi thì các link đã gửi qua email trước đó không mở được nữa, người dùng phải xin link mới. Link đổi thì phải cập nhật `APP_URL`, rồi khởi động lại Centrifugo và `game-api`. Biến này dùng cho `allowed_origins`, link mời, link đặt lại mật khẩu và link xác nhận email. Phần tunnel là lệnh riêng, không nằm trong lệnh bật hệ thống; hệ thống vẫn chạy đủ trên máy khi không có tunnel.
+Địa chỉ web nằm trong `APP_URL`, dùng cho `allowed_origins`, link mời, link đặt lại mật khẩu và link xác nhận email. Đổi địa chỉ thì sửa `APP_URL` rồi khởi động lại Centrifugo và `game-api`; các link đã gửi trước đó không mở được nữa.
 
 Laptop phải cắm điện, tắt chế độ ngủ và có mạng. Laptop tắt thì web cũng ngừng.
 

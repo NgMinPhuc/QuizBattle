@@ -46,4 +46,4 @@
 - **Nhiều trận:** 50 trận cùng lúc, tức 1.000 kết nối, tăng dần trong vài phút. Đạt khi giữ được hai ngưỡng trên và không mất tin.
 - **Mạng xấu:** dùng Toxiproxy để cắt và làm chậm mạng, tắt thử một Centrifugo, Redis chính và gateway. Phần hạ tầng đã có `make failover-check`, xem [Vận hành](operations.md#thử-tắt-từng-service-của-bản-deploy).
 
-Bài 1.000 kết nối gọi thẳng vào Traefik trong mạng nội bộ, không qua link tạm của Cloudflare, vì link đó chỉ nhận 200 yêu cầu cùng lúc.
+Bài 1.000 kết nối gọi thẳng vào Traefik trong mạng nội bộ.
