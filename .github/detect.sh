@@ -20,9 +20,14 @@ if [ "$private" = false ] && [ "$actor" != 'dependabot[bot]' ]; then
     [ "$web" = false ] || echo javascript-typescript; } | json)
 fi
 
+# A Dockerfile can be written before its code; it only builds once the code exists.
+dockerfiles=$({ grep -E '(^|/)Dockerfile$' <<<"$files" || true; } \
+  | { [ "$backend" = true ] && cat || grep -v '^backend/' || true; } \
+  | { [ "$web" = true ] && cat || grep -v '^web/' || true; } | json)
+
 echo "backend=$backend"
 echo "integration=$integration"
 echo "web=$web"
 echo "e2e=$(has '^web/playwright\.config\.ts$')"
-echo "dockerfiles=$({ grep -E '(^|/)Dockerfile$' <<<"$files" || true; } | json)"
+echo "dockerfiles=$dockerfiles"
 echo "languages=$languages"
