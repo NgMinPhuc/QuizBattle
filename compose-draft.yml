@@ -11,10 +11,10 @@ services:
   traefik: { deploy: { resources: { limits: { cpus: "0.5", memory: 192M } } } }
   centrifugo-1: { deploy: { resources: { limits: { cpus: "1.0", memory: 192M } } } }
   centrifugo-2: { deploy: { resources: { limits: { cpus: "1.0", memory: 192M } } } }
-  redis: { deploy: { resources: { limits: { cpus: "0.5", memory: 96M } } } }
-  redis-replica: { deploy: { resources: { limits: { cpus: "0.5", memory: 96M } } } }
+  redis-1: { deploy: { resources: { limits: { cpus: "0.5", memory: 96M } } } }
   redis-2: { deploy: { resources: { limits: { cpus: "0.5", memory: 96M } } } }
-  redis-2-replica: { deploy: { resources: { limits: { cpus: "0.5", memory: 96M } } } }
+  redis-standby: { deploy: { resources: { limits: { cpus: "0.5", memory: 160M } } } }
+  redis-game: { deploy: { resources: { limits: { cpus: "0.5", memory: 96M } } } }
   sentinel-1: { deploy: { resources: { limits: { cpus: "0.25", memory: 32M } } } }
   sentinel-2: { deploy: { resources: { limits: { cpus: "0.25", memory: 32M } } } }
   sentinel-3: { deploy: { resources: { limits: { cpus: "0.25", memory: 32M } } } }

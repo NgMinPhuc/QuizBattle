@@ -10,7 +10,7 @@ x-logging: &logging
   driver: json-file
   options: { max-size: "10m", max-file: "5" }
 
-# Bốn Redis, chia thành hai cặp. Trong mỗi cặp, vai chính hay phụ do Sentinel đổi. File redis.conf nằm trong volume để Redis nhớ vai sau khi
+# Bốn Redis: realtime có hai chính và một phụ, game có một. Vai chính hay phụ ở realtime do Sentinel đổi. File redis.conf nằm trong volume để Redis nhớ vai sau khi
 # khởi động lại; chỉ tạo ở lần chạy đầu.
 x-redis: &redis
   image: redis:8-alpine
@@ -21,7 +21,6 @@ x-redis: &redis
     - |
       if [ ! -s /data/redis.conf ]; then
         echo "replica-announce-ip $$(hostname)" > /data/redis.conf
-        [ -z "$$FIRST_PRIMARY" ] || echo "replicaof $$FIRST_PRIMARY 6379" >> /data/redis.conf
       fi
       exec redis-server /data/redis.conf --appendonly yes --requirepass "$$REDISCLI_AUTH" --masterauth "$$REDISCLI_AUTH"
   restart: unless-stopped
@@ -47,7 +46,7 @@ x-sentinel: &sentinel
       f=/data/sentinel.conf
       [ -s $$f ] || printf 'sentinel resolve-hostnames yes\nsentinel announce-hostnames yes\n' > $$f
       sed -i '/^sentinel auth-pass/d' $$f
-      for pair in "quizbattle redis" "quizbattle-2 redis-2"; do
+      for pair in "quizbattle redis-1" "quizbattle-2 redis-2"; do
         set -- $$pair
         grep -q "^sentinel monitor $$1 " $$f || cat >> $$f <<EOF
       sentinel monitor $$1 $$2 6379 2
@@ -60,10 +59,9 @@ x-sentinel: &sentinel
   environment:
     REDIS_PASSWORD: ${REDIS_PASSWORD:?}
   depends_on:
-    redis: { condition: service_healthy }
-    redis-replica: { condition: service_healthy }
+    redis-1: { condition: service_healthy }
     redis-2: { condition: service_healthy }
-    redis-2-replica: { condition: service_healthy }
+    redis-standby: { condition: service_healthy }
   restart: unless-stopped
   logging: *logging
   deploy:
@@ -109,8 +107,8 @@ services:
       CENTRIFUGO_HTTP_API_KEY: ${CENTRIFUGO_API_KEY:?}
       CENTRIFUGO_ADMIN_PASSWORD: ${CENTRIFUGO_ADMIN_PASSWORD:?}
       CENTRIFUGO_ADMIN_SECRET: ${CENTRIFUGO_ADMIN_SECRET:?}
-      # Hai cặp Redis, cách nhau một dấu cách, thay cho địa chỉ trong config.yml. Centrifugo chia kênh vào hai cặp
-      # theo tên kênh, và hỏi Sentinel xem trong mỗi cặp Redis nào là chính. Cả hai Centrifugo đều nối vào cả hai cặp.
+      # Hai Redis chính, cách nhau một dấu cách. Centrifugo chia kênh vào hai con theo tên kênh, hỏi Sentinel để biết
+      # địa chỉ hiện tại. Cả hai Centrifugo đều nối vào cả hai con.
       CENTRIFUGO_ENGINE_REDIS_ADDRESS: >-
         redis+sentinel://:${REDIS_PASSWORD:?}@sentinel-1:26379?sentinel_master_name=quizbattle&addr=sentinel-2:26379&addr=sentinel-3:26379
         redis+sentinel://:${REDIS_PASSWORD:?}@sentinel-1:26379?sentinel_master_name=quizbattle-2&addr=sentinel-2:26379&addr=sentinel-3:26379
@@ -143,33 +141,20 @@ services:
   centrifugo-2: *centrifugo
 
   # =========================================================================
-  # 3. Realtime Engine & Live State (4 Redis chia hai cặp, 3 Sentinel)
+  # 3. Realtime Engine & Live State (4 Redis, 3 Sentinel)
   # =========================================================================
   # Tất cả nằm trên một máy: cứu được khi một container chết, không cứu được khi máy tắt.
-  # Cặp 1 (redis, redis-replica): trạng thái trận, quyền chat và một phần kênh Centrifugo.
-  redis:
+  # Ba con đầu của realtime: redis-1 giữ quyền chat và một phần kênh Centrifugo, redis-2 giữ phần kênh còn lại.
+  redis-1:
     <<: *redis
-    hostname: redis
+    hostname: redis-1
     environment:
       # redis-cli tự đăng nhập bằng biến này
       REDISCLI_AUTH: ${REDIS_PASSWORD:?}
-    # Tên chung của bốn Redis, để Prometheus tìm ra tất cả
+    # Tên chung của mọi Redis, để Prometheus tìm ra tất cả
     networks: { default: { aliases: [redis-nodes] } }
-    volumes: ["redis-data:/data"]
+    volumes: ["redis-1-data:/data"]
 
-  redis-replica:
-    <<: *redis
-    hostname: redis-replica
-    environment:
-      REDISCLI_AUTH: ${REDIS_PASSWORD:?}
-      # Chỉ dùng ở lần chạy đầu
-      FIRST_PRIMARY: redis
-    networks: { default: { aliases: [redis-nodes] } }
-    volumes: ["redis-replica-data:/data"]
-    depends_on:
-      redis: { condition: service_healthy }
-
-  # Cặp 2: phần kênh Centrifugo còn lại
   redis-2:
     <<: *redis
     hostname: redis-2
@@ -178,17 +163,54 @@ services:
     networks: { default: { aliases: [redis-nodes] } }
     volumes: ["redis-2-data:/data"]
 
-  redis-2-replica:
+  # Redis phụ chia hai phần, vì một Redis chỉ chép được theo một Redis chính:
+  # cổng 6379 chép redis-1, cổng 6380 chép redis-2. Một phần tắt thì cả container tắt để Docker bật lại.
+  redis-standby:
     <<: *redis
-    hostname: redis-2-replica
+    hostname: redis-standby
+    command:
+      - sh
+      - -c
+      - |
+        start() {
+          d=/data/$$1; mkdir -p $$d
+          if [ ! -s $$d/redis.conf ]; then
+            printf 'replica-announce-ip %s\nreplicaof %s 6379\n' "$$(hostname)" $$2 > $$d/redis.conf
+          fi
+          redis-server $$d/redis.conf --port $$1 --dir $$d --appendonly yes --requirepass "$$REDISCLI_AUTH" --masterauth "$$REDISCLI_AUTH" &
+        }
+        start 6379 redis-1; a=$$!
+        start 6380 redis-2; b=$$!
+        trap 'kill $$a $$b' TERM INT
+        while kill -0 $$a && kill -0 $$b; do sleep 1 & wait $$!; done 2>/dev/null
+        kill $$a $$b 2>/dev/null; wait $$a $$b
     environment:
       REDISCLI_AUTH: ${REDIS_PASSWORD:?}
-      # Chỉ dùng ở lần chạy đầu
-      FIRST_PRIMARY: redis-2
     networks: { default: { aliases: [redis-nodes] } }
-    volumes: ["redis-2-replica-data:/data"]
+    volumes: ["redis-standby-data:/data"]
     depends_on:
+      redis-1: { condition: service_healthy }
       redis-2: { condition: service_healthy }
+    deploy:
+      resources:
+        limits: { cpus: "2.0", memory: 1024M }
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -p 6379 ping | grep -q PONG && redis-cli -p 6380 ping | grep -q PONG"]
+      interval: 5s
+      start_interval: 1s
+      start_period: 60s
+
+  # Chỉ game-api dùng. Không có bản phụ, Sentinel không canh: chết thì Docker bật lại, đọc dữ liệu từ đĩa
+  redis-game:
+    <<: *redis
+    hostname: redis-game
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD:?}
+    networks: { default: { aliases: [redis-nodes] } }
+    volumes: ["redis-game-data:/data"]
+    deploy:
+      resources:
+        limits: { cpus: "1.0", memory: 256M }
 
   sentinel-1: { <<: *sentinel, volumes: ["sentinel-1-data:/data"] }
   sentinel-2: { <<: *sentinel, volumes: ["sentinel-2-data:/data"] }
@@ -262,8 +284,8 @@ services:
       CENTRIFUGO_API_KEY: ${CENTRIFUGO_API_KEY:?}
       CENTRIFUGO_HMAC_SECRET: ${CENTRIFUGO_HMAC_SECRET:?}
       CENTRIFUGO_SUB_HMAC_SECRET: ${CENTRIFUGO_SUB_HMAC_SECRET:?}
-      # Quyền chat nằm ở cặp Redis 1
-      REDIS_SENTINEL_ADDRS: &sentinels sentinel-1:26379,sentinel-2:26379,sentinel-3:26379
+      # Quyền chat nằm ở nhóm quizbattle (redis-1, lúc đổi vai là redis-standby)
+      REDIS_SENTINEL_ADDRS: sentinel-1:26379,sentinel-2:26379,sentinel-3:26379
       REDIS_SENTINEL_MASTER: quizbattle
       REDIS_PASSWORD: ${REDIS_PASSWORD:?}
     depends_on: *wait-sentinel
@@ -285,10 +307,8 @@ services:
     environment:
       APP_URL: ${APP_URL:?}
       GATEWAY_GRPC_ADDR: gateway:9090
-      # Trạng thái trận nằm ở cặp Redis 1
-      REDIS_SENTINEL_ADDRS: *sentinels
-      REDIS_SENTINEL_MASTER: quizbattle
-      REDIS_PASSWORD: ${REDIS_PASSWORD:?}
+      # Trạng thái trận, PIN, giới hạn số lần thử: Redis riêng, không qua Sentinel
+      REDIS_URL: redis://:${REDIS_PASSWORD:?}@redis-game:6379/0
       # Tài khoản này không sửa được cấu trúc bảng. Giữa các container luôn là cổng 5432, không phải POSTGRES_PORT
       DATABASE_URL: postgres://quiz_app_login:${POSTGRES_APP_PASSWORD:?}@postgres:5432/${POSTGRES_DB:?}?sslmode=disable
       POSTGRES_USE_PGBOUNCER: ${POSTGRES_USE_PGBOUNCER:-false}
@@ -298,6 +318,7 @@ services:
       POSTGRES_MAX_CONN_IDLE_TIME: ${POSTGRES_MAX_CONN_IDLE_TIME:-15m}
       POSTGRES_HEALTH_CHECK: ${POSTGRES_HEALTH_CHECK:-2m}
     depends_on:
+      redis-game: { condition: service_healthy }
       app-login: { condition: service_completed_successfully }
       gateway: { condition: service_healthy }
     restart: unless-stopped
@@ -416,10 +437,10 @@ services:
     restart: unless-stopped
     logging: *logging
     environment:
-      REDIS_ADDR: redis://redis:6379
+      REDIS_ADDR: redis://redis-1:6379
       REDIS_PASSWORD: ${REDIS_PASSWORD:?}
     depends_on:
-      redis: { condition: service_healthy }
+      redis-1: { condition: service_healthy }
     deploy:
       resources:
         limits: { cpus: "0.25", memory: 64M }
@@ -455,10 +476,10 @@ services:
         limits: { cpus: "0.5", memory: 512M }
 
 volumes:
-  redis-data:
-  redis-replica-data:
+  redis-1-data:
   redis-2-data:
-  redis-2-replica-data:
+  redis-standby-data:
+  redis-game-data:
   sentinel-1-data:
   sentinel-2-data:
   sentinel-3-data:
