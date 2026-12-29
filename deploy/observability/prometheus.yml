@@ -4,15 +4,23 @@ global:
   scrape_interval: 15s
 
 scrape_configs:
+  # Hỏi DNS của Docker nên tìm ra mọi bản đang chạy: dev có một Centrifugo và một Redis,
+  # bản deploy có hai Centrifugo và bốn Redis
   - job_name: centrifugo
-    static_configs:
-      - targets: ["centrifugo:8000"]
+    dns_sd_configs:
+      - { names: [centrifugo], type: A, port: 8000, refresh_interval: 15s }
   - job_name: postgres
     static_configs:
       - targets: ["postgres-exporter:9187"]
   - job_name: redis
-    static_configs:
-      - targets: ["redis-exporter:9121"]
+    metrics_path: /scrape
+    dns_sd_configs:
+      - { names: [redis-nodes], type: A, port: 6379, refresh_interval: 15s }
+    # Một redis-exporter đo hộ từng Redis
+    relabel_configs:
+      - { source_labels: [__address__], target_label: __param_target }
+      - { source_labels: [__param_target], target_label: instance }
+      - { target_label: __address__, replacement: "redis-exporter:9121" }
   - job_name: otel-collector
     static_configs:
       - targets: ["otel-collector:8888"]

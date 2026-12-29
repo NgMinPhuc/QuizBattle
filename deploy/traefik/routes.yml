@@ -1,4 +1,4 @@
-# Đường dẫn nào vào service nào. Thêm /api và / khi có game-api và web.
+# Đường dẫn nào vào service nào. game-api và web chưa chạy thì /api và / báo lỗi 502.
 http:
   routers:
     # Chỉ mở WebSocket. API và trang quản trị của Centrifugo không ra ngoài.
@@ -6,9 +6,28 @@ http:
       rule: "Path(`/connection/websocket`)"
       entryPoints: [web]
       service: centrifugo
+    api:
+      rule: "PathPrefix(`/api/`)"
+      entryPoints: [web]
+      service: game-api
+    web:
+      rule: "PathPrefix(`/`)"
+      entryPoints: [web]
+      service: web
 
   services:
     centrifugo:
       loadBalancer:
         servers:
-          - url: "http://centrifugo:8000"
+          - url: "http://centrifugo-1:8000"
+          - url: "http://centrifugo-2:8000"
+        # Bản nào không trả lời thì bỏ qua cho tới khi khoẻ lại
+        healthCheck: { path: /health, interval: 2s, timeout: 1s }
+    game-api:
+      loadBalancer:
+        servers:
+          - url: "http://game-api:8080"
+    web:
+      loadBalancer:
+        servers:
+          - url: "http://web:8080"

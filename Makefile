@@ -38,12 +38,12 @@ define start_stopped
 endef
 
 .DEFAULT_GOAL := help
-.PHONY: help env up ui obs start start-up start-ui start-obs stop stop-up stop-ui stop-obs down clean migrate test-up test-migrate test-check test-down restart ps logs health psql redis listen send wireframe db-html diagrams
+.PHONY: help env up ui obs start start-up start-ui start-obs stop stop-up stop-ui stop-obs down clean migrate test-up test-migrate test-check test-down failover-check failover-down restart ps logs health psql redis listen send wireframe db-html diagrams
 
 # Dòng "##@ Tên" mở một nhóm mới, "lệnh: ## mô tả" là một dòng trong nhóm
 help:
 	@awk -F ':.*## ' '/^##@ /{printf "\n%s\n", substr($$0, 5)} \
-		/^[a-z-]+:.*## /{printf "  make %-12s %s\n", $$1, $$2}' $(firstword $(MAKEFILE_LIST))
+		/^[a-z-]+:.*## /{printf "  make %-14s %s\n", $$1, $$2}' $(firstword $(MAKEFILE_LIST))
 
 ##@ Bật (dev), từng service cách nhau 1 phút; thêm GAP=0 để bật nhanh
 
@@ -151,6 +151,13 @@ test-up: ## Bật môi trường test, cổng riêng
 
 test-migrate: ## Tạo hoặc cập nhật bảng của test
 	$(TEST) run --rm migrate
+
+# Chạy trên chính compose.yaml, tên project, cổng và khoá riêng
+failover-check: ## Bản deploy có sống khi mất một Centrifugo hoặc Redis chính không
+	@node deploy/check-failover.mjs
+
+failover-down: ## XOÁ dữ liệu của failover-check
+	APP_URL=http://localhost docker compose -p quizbattle-failover --env-file deploy/test.env down -v
 
 test-down: ## Tắt test và XOÁ dữ liệu test
 	$(TEST) down -v

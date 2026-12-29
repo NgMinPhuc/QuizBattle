@@ -2,7 +2,8 @@
 name: quizbattle-dev
 
 # CPU và RAM của mỗi service đặt cho MacBook i5 4 nhân, 8 GB, Docker được cấp 2,9 GB: tổng trần RAM 2,1 GB.
-# Giới hạn của máy deploy nằm ở compose.yaml.
+# Dòng "# Ubuntu:" là số đề xuất cho ThinkPad 16 luồng, 16 GB, chưa đo. Dev trên máy đó thì chép số vào dòng limits,
+# đừng commit phần đổi này. Bản deploy dùng số trong compose.yaml.
 
 services:
   # =========================================================================
@@ -11,9 +12,14 @@ services:
   redis:
     image: redis:8-alpine
     # AOF: trận đang chạy còn nguyên khi Redis khởi động lại
-    command: redis-server --appendonly yes
-    ports: ["127.0.0.1:${REDIS_PORT:-6379}:6379"]
+    command: ["redis-server", "--appendonly", "yes", "--databases", "16", "--requirepass", "${REDIS_PASSWORD:?}"]
+    environment:
+      # redis-cli tự đăng nhập bằng biến này: healthcheck, make redis
+      REDISCLI_AUTH: ${REDIS_PASSWORD:?}
+    ports: ["127.0.0.1:${REDIS_PORT:?}:6379"]
     volumes: ["redis-data:/data"]
+    # Tên Prometheus dùng để tìm Redis, giống compose.yaml
+    networks: { default: { aliases: [redis-nodes] } }
     restart: no
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
@@ -23,6 +29,7 @@ services:
     deploy:
       resources:
         reservations: { cpus: "0.1", memory: 64M }
+        # Ubuntu: { cpus: "2.0", memory: 1G }
         limits: { cpus: "1.0", memory: 128M }
 
   # =========================================================================
@@ -37,8 +44,12 @@ services:
       CENTRIFUGO_HTTP_API_KEY: ${CENTRIFUGO_API_KEY:?}
       CENTRIFUGO_ADMIN_PASSWORD: ${CENTRIFUGO_ADMIN_PASSWORD:?}
       CENTRIFUGO_ADMIN_SECRET: ${CENTRIFUGO_ADMIN_SECRET:?}
+      CENTRIFUGO_ENGINE_REDIS_PASSWORD: ${REDIS_PASSWORD:?}
+      # Hàng chờ tin Redis gửi tới mà chưa kịp xử lý, tính bằng byte. Đầy thì tin mới bị bỏ. Chỉ đổi sau khi thử tải
+      CENTRIFUGO_ENGINE_REDIS_PUB_SUB_QUEUE_MAX_SIZE: ${CENTRIFUGO_PUB_SUB_QUEUE_MAX_SIZE:-67108864}
       CENTRIFUGO_PROMETHEUS_ENABLED: "true"
       CENTRIFUGO_CHANNEL_PROXY_PUBLISH_ENDPOINT: http://host.docker.internal:${GATEWAY_HTTP_PORT:-8081}/publish
+      CENTRIFUGO_PUB_SUB_QUEUE_MAX_SIZE: ${CENTRIFUGO_PUB_SUB_QUEUE_MAX_SIZE:-67108864}
     # Ubuntu không có sẵn host.docker.internal như Docker Desktop trên Mac
     extra_hosts: ["host.docker.internal:host-gateway"]
     ports: ["127.0.0.1:${CENTRIFUGO_PORT:-8000}:8000"]
@@ -53,6 +64,7 @@ services:
     deploy:
       resources:
         reservations: { cpus: "0.1", memory: 64M }
+        # Ubuntu: { cpus: "6.0", memory: 1536M }
         limits: { cpus: "2.0", memory: 192M }
 
   # =========================================================================
@@ -75,6 +87,7 @@ services:
     deploy:
       resources:
         reservations: { cpus: "0.1", memory: 96M }
+        # Ubuntu: { cpus: "6.0", memory: 3G }
         limits: { cpus: "2.0", memory: 256M }
 
   # =========================================================================
@@ -85,7 +98,7 @@ services:
     image: migrate/migrate:v4.20.1
     profiles: [tools]
     # Tài khoản đi qua biến PG*, nên mật khẩu có ký tự đặc biệt vẫn dùng được
-    entrypoint: ["migrate", "-path", "/migrations", "-database", "postgres://postgres:5432/?sslmode=disable"]
+    entrypoint: ["migrate", "-path", "/migrations", "-database", "postgres://postgres:${MIGRATION_DB_PORT:-5432}/?sslmode=disable"]
     command: ["up"]
     environment:
       PGUSER: ${POSTGRES_USER:?}
@@ -114,6 +127,7 @@ services:
       start_period: 60s
     deploy:
       resources:
+        # Ubuntu: { cpus: "0.25", memory: 64M }
         limits: { cpus: "0.25", memory: 64M }
 
   redisinsight:
@@ -123,6 +137,7 @@ services:
       RI_REDIS_HOST: redis
       RI_REDIS_PORT: "6379"
       RI_REDIS_ALIAS: quizbattle-dev
+      RI_REDIS_PASSWORD: ${REDIS_PASSWORD:?}
     ports: ["127.0.0.1:5540:5540"]
     volumes: ["redisinsight-data:/data"]
     depends_on:
@@ -134,6 +149,7 @@ services:
       start_period: 60s
     deploy:
       resources:
+        # Ubuntu: { cpus: "0.5", memory: 512M }
         limits: { cpus: "0.5", memory: 256M }
 
   # =========================================================================
@@ -159,6 +175,7 @@ services:
       start_period: 60s
     deploy:
       resources:
+        # Ubuntu: { cpus: "0.75", memory: 1G }
         limits: { cpus: "0.5", memory: 256M }
 
   loki:
@@ -175,6 +192,7 @@ services:
       start_period: 60s
     deploy:
       resources:
+        # Ubuntu: { cpus: "0.5", memory: 768M }
         limits: { cpus: "0.5", memory: 192M }
 
   tempo:
@@ -191,6 +209,7 @@ services:
       start_period: 60s
     deploy:
       resources:
+        # Ubuntu: { cpus: "0.5", memory: 768M }
         limits: { cpus: "0.5", memory: 192M }
 
   # Ba service dưới không có healthcheck vì image không có shell; Prometheus báo khi chúng chết
@@ -202,6 +221,7 @@ services:
     volumes: ["./observability/otel-collector.yml:/etc/otelcol/config.yml:ro"]
     deploy:
       resources:
+        # Ubuntu: { cpus: "0.5", memory: 512M }
         limits: { cpus: "0.25", memory: 96M }
 
   postgres-exporter:
@@ -215,6 +235,7 @@ services:
       postgres: { condition: service_healthy }
     deploy:
       resources:
+        # Ubuntu: { cpus: "0.25", memory: 64M }
         limits: { cpus: "0.1", memory: 64M }
 
   redis-exporter:
@@ -222,10 +243,12 @@ services:
     profiles: [obs]
     environment:
       REDIS_ADDR: redis://redis:6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?}
     depends_on:
       redis: { condition: service_healthy }
     deploy:
       resources:
+        # Ubuntu: { cpus: "0.25", memory: 64M }
         limits: { cpus: "0.1", memory: 32M }
 
   grafana:
@@ -255,6 +278,7 @@ services:
       start_period: 600s
     deploy:
       resources:
+        # Ubuntu: { cpus: "0.5", memory: 512M }
         limits: { cpus: "1.5", memory: 384M }
 
 volumes:

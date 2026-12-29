@@ -1,5 +1,5 @@
 # Bản prod, chạy bằng `docker compose up -d`. Khi viết code thì dùng `make up`.
-# Chưa có migration, gateway, game-api và web: thêm vào khi từng phần có code.
+# gateway, game-api và web chưa có code nên nằm trong profile local-app, chưa chạy.
 #
 # Giới hạn đặt cho máy deploy: ThinkPad E14 Gen 7, 16 luồng, 16 GB RAM, Ubuntu.
 # Đây là trần, không phải phần giữ riêng: tổng CPU được vượt 16 luồng, tổng RAM thì không vượt 13 GB.
@@ -10,6 +10,71 @@ x-logging: &logging
   driver: json-file
   options: { max-size: "10m", max-file: "5" }
 
+# Bốn Redis, chia thành hai cặp. Trong mỗi cặp, vai chính hay phụ do Sentinel đổi. File redis.conf nằm trong volume để Redis nhớ vai sau khi
+# khởi động lại; chỉ tạo ở lần chạy đầu.
+x-redis: &redis
+  image: redis:8-alpine
+  user: redis
+  command:
+    - sh
+    - -c
+    - |
+      if [ ! -s /data/redis.conf ]; then
+        echo "replica-announce-ip $$(hostname)" > /data/redis.conf
+        [ -z "$$FIRST_PRIMARY" ] || echo "replicaof $$FIRST_PRIMARY 6379" >> /data/redis.conf
+      fi
+      exec redis-server /data/redis.conf --appendonly yes --requirepass "$$REDISCLI_AUTH" --masterauth "$$REDISCLI_AUTH"
+  restart: unless-stopped
+  logging: *logging
+  deploy:
+    resources:
+      limits: { cpus: "2.0", memory: 512M }
+  healthcheck:
+    test: ["CMD", "redis-cli", "ping"]
+    interval: 5s
+    start_interval: 1s
+    start_period: 60s
+
+# Sentinel tự ghi lại file cấu hình khi đổi Redis chính, nên file cũng nằm trong volume.
+# Quá 5 giây không trả lời thì coi là chết; cần 2 trên 3 Sentinel đồng ý.
+x-sentinel: &sentinel
+  image: redis:8-alpine
+  user: redis
+  command:
+    - sh
+    - -c
+    - |
+      f=/data/sentinel.conf
+      [ -s $$f ] || printf 'sentinel resolve-hostnames yes\nsentinel announce-hostnames yes\n' > $$f
+      sed -i '/^sentinel auth-pass/d' $$f
+      for pair in "quizbattle redis" "quizbattle-2 redis-2"; do
+        set -- $$pair
+        grep -q "^sentinel monitor $$1 " $$f || cat >> $$f <<EOF
+      sentinel monitor $$1 $$2 6379 2
+      sentinel down-after-milliseconds $$1 5000
+      sentinel failover-timeout $$1 10000
+      EOF
+        echo "sentinel auth-pass $$1 $$REDIS_PASSWORD" >> $$f
+      done
+      exec redis-sentinel $$f
+  environment:
+    REDIS_PASSWORD: ${REDIS_PASSWORD:?}
+  depends_on:
+    redis: { condition: service_healthy }
+    redis-replica: { condition: service_healthy }
+    redis-2: { condition: service_healthy }
+    redis-2-replica: { condition: service_healthy }
+  restart: unless-stopped
+  logging: *logging
+  deploy:
+    resources:
+      limits: { cpus: "0.25", memory: 64M }
+  healthcheck:
+    test: ["CMD-SHELL", "for m in quizbattle quizbattle-2; do redis-cli -p 26379 sentinel ckquorum $$m | grep -q '^OK' || exit 1; done"]
+    interval: 5s
+    start_interval: 1s
+    start_period: 60s
+
 services:
   # =========================================================================
   # 1. Edge Ingress (Traefik)
@@ -19,8 +84,8 @@ services:
     # Chỉ mở trên máy; người ngoài vào qua Cloudflare Tunnel
     ports: ["127.0.0.1:${HTTP_PORT:-80}:80"]
     volumes: ["./deploy/traefik:/etc/traefik:ro"]
-    depends_on:
-      centrifugo: { condition: service_healthy }
+    # Không chờ khoẻ: một Centrifugo hỏng thì web vẫn phải vào được qua bản còn lại
+    depends_on: [centrifugo-1, centrifugo-2]
     restart: unless-stopped
     logging: *logging
     deploy:
@@ -29,11 +94,13 @@ services:
     healthcheck:
       test: ["CMD", "traefik", "healthcheck"]
       interval: 5s
+      start_interval: 1s
+      start_period: 60s
 
   # =========================================================================
-  # 2. Realtime Server (Centrifugo)
+  # 2. Realtime Server (Centrifugo, 2 bản giống nhau)
   # =========================================================================
-  centrifugo:
+  centrifugo-1: &centrifugo
     image: centrifugo/centrifugo:v6.10.6
     command: centrifugo -c /centrifugo/config.yml
     environment:
@@ -42,36 +109,90 @@ services:
       CENTRIFUGO_HTTP_API_KEY: ${CENTRIFUGO_API_KEY:?}
       CENTRIFUGO_ADMIN_PASSWORD: ${CENTRIFUGO_ADMIN_PASSWORD:?}
       CENTRIFUGO_ADMIN_SECRET: ${CENTRIFUGO_ADMIN_SECRET:?}
+      # Hai cặp Redis, cách nhau một dấu cách, thay cho địa chỉ trong config.yml. Centrifugo chia kênh vào hai cặp
+      # theo tên kênh, và hỏi Sentinel xem trong mỗi cặp Redis nào là chính. Cả hai Centrifugo đều nối vào cả hai cặp.
+      CENTRIFUGO_ENGINE_REDIS_ADDRESS: >-
+        redis+sentinel://:${REDIS_PASSWORD:?}@sentinel-1:26379?sentinel_master_name=quizbattle&addr=sentinel-2:26379&addr=sentinel-3:26379
+        redis+sentinel://:${REDIS_PASSWORD:?}@sentinel-1:26379?sentinel_master_name=quizbattle-2&addr=sentinel-2:26379&addr=sentinel-3:26379
+      # Redis phụ có thể thiếu vài tin cuối, nên khi đổi Redis thì trình duyệt lấy lại trạng thái hiện tại
+      CENTRIFUGO_ENGINE_REDIS_DETECT_LOST_WRITES: "true"
+      # Prometheus lấy số ở /metrics; Traefik không mở đường này ra ngoài
+      CENTRIFUGO_PROMETHEUS_ENABLED: "true"
       # Hai giá trị khác dev, ghi đè config.yml
       CENTRIFUGO_CLIENT_ALLOWED_ORIGINS: ${APP_URL:?}
       CENTRIFUGO_CHANNEL_PROXY_PUBLISH_ENDPOINT: http://gateway:8081/publish
+      CENTRIFUGO_ENGINE_REDIS_PUB_SUB_QUEUE_MAX_SIZE: ${CENTRIFUGO_PUB_SUB_QUEUE_MAX_SIZE:-67108864}
     volumes: ["./deploy/centrifugo/config.yml:/centrifugo/config.yml:ro"]
-    depends_on:
-      redis: { condition: service_healthy }
+    # Tên chung của hai bản, để Prometheus tìm ra cả hai
+    networks: { default: { aliases: [centrifugo] } }
+    depends_on: &wait-sentinel
+      sentinel-1: { condition: service_healthy }
+      sentinel-2: { condition: service_healthy }
+      sentinel-3: { condition: service_healthy }
     restart: unless-stopped
     logging: *logging
     deploy:
       resources:
-        limits: { cpus: "6.0", memory: 1536M }
+        limits: { cpus: "3.0", memory: 768M }
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8000/health"]
       interval: 5s
+      start_interval: 1s
+      start_period: 60s
+
+  centrifugo-2: *centrifugo
 
   # =========================================================================
-  # 3. Realtime Engine & Live State (Redis)
+  # 3. Realtime Engine & Live State (4 Redis chia hai cặp, 3 Sentinel)
   # =========================================================================
+  # Tất cả nằm trên một máy: cứu được khi một container chết, không cứu được khi máy tắt.
+  # Cặp 1 (redis, redis-replica): trạng thái trận, quyền chat và một phần kênh Centrifugo.
   redis:
-    image: redis:8-alpine
-    command: redis-server --appendonly yes
+    <<: *redis
+    hostname: redis
+    environment:
+      # redis-cli tự đăng nhập bằng biến này
+      REDISCLI_AUTH: ${REDIS_PASSWORD:?}
+    # Tên chung của bốn Redis, để Prometheus tìm ra tất cả
+    networks: { default: { aliases: [redis-nodes] } }
     volumes: ["redis-data:/data"]
-    restart: unless-stopped
-    logging: *logging
-    deploy:
-      resources:
-        limits: { cpus: "2.0", memory: 1G }
-    healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
-      interval: 5s
+
+  redis-replica:
+    <<: *redis
+    hostname: redis-replica
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD:?}
+      # Chỉ dùng ở lần chạy đầu
+      FIRST_PRIMARY: redis
+    networks: { default: { aliases: [redis-nodes] } }
+    volumes: ["redis-replica-data:/data"]
+    depends_on:
+      redis: { condition: service_healthy }
+
+  # Cặp 2: phần kênh Centrifugo còn lại
+  redis-2:
+    <<: *redis
+    hostname: redis-2
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD:?}
+    networks: { default: { aliases: [redis-nodes] } }
+    volumes: ["redis-2-data:/data"]
+
+  redis-2-replica:
+    <<: *redis
+    hostname: redis-2-replica
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD:?}
+      # Chỉ dùng ở lần chạy đầu
+      FIRST_PRIMARY: redis-2
+    networks: { default: { aliases: [redis-nodes] } }
+    volumes: ["redis-2-replica-data:/data"]
+    depends_on:
+      redis-2: { condition: service_healthy }
+
+  sentinel-1: { <<: *sentinel, volumes: ["sentinel-1-data:/data"] }
+  sentinel-2: { <<: *sentinel, volumes: ["sentinel-2-data:/data"] }
+  sentinel-3: { <<: *sentinel, volumes: ["sentinel-3-data:/data"] }
 
   # =========================================================================
   # 4. Database (PostgreSQL)
@@ -94,6 +215,255 @@ services:
       # Lần đầu phải tạo database, máy nặng có thể mất hơn 25 giây
       start_period: 120s
 
+  # =========================================================================
+  # 5. Database Setup (migration, tài khoản của game-api)
+  # =========================================================================
+  # Từ đây xuống chỉ chạy khi gọi: docker compose --profile local-app up -d --build
+  # Khi game-api, gateway và web có code thì bỏ các dòng `profiles` để chúng luôn chạy.
+  migrate:
+    image: migrate/migrate:v4.20.1
+    profiles: [local-app]
+    entrypoint: ["migrate", "-path", "/migrations", "-database", "postgres://postgres:${MIGRATION_DB_PORT:-5432}/?sslmode=disable"]
+    command: ["up"]
+    environment: &db-owner
+      PGUSER: ${POSTGRES_USER:?}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?}
+      PGDATABASE: ${POSTGRES_DB:?}
+    volumes: ["./backend/migrations:/migrations:ro"]
+    depends_on:
+      postgres: { condition: service_healthy }
+    logging: *logging
+
+  app-login:
+    image: postgres:17-alpine
+    profiles: [local-app]
+    command: ["psql", "-h", "postgres", "-q", "-v", "ON_ERROR_STOP=1", "-f", "/app-login.sql"]
+    environment:
+      <<: *db-owner
+      POSTGRES_APP_PASSWORD: ${POSTGRES_APP_PASSWORD:?}
+    volumes: ["./deploy/app-login.sql:/app-login.sql:ro"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    logging: *logging
+
+  # =========================================================================
+  # 6. Application (gateway, game-api, web)
+  # =========================================================================
+  # Không mở cổng nào ra máy: mọi yêu cầu đi qua Traefik
+  gateway:
+    image: &backend-image ghcr.io/ngminphuc/quizbattle-backend:${APP_VERSION:-dev}
+    build: &backend-build { context: ., dockerfile: backend/Dockerfile }
+    profiles: [local-app]
+    command: ["gateway"]
+    # Chỉ service này (và Centrifugo) được nhận khoá Centrifugo
+    environment:
+      # Gọi bản đầu trước, lỗi thì gọi bản sau. Mỗi tin chỉ gửi vào một bản, Redis báo cho cả hai
+      CENTRIFUGO_API_URLS: http://centrifugo-1:8000/api,http://centrifugo-2:8000/api
+      CENTRIFUGO_API_KEY: ${CENTRIFUGO_API_KEY:?}
+      CENTRIFUGO_HMAC_SECRET: ${CENTRIFUGO_HMAC_SECRET:?}
+      CENTRIFUGO_SUB_HMAC_SECRET: ${CENTRIFUGO_SUB_HMAC_SECRET:?}
+      # Quyền chat nằm ở cặp Redis 1
+      REDIS_SENTINEL_ADDRS: &sentinels sentinel-1:26379,sentinel-2:26379,sentinel-3:26379
+      REDIS_SENTINEL_MASTER: quizbattle
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?}
+    depends_on: *wait-sentinel
+    restart: unless-stopped
+    logging: *logging
+    deploy:
+      resources:
+        limits: { cpus: "2.0", memory: 512M }
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8081/healthz"]
+      interval: 5s
+
+  game-api:
+    image: *backend-image
+    build: *backend-build
+    profiles: [local-app]
+    command: ["game-api"]
+    # Khi viết đăng nhập và email thì thêm JWT_SECRET, SMTP_*
+    environment:
+      APP_URL: ${APP_URL:?}
+      GATEWAY_GRPC_ADDR: gateway:9090
+      # Trạng thái trận nằm ở cặp Redis 1
+      REDIS_SENTINEL_ADDRS: *sentinels
+      REDIS_SENTINEL_MASTER: quizbattle
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?}
+      # Tài khoản này không sửa được cấu trúc bảng. Giữa các container luôn là cổng 5432, không phải POSTGRES_PORT
+      DATABASE_URL: postgres://quiz_app_login:${POSTGRES_APP_PASSWORD:?}@postgres:5432/${POSTGRES_DB:?}?sslmode=disable
+      POSTGRES_USE_PGBOUNCER: ${POSTGRES_USE_PGBOUNCER:-false}
+      POSTGRES_MAX_CONNS: ${POSTGRES_MAX_CONNS:-25}
+      POSTGRES_MIN_CONNS: ${POSTGRES_MIN_CONNS:-10}
+      POSTGRES_MAX_CONN_LIFETIME: ${POSTGRES_MAX_CONN_LIFETIME:-15m}
+      POSTGRES_MAX_CONN_IDLE_TIME: ${POSTGRES_MAX_CONN_IDLE_TIME:-15m}
+      POSTGRES_HEALTH_CHECK: ${POSTGRES_HEALTH_CHECK:-2m}
+    depends_on:
+      app-login: { condition: service_completed_successfully }
+      gateway: { condition: service_healthy }
+    restart: unless-stopped
+    logging: *logging
+    deploy:
+      resources:
+        limits: { cpus: "4.0", memory: 1G }
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
+      interval: 5s
+
+  web:
+    image: ghcr.io/ngminphuc/quizbattle-web:${APP_VERSION:-dev}
+    build: { context: ., dockerfile: web/Dockerfile }
+    profiles: [local-app]
+    restart: unless-stopped
+    logging: *logging
+    deploy:
+      resources:
+        limits: { cpus: "0.5", memory: 128M }
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
+      interval: 5s
+
+  # =========================================================================
+  # 7. Observability (Prometheus, Loki, Tempo, OpenTelemetry Collector, Grafana)
+  # =========================================================================
+  # Chỉ chạy khi gọi: docker compose --profile obs up -d
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    profiles: [obs]
+    restart: unless-stopped
+    logging: *logging
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=7d
+    volumes:
+      - ./deploy/observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9090/-/ready"]
+      interval: 30s
+      start_interval: 2s
+      start_period: 60s
+    deploy:
+      resources:
+        limits: { cpus: "0.75", memory: 1G }
+
+  loki:
+    image: grafana/loki:3.7.11
+    profiles: [obs]
+    restart: unless-stopped
+    logging: *logging
+    command: ["-config.file=/etc/loki/config.yml"]
+    volumes:
+      - ./deploy/observability/loki.yml:/etc/loki/config.yml:ro
+      - loki-data:/loki
+    healthcheck:
+      test: ["CMD", "/usr/bin/loki", "-health"]
+      interval: 30s
+      start_interval: 2s
+      start_period: 60s
+    deploy:
+      resources:
+        limits: { cpus: "0.5", memory: 768M }
+
+  tempo:
+    image: grafana/tempo:3.1.2
+    profiles: [obs]
+    restart: unless-stopped
+    logging: *logging
+    command: ["-config.file=/etc/tempo.yml"]
+    volumes:
+      - ./deploy/observability/tempo.yml:/etc/tempo.yml:ro
+      - tempo-data:/var/tempo
+    healthcheck:
+      test: ["CMD", "/tempo", "-health"]
+      interval: 30s
+      start_interval: 2s
+      start_period: 60s
+    deploy:
+      resources:
+        limits: { cpus: "0.5", memory: 768M }
+
+  # Ba service dưới không có healthcheck vì image không có shell; Prometheus báo khi chúng chết
+  otel-collector:
+    image: otel/opentelemetry-collector:0.167.0
+    profiles: [obs]
+    restart: unless-stopped
+    logging: *logging
+    command: ["--config=/etc/otelcol/config.yml"]
+    volumes: ["./deploy/observability/otel-collector.yml:/etc/otelcol/config.yml:ro"]
+    deploy:
+      resources:
+        limits: { cpus: "0.5", memory: 512M }
+
+  postgres-exporter:
+    image: prometheuscommunity/postgres-exporter:v0.21.1
+    profiles: [obs]
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      DATA_SOURCE_URI: postgres:5432/${POSTGRES_DB:?}?sslmode=disable
+      DATA_SOURCE_USER: ${POSTGRES_USER:?}
+      DATA_SOURCE_PASS: ${POSTGRES_PASSWORD:?}
+    depends_on:
+      postgres: { condition: service_healthy }
+    deploy:
+      resources:
+        limits: { cpus: "0.25", memory: 64M }
+
+  redis-exporter:
+    image: oliver006/redis_exporter:v1.100.0
+    profiles: [obs]
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      REDIS_ADDR: redis://redis:6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?}
+    depends_on:
+      redis: { condition: service_healthy }
+    deploy:
+      resources:
+        limits: { cpus: "0.25", memory: 64M }
+
+  grafana:
+    image: grafana/grafana:13.4.1
+    profiles: [obs]
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      # Tài khoản admin. Grafana chỉ nhận mật khẩu này ở lần chạy đầu
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?}
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/grafana/dashboards/realtime.json
+    # Chỉ mở trên máy, không đi qua Traefik
+    ports: ["127.0.0.1:3000:3000"]
+    volumes:
+      - ./deploy/observability/grafana.yml:/etc/grafana/provisioning/datasources/prometheus.yml:ro
+      - ./deploy/observability/dashboards.yml:/etc/grafana/provisioning/dashboards/quizbattle.yml:ro
+      - ./deploy/observability/dashboards:/etc/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:3000/api/health"]
+      interval: 30s
+      start_interval: 2s
+      # Lần đầu phải tạo database riêng, máy nặng có thể mất hơn 4 phút
+      start_period: 600s
+    deploy:
+      resources:
+        limits: { cpus: "0.5", memory: 512M }
+
 volumes:
   redis-data:
+  redis-replica-data:
+  redis-2-data:
+  redis-2-replica-data:
+  sentinel-1-data:
+  sentinel-2-data:
+  sentinel-3-data:
   postgres-data:
+  prometheus-data:
+  grafana-data:
+  loki-data:
+  tempo-data:
