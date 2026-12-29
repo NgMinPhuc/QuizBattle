@@ -48,7 +48,6 @@ body:not(.tech) header{margin-bottom:8px}.site header h1{font-size:22px}
 <h2>Chơi game</h2>
 <div class="tbl"><table>
 <tr><th>Công nghệ</th><th>Dùng để làm gì trong Quiz Battle</th><th>Trạng thái</th></tr>
-<tr><td><b>Cloudflare Tunnel</b></td><td>Tạo link HTTPS từ internet về laptop, không phải mở cổng modem.</td><td><span class="tag ngoai">Dịch vụ ngoài</span> Bật khi mời người ngoài chơi</td></tr>
 <tr><td><b>web</b></td><td>Trả các file giao diện đã build cho trình duyệt.</td><td><span class="tag code">Chưa có code</span></td></tr>
 <tr><td><b>Traefik</b></td><td>Cổng vào duy nhất. Chia yêu cầu: <code>/api</code> vào game-api, <code>/connection</code> vào Centrifugo, còn lại vào web.</td><td><span class="tag co">Đã có</span> Chỉ có ở prod</td></tr>
 <tr><td><b>Centrifugo</b></td><td>Giữ kết nối WebSocket của người chơi, phát câu hỏi và bảng điểm cho cả phòng, bù tin khi rớt mạng.</td><td><span class="tag co">Đã có</span> Bản deploy chạy hai bản</td></tr>

@@ -81,7 +81,7 @@ services:
   # =========================================================================
   traefik:
     image: traefik:v3.8.3
-    # Chỉ mở trên máy; người ngoài vào qua Cloudflare Tunnel
+    # Chỉ mở trên chính máy này, người ngoài chưa vào được
     ports: ["127.0.0.1:${HTTP_PORT:-80}:80"]
     volumes: ["./deploy/traefik:/etc/traefik:ro"]
     # Không chờ khoẻ: một Centrifugo hỏng thì web vẫn phải vào được qua bản còn lại

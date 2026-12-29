@@ -18,7 +18,6 @@ Trang đó cho xem từng yêu cầu đi qua những đâu, kể cả khi một 
 - **Redis:** dữ liệu tạm. Bản deploy có bốn Redis chia thành hai cặp, mỗi cặp một chính một phụ, và ba Sentinel canh để đổi vai khi Redis chính chết.
 - **media-worker** (nhóm A): viết bằng Go, dùng FFmpeg. Lấy việc từ hàng đợi River trong PostgreSQL, xử lý ảnh và video rồi lưu vào SeaweedFS.
 - **Gửi email:** `game-api` gọi SMTP của Gmail để gửi link xác nhận email và link đặt lại mật khẩu.
-- **Cloudflare Tunnel:** đưa hệ thống chạy trên laptop ra internet, đứng trước Traefik. Xem [Vận hành](operations.md).
 - **PostgreSQL, SeaweedFS:** dữ liệu bền, ảnh và video.
 
 Khi có ảnh và video, trình duyệt tải file lên và xem file thẳng từ SeaweedFS qua Traefik, bằng tên miền riêng cho file. Đường này không vẽ trong sơ đồ.
