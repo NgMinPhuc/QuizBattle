@@ -1,18 +1,16 @@
+/* Nền vàng kem, chữ nâu, điểm nhấn hồng nhạt; đỏ chỉ khi có lỗi. Luôn nền sáng. Tên green và amber là của các trang cũ. */
 /* Style chung cho mọi trang HTML trong docs, trừ wireframe. Đổi màu ở khối đầu tiên. */
-:root{color-scheme:light dark;
-  --bg:#f8fafc;--card:#fff;--ink:#1e293b;--mute:#5b6b81;--line:#e2e8f0;--main:#2563eb;--on-main:#fff;--main-soft:#eff6ff;
-  --green:#047857;--green-soft:#d1fae5;--amber:#b45309;--amber-soft:#fef3c7;--red:#b91c1c;--red-soft:#fee2e2;
+:root{color-scheme:light;
+  --bg:#fdf6ec;--card:#fffdf9;--ink:#3b2b26;--mute:#76625b;--line:#ecdccf;--main:#7a4a3e;--on-main:#fffdf9;--main-soft:#fbe6e1;
+  --green:var(--main);--green-soft:var(--main-soft);--amber:var(--mute);--amber-soft:#f8ecdf;--red:#c0392b;--red-soft:#fbe6e1;
   /* tên biến của các trang cũ */
   --text:var(--ink);--muted:var(--mute);--border:var(--line);--accent:var(--main);--pink:var(--main);
   --soft:var(--main-soft);--accent-soft:var(--main-soft);--codebg:var(--bg);
   --ok:var(--green);--okbg:var(--green-soft);--ok-bg:var(--green-soft);--warn:var(--amber);--warnbg:var(--amber-soft);
   --plus:var(--amber);--plus-bg:var(--amber-soft);--bad:var(--red);--badbg:var(--red-soft)}
-@media(prefers-color-scheme:dark){:root{
-  --bg:#0f172a;--card:#1b2538;--ink:#e5eaf2;--mute:#a3b0c4;--line:#334155;--main:#7aa7ff;--on-main:#0f172a;--main-soft:#1e2f52;
-  --green:#6ee7b7;--green-soft:#12372c;--amber:#fcd34d;--amber-soft:#3a2e0e;--red:#fca5a5;--red-soft:#3b1616}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,sans-serif}
-body:not(:has(.slide)){font-size:16px;line-height:1.6}
+body:not(:has(.slide)){font-size:16px;line-height:1.7}
 
 /* Các trang cũ */
 header.hero,.hero{background:var(--card);color:var(--ink);border:1px solid var(--line);border-top:4px solid var(--main);border-radius:12px}

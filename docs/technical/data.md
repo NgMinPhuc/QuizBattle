@@ -261,6 +261,28 @@ Mỗi ngày một lần, `game-api` dọn `refresh_tokens`, `password_resets`, `
 
 Gateway lưu quyền chat ở `gw:perm:{channel}:{user}`. Centrifugo cũng lưu history và presence vào Redis, với tiền tố riêng.
 
+Bản deploy có hai cặp Redis, mỗi cặp một chính một phụ. Các khoá ở trên và quyền chat nằm ở cặp 1. Centrifugo chia kênh của nó vào cả hai cặp theo tên kênh. `game-api` và gateway hỏi Sentinel để biết Redis nào của cặp 1 đang là chính. Khi đổi vai, vài thay đổi cuối có thể mất, nên câu trả lời và điểm luôn lấy từ PostgreSQL.
+
+## Lệnh báo tin
+
+Dùng cho [tin riêng không gấp](realtime.md#tin-riêng-gửi-qua-postgresql). Chưa có migration, sẽ thêm cùng trận async.
+
+```sql
+CREATE TABLE centrifugo_outbox (
+  id bigserial PRIMARY KEY, method text NOT NULL, payload jsonb NOT NULL,
+  partition integer NOT NULL DEFAULT 0, created_at timestamptz NOT NULL DEFAULT now());
+
+CREATE FUNCTION notify_user(uid uuid, msg_id text, body jsonb) RETURNS void
+LANGUAGE sql SECURITY DEFINER SET search_path = public, pg_temp AS $$
+  INSERT INTO centrifugo_outbox (method, payload) VALUES ('publish', jsonb_build_object(
+    'channel', 'quiz:user.' || uid, 'data', body, 'idempotency_key', msg_id));
+$$;
+REVOKE ALL ON FUNCTION notify_user FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION notify_user TO quiz_app;
+```
+
+Centrifugo gửi xong thì xoá dòng, nên bảng bình thường gần như trống. Tên cột do Centrifugo quy định, không đổi được.
+
 ## Khôi phục trận đang chạy
 
 1. Lúc khởi động và cứ 5 giây một lần, `game-api` tìm các trận đang chạy trong PostgreSQL mà không có ai giữ `owner`. Nhờ quét đều, một bản chết thì bản khác nhận trận của nó.

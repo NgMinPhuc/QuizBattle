@@ -6,7 +6,7 @@ Phần realtime đẩy tin từ backend xuống trình duyệt ngay khi có, tha
 
 ## Ba phần của service
 
-- **Centrifugo:** server có sẵn, giữ kết nối WebSocket và phát tin.
+- **Centrifugo:** server có sẵn, giữ kết nối WebSocket và phát tin. Bản deploy có hai bản dùng chung hai cặp Redis, nên người cùng phòng nối vào bản nào cũng nhận được tin.
 - **realtime-gateway:** tự viết, là nơi duy nhất backend gọi vào. Ký token, đóng gói tin, duyệt chat.
 - **`web/src/realtime`:** lớp mỏng bọc `centrifuge-js`. Đọc tin, bỏ tin trùng, lấy lại trạng thái khi cần.
 
@@ -52,7 +52,11 @@ Tin lấy từ history mang `server_now` lúc phát, nên client không dùng n�
   "ts": 1766390400123, "data": { "session_id": "0194f3a2-7c10-7b3e-9d52-4e8a1c6f0b27" } }
 ```
 
-`id` dùng để bỏ tin trùng. Khi gửi lỗi, gateway gửi lại với cùng `id`, Centrifugo tự bỏ bản thừa trong 5 phút.
+`id` dùng để bỏ tin trùng. Centrifugo tự bỏ bản thừa trong 5 phút.
+
+- **Một Centrifugo không trả lời:** gateway gọi bản kia một lần, cùng `id`.
+- **Cả hai đều lỗi:** gateway báo `UNAVAILABLE`. `game-api` quyết định gửi lại, cũng cùng `id`.
+- Trong một phòng, tin được gửi lần lượt để giữ đúng thứ tự.
 
 Các sự kiện chính:
 
@@ -86,6 +90,14 @@ apps:
     client_publish: true
     rate_limit: "5/s"
 ```
+
+## Tin riêng gửi qua PostgreSQL
+
+Chỉ dùng cho `quiz:user.{userId}` với tin không gấp, như bài tự luyện đã chấm. Làm cùng trận async, chưa có code. Lý do ở [ADR 006](../adr/006-TinRiengQuaPostgres-PostgresConsumer.md), bảng và hàm SQL ở [Dữ liệu](data.md#lệnh-báo-tin).
+
+1. Trong transaction lưu điểm, `game-api` gọi `notify_user(user_id, id, tin)`. Tin theo đúng [định dạng](#định-dạng-tin) ở trên.
+2. Một trong hai Centrifugo lấy lệnh ra, gửi vào kênh rồi xoá lệnh.
+3. Centrifugo tắt thì lệnh nằm chờ, bật lại thì gửi tiếp.
 
 ## Lưu ý khi viết code
 
@@ -130,7 +142,7 @@ Service phải đạt năm điều:
 - **Dùng lại được:** thêm app chat chỉ bằng YAML. Chưa thử, chờ có gateway.
 - **Không mất tin:** đã thử mất kết nối 10 giây, nhận bù đủ 10/10 tin. Tắt một trong hai bản Centrifugo rồi bật lại cũng đủ.
 - **Chịu tải 1.000 kết nối, p95 dưới 300 ms:** đã thử một bản, engine memory, p95 khoảng 150 ms. Client chạy cùng máy nên chưa tính độ trễ mạng.
-- **Chạy nhiều bản:** đã thử hai bản Centrifugo dùng chung Redis, tin tới đủ cả hai. Chưa thử với hai gateway.
+- **Chạy nhiều bản:** đã thử trên `compose.yaml` với hai Centrifugo sau Traefik, bằng `make failover-check`. Tắt một bản khi đang gửi thì cả 6 người nối lại và nhận đủ, đúng thứ tự.
 - **Theo dõi được:** Grafana hiện số kết nối, tin mỗi giây, độ trễ và tin bị chặn. Chưa làm.
 
 Ngoài ra đã thử một gateway tối thiểu bằng Go: gửi lệnh qua gRPC, gateway gọi Centrifugo, 20 client nhận qua WebSocket. Tất cả chạy trên một máy, engine memory:

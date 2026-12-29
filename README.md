@@ -50,7 +50,7 @@ Mở `docs/index.html` bằng trình duyệt để tới các trang HTML: wirefr
 
 **`docs/technical/`: làm thế nào**
 
-- [Kiến trúc](docs/technical/architecture.md): các thành phần, lý do lựa chọn, cấu trúc thư mục
+- [Kiến trúc](docs/technical/architecture.md): các thành phần, lý do lựa chọn, cấu trúc thư mục. Có [sơ đồ động](docs/technical/realtime-map.html), mở bằng trình duyệt
 - [Realtime](docs/technical/realtime.md): Centrifugo, gateway, kênh, sự kiện, chat
 - [Dữ liệu](docs/technical/data.md): bảng PostgreSQL, Redis, khôi phục trận, ảnh và video
 - [API](docs/technical/api.md): REST, quyền gọi và mã lỗi
