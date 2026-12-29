@@ -1,0 +1,205 @@
+sessions:
+  post:
+    tags: [sessions]
+    operationId: createSession
+    summary: Open a session from one of my quizzes
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: '../schemas/sessions.yaml#/CreateSessionRequest' }
+    responses:
+      '201':
+        description: Created, with its PIN and invite link
+        content:
+          application/json:
+            schema: { $ref: '../schemas/sessions.yaml#/Session' }
+      '400': { $ref: '../responses.yaml#/BadRequest' }
+      '401': { $ref: '../responses.yaml#/Unauthenticated' }
+      '404': { $ref: '../responses.yaml#/QuizNotFound' }
+      '409':
+        description: '`INVALID_STATE`: the quiz is still a draft'
+        content:
+          application/json:
+            schema: { $ref: '../schemas/errors.yaml#/ErrorResponse' }
+      default: { $ref: '../responses.yaml#/Error' }
+
+by-id:
+  parameters:
+    - { $ref: '../parameters.yaml#/SessionId' }
+  get:
+    tags: [sessions]
+    operationId: getSession
+    summary: General information about a session
+    description: Anyone logged in may call it, so an invite link can show the session before joining. Only the host and members get `pin` and `join_url`.
+    responses:
+      '200':
+        description: The session
+        content:
+          application/json:
+            schema: { $ref: '../schemas/sessions.yaml#/Session' }
+      '401': { $ref: '../responses.yaml#/Unauthenticated' }
+      '404': { $ref: '../responses.yaml#/SessionNotFound' }
+      default: { $ref: '../responses.yaml#/Error' }
+  patch:
+    tags: [sessions]
+    operationId: updateSession
+    summary: Change a session that has not started (host)
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: '../schemas/sessions.yaml#/UpdateSessionRequest' }
+    responses:
+      '200':
+        description: The updated session
+        content:
+          application/json:
+            schema: { $ref: '../schemas/sessions.yaml#/Session' }
+      '400': { $ref: '../responses.yaml#/BadRequest' }
+      '401': { $ref: '../responses.yaml#/Unauthenticated' }
+      '403': { $ref: '../responses.yaml#/Forbidden' }
+      '404': { $ref: '../responses.yaml#/SessionNotFound' }
+      '409': { $ref: '../responses.yaml#/InvalidState' }
+      default: { $ref: '../responses.yaml#/Error' }
+  delete:
+    tags: [sessions]
+    operationId: cancelSession
+    summary: Cancel a session that has not started (host)
+    description: An async session counts as started once someone begins an attempt.
+    responses:
+      '204': { description: Cancelled }
+      '401': { $ref: '../responses.yaml#/Unauthenticated' }
+      '403': { $ref: '../responses.yaml#/Forbidden' }
+      '404': { $ref: '../responses.yaml#/SessionNotFound' }
+      '409': { $ref: '../responses.yaml#/InvalidState' }
+      default: { $ref: '../responses.yaml#/Error' }
+
+find-by-pin:
+  post:
+    tags: [sessions]
+    operationId: findSessionByPin
+    summary: Look up a session by PIN
+    description: Changes nothing. The PIN travels in the body so it never ends up in access logs.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [pin]
+            properties:
+              pin: { $ref: '../schemas/sessions.yaml#/Pin' }
+    responses:
+      '200':
+        description: The session
+        content:
+          application/json:
+            schema: { $ref: '../schemas/sessions.yaml#/Session' }
+      '400': { $ref: '../responses.yaml#/BadRequest' }
+      '401': { $ref: '../responses.yaml#/Unauthenticated' }
+      '404': { $ref: '../responses.yaml#/SessionNotFound' }
+      default: { $ref: '../responses.yaml#/Error' }
+
+join-by-pin:
+  post:
+    tags: [sessions]
+    operationId: joinSessionByPin
+    summary: Join with a PIN
+    parameters:
+      - { $ref: '../parameters.yaml#/TabId' }
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: '../schemas/sessions.yaml#/JoinByPinRequest' }
+    responses:
+      '200': { $ref: '../responses.yaml#/Joined' }
+      '400': { $ref: '../responses.yaml#/BadRequest' }
+      '401': { $ref: '../responses.yaml#/Unauthenticated' }
+      '404': { $ref: '../responses.yaml#/SessionNotFound' }
+      '409': { $ref: '../responses.yaml#/CannotJoin' }
+      '410': { $ref: '../responses.yaml#/SessionOver' }
+      default: { $ref: '../responses.yaml#/Error' }
+
+join:
+  parameters:
+    - { $ref: '../parameters.yaml#/SessionId' }
+    - { $ref: '../parameters.yaml#/TabId' }
+  post:
+    tags: [sessions]
+    operationId: joinSession
+    summary: Join from an invite link
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: '../schemas/sessions.yaml#/JoinRequest' }
+    responses:
+      '200': { $ref: '../responses.yaml#/Joined' }
+      '400': { $ref: '../responses.yaml#/BadRequest' }
+      '401': { $ref: '../responses.yaml#/Unauthenticated' }
+      '404': { $ref: '../responses.yaml#/SessionNotFound' }
+      '409': { $ref: '../responses.yaml#/CannotJoin' }
+      '410': { $ref: '../responses.yaml#/SessionOver' }
+      default: { $ref: '../responses.yaml#/Error' }
+
+role:
+  parameters:
+    - { $ref: '../parameters.yaml#/SessionId' }
+    - { $ref: '../parameters.yaml#/TabId' }
+  patch:
+    tags: [sessions]
+    operationId: changeRole
+    summary: Switch between playing and watching in the lobby
+    description: Returns new channel tokens; the old channels of the previous role stop working.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [role]
+            properties:
+              role: { $ref: '../schemas/sessions.yaml#/Role' }
+    responses:
+      '200': { $ref: '../responses.yaml#/Joined' }
+      '400': { $ref: '../responses.yaml#/BadRequest' }
+      '401': { $ref: '../responses.yaml#/Unauthenticated' }
+      '403': { $ref: '../responses.yaml#/Forbidden' }
+      '404': { $ref: '../responses.yaml#/SessionNotFound' }
+      '409': { $ref: '../responses.yaml#/CannotJoin' }
+      default: { $ref: '../responses.yaml#/Error' }
+
+leave:
+  parameters:
+    - { $ref: '../parameters.yaml#/SessionId' }
+    - { $ref: '../parameters.yaml#/TabId' }
+  post:
+    tags: [sessions]
+    operationId: leaveSession
+    summary: Leave a session
+    description: In the lobby this frees the seat. While running it is final; the score so far is kept. Leaving twice is allowed.
+    responses:
+      '204': { description: Left }
+      '401': { $ref: '../responses.yaml#/Unauthenticated' }
+      '403': { $ref: '../responses.yaml#/Forbidden' }
+      '404': { $ref: '../responses.yaml#/SessionNotFound' }
+      '409': { $ref: '../responses.yaml#/ActiveElsewhere' }
+      default: { $ref: '../responses.yaml#/Error' }
+
+takeover:
+  parameters:
+    - { $ref: '../parameters.yaml#/SessionId' }
+    - { $ref: '../parameters.yaml#/TabId' }
+  post:
+    tags: [sessions]
+    operationId: takeOverSession
+    summary: Move the session to this tab
+    responses:
+      '200': { $ref: '../responses.yaml#/Joined' }
+      '401': { $ref: '../responses.yaml#/Unauthenticated' }
+      '403': { $ref: '../responses.yaml#/Forbidden' }
+      '404': { $ref: '../responses.yaml#/SessionNotFound' }
+      '410': { $ref: '../responses.yaml#/SessionOver' }
+      default: { $ref: '../responses.yaml#/Error' }

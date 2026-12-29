@@ -1,0 +1,109 @@
+quizzes:
+  get:
+    tags: [quizzes]
+    operationId: listQuizzes
+    summary: My quizzes, last edited first
+    parameters:
+      - name: q
+        in: query
+        description: Text to look for in the title
+        schema: { type: string, maxLength: 120 }
+      - { $ref: '../parameters.yaml#/Cursor' }
+      - { $ref: '../parameters.yaml#/Limit' }
+    responses:
+      '200':
+        description: One page of quizzes
+        content:
+          application/json:
+            schema: { $ref: '../schemas/quizzes.yaml#/QuizPage' }
+      '401': { $ref: '../responses.yaml#/Unauthenticated' }
+      default: { $ref: '../responses.yaml#/Error' }
+  post:
+    tags: [quizzes]
+    operationId: createQuiz
+    summary: Create a quiz
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: '../schemas/quizzes.yaml#/QuizInput' }
+    responses:
+      '201':
+        description: Created
+        content:
+          application/json:
+            schema: { $ref: '../schemas/quizzes.yaml#/Quiz' }
+      '400': { $ref: '../responses.yaml#/BadRequest' }
+      '401': { $ref: '../responses.yaml#/Unauthenticated' }
+      default: { $ref: '../responses.yaml#/Error' }
+
+by-id:
+  parameters:
+    - { $ref: '../parameters.yaml#/QuizId' }
+  get:
+    tags: [quizzes]
+    operationId: getQuiz
+    summary: One of my quizzes, with its answers
+    responses:
+      '200':
+        description: The quiz
+        content:
+          application/json:
+            schema: { $ref: '../schemas/quizzes.yaml#/Quiz' }
+      '401': { $ref: '../responses.yaml#/Unauthenticated' }
+      '404': { $ref: '../responses.yaml#/QuizNotFound' }
+      default: { $ref: '../responses.yaml#/Error' }
+  put:
+    tags: [quizzes]
+    operationId: updateQuiz
+    summary: Replace a quiz, including all its questions
+    description: Question and choice IDs change on every save. Sessions already created are not affected.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: '../schemas/quizzes.yaml#/QuizInput' }
+    responses:
+      '200':
+        description: The saved quiz
+        content:
+          application/json:
+            schema: { $ref: '../schemas/quizzes.yaml#/Quiz' }
+      '400': { $ref: '../responses.yaml#/BadRequest' }
+      '401': { $ref: '../responses.yaml#/Unauthenticated' }
+      '404': { $ref: '../responses.yaml#/QuizNotFound' }
+      default: { $ref: '../responses.yaml#/Error' }
+  delete:
+    tags: [quizzes]
+    operationId: deleteQuiz
+    summary: Delete a quiz
+    description: Sessions already created and their results stay.
+    responses:
+      '204': { description: Deleted }
+      '401': { $ref: '../responses.yaml#/Unauthenticated' }
+      '404': { $ref: '../responses.yaml#/QuizNotFound' }
+      default: { $ref: '../responses.yaml#/Error' }
+
+sessions:
+  parameters:
+    - { $ref: '../parameters.yaml#/QuizId' }
+  get:
+    tags: [quizzes]
+    operationId: listQuizSessions
+    summary: Sessions opened from one of my quizzes, newest first
+    parameters:
+      - name: class
+        in: query
+        description: Exact class label
+        schema: { $ref: '../schemas/sessions.yaml#/ClassLabel' }
+      - { $ref: '../parameters.yaml#/Cursor' }
+      - { $ref: '../parameters.yaml#/Limit' }
+    responses:
+      '200':
+        description: One page of sessions
+        content:
+          application/json:
+            schema: { $ref: '../schemas/sessions.yaml#/QuizSessionPage' }
+      '401': { $ref: '../responses.yaml#/Unauthenticated' }
+      '404': { $ref: '../responses.yaml#/QuizNotFound' }
+      default: { $ref: '../responses.yaml#/Error' }

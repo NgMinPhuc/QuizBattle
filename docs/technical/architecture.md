@@ -15,7 +15,7 @@ Trang đó cho xem từng yêu cầu đi qua những đâu, kể cả khi một 
 - **game-api** (8080): viết bằng Go, giữ toàn bộ nghiệp vụ.
 - **realtime-gateway** (gRPC 9090, HTTP 8081): viết bằng Go, đứng giữa `game-api` và Centrifugo.
 - **Centrifugo** (8000): giữ kết nối WebSocket và phát tin. Bản deploy chạy hai bản, dev chạy một.
-- **Redis:** dữ liệu tạm. Bản deploy có bốn Redis chia thành hai cặp, mỗi cặp một chính một phụ, và ba Sentinel canh để đổi vai khi Redis chính chết.
+- **Redis:** dữ liệu tạm. Có bốn Redis: realtime dùng hai chính và một phụ chép theo cả hai, có ba Sentinel canh để đổi vai khi Redis chính chết; `game-api` dùng riêng một con.
 - **media-worker** (nhóm A): viết bằng Go, dùng FFmpeg. Lấy việc từ hàng đợi River trong PostgreSQL, xử lý ảnh và video rồi lưu vào SeaweedFS.
 - **Gửi email:** `game-api` gọi SMTP của Gmail để gửi link xác nhận email và link đặt lại mật khẩu.
 - **PostgreSQL, SeaweedFS:** dữ liệu bền, ảnh và video.
@@ -37,14 +37,15 @@ Trận async đơn giản hơn: gửi đáp án bằng REST và nhận luôn k�
 
 ## Khi một service chết
 
-Bản deploy chạy hai Centrifugo và bốn Redis, lý do ở [ADR 005](../adr/005-HaiCentrifugoMotGateway-TwoCentrifugoOneGateway.md) và [ADR 007](../adr/007-BonRedisHaiCap-FourRedisTwoPairs.md). Cả hai Centrifugo đều nối vào cả hai cặp Redis; mỗi kênh chỉ nằm ở một cặp.
+Bản deploy chạy hai Centrifugo và bốn Redis, lý do ở [ADR 005](../adr/005-HaiCentrifugoMotGateway-TwoCentrifugoOneGateway.md) và [ADR 009](../adr/009-RedisRealtimeVaGame-RealtimeAndGameRedis.md). Cả hai Centrifugo đều nối vào cả hai Redis chính; mỗi kênh chỉ nằm ở một con. [Sơ đồ](realtime-map.html) có thêm một bản mong muốn 5 Redis, 2 PostgreSQL để tham khảo, dự án không làm bản đó.
 
 - **Một Centrifugo chết:** Traefik bỏ qua nó, người chơi nối sang bản kia và được bù tin. Trận không dừng.
-- **Redis chính chết:** Sentinel đưa Redis phụ của cặp đó lên thay, mất khoảng 8 đến 15 giây. Kênh ở cặp kia vẫn nhận tin. Trạng thái trận nằm ở cặp 1, nên cặp 1 đổi vai thì mọi trận tạm dừng rồi chạy tiếp; cặp 2 đổi vai thì chỉ các trận có kênh ở đó tạm dừng.
+- **Redis chính chết:** Sentinel đưa phần Redis phụ chép theo nó lên thay, mất khoảng 7 đến 15 giây. Chỉ các trận có kênh ở con đó tạm dừng rồi chạy tiếp; kênh ở con kia vẫn nhận tin. Quyền chat nằm ở Redis 1, nên lúc Redis 1 đổi vai thì chat bị từ chối.
+- **Redis của game chết:** kết nối và chat không bị gì, nhưng mọi trận tạm dừng tới khi Docker bật lại nó. Có thể mất khoảng 1 giây thay đổi cuối; câu trả lời và điểm nằm trong PostgreSQL.
 - **Gateway chết:** kết nối vẫn còn nhưng không gửi được tin mới. Trận tạm dừng tới khi Docker bật lại gateway.
 - **Cả máy tắt:** mọi thứ ngừng, vì tất cả nằm trên một laptop.
 
-Gateway gửi mỗi tin vào một Centrifugo, cặp Redis giữ kênh đó báo cho cả hai. Bản đầu không trả lời thì gateway gọi bản sau với cùng `id`, nên không ai nhận hai lần.
+Gateway gửi mỗi tin vào một Centrifugo, Redis chính giữ kênh đó báo cho cả hai. Bản đầu không trả lời thì gateway gọi bản sau với cùng `id`, nên không ai nhận hai lần.
 
 ## Tin riêng không gấp
 
@@ -79,7 +80,9 @@ Bây giờ chưa viết code nào cho Kafka, chỉ giữ việc xử lý "trận
 
 ```
 backend/
-  api/              REST (openapi) và gRPC (proto)
+  api/
+    openapi/        REST: openapi.yaml là mục lục, chi tiết ở paths/ và schemas/
+    proto/          gRPC giữa game-api và gateway
   cmd/              game-api, gateway, media-worker (nhóm A)
   internal/
     identity/       đăng nhập, người dùng

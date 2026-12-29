@@ -2,6 +2,14 @@
 
 Mọi đường dẫn có tiền tố `/api`, dùng JSON và gửi kèm `Authorization: Bearer <access_token>`. Bản mô tả đầy đủ nằm ở `backend/api/openapi/openapi.yaml`, chưa gồm nhóm A; file này chỉ giúp nắm nhanh có những gì.
 
+`openapi.yaml` chỉ là mục lục, nội dung nằm trong các file nhỏ cùng thư mục:
+
+- `paths/`: các API, mỗi nhóm một file.
+- `schemas/`: kiểu dữ liệu. Tin realtime ở `events.yaml`.
+- `parameters.yaml`, `responses.yaml`: tham số và câu trả lời dùng chung.
+
+Công cụ nào cần một file duy nhất thì gộp bằng `npx @redocly/cli bundle backend/api/openapi/openapi.yaml -o <file>`.
+
 ## Tài khoản
 
 - `POST /auth/register`, `/auth/login`: đăng ký, đăng nhập bằng tên đăng nhập và mật khẩu. Đăng ký cần thêm email

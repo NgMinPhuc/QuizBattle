@@ -208,15 +208,15 @@ const cases = {
 };
 
 // Restarts disturb every other case, so this one runs alone, after them.
-async function restarts(service) {
-  const channel = `quiz:restart-${service}.${run}`;
+async function restarts(...services) {
+  const channel = `quiz:restart-${services[0]}.${run}`;
   const client = await Client.open();
   const { position } = await client.subscribe(channel);
   for (const n of [1, 2, 3]) await publish(channel, n);
   await until(() => client.got.length === 3, "messages before the restart");
   await client.close();
 
-  await compose("restart", service);
+  await compose("restart", ...services);
   await healthy();
   // Centrifugo answers /health before it has reconnected to Redis.
   let last;
@@ -261,7 +261,7 @@ async function report(name, body) {
 await healthy();
 await Promise.all(Object.entries(cases).map(([name, body]) => report(name, body)));
 await report("Centrifugo restarts: history is intact", () => restarts("centrifugo"));
-await report("Redis restarts: history is intact", () => restarts("redis"));
+await report("Redis restarts: history is intact", () => restarts("redis-1", "redis-2")); // the channel may live in either one
 if (!ran) failed++, console.log(`no case matches "${only}"`);
 console.log(failed ? `${failed} realtime checks failed` : "realtime ok");
 process.exit(failed ? 1 : 0);

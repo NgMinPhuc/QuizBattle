@@ -6,7 +6,7 @@ Phần realtime đẩy tin từ backend xuống trình duyệt ngay khi có, tha
 
 ## Ba phần của service
 
-- **Centrifugo:** server có sẵn, giữ kết nối WebSocket và phát tin. Bản deploy có hai bản dùng chung hai cặp Redis, nên người cùng phòng nối vào bản nào cũng nhận được tin.
+- **Centrifugo:** server có sẵn, giữ kết nối WebSocket và phát tin. Bản deploy có hai bản dùng chung hai Redis chính, nên người cùng phòng nối vào bản nào cũng nhận được tin.
 - **realtime-gateway:** tự viết, là nơi duy nhất backend gọi vào. Ký token, đóng gói tin, duyệt chat.
 - **`web/src/realtime`:** lớp mỏng bọc `centrifuge-js`. Đọc tin, bỏ tin trùng, lấy lại trạng thái khi cần.
 

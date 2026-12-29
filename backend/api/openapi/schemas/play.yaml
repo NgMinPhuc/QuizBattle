@@ -1,0 +1,189 @@
+# Playing: these types never carry the answer of an open question
+
+PlayerQuestion:
+  type: object
+  required: [id, position, type, content, time_limit_sec, choices, opened_at, ends_at]
+  description: A question as players see it. Must never contain the correct answer.
+  properties:
+    id: { type: string, format: uuid }
+    position:
+      type: integer
+      description: Starts at 1
+    type: { $ref: 'quizzes.yaml#/QuestionType' }
+    content: { type: string }
+    time_limit_sec: { type: integer }
+    choices:
+      type: array
+      description: Empty for `text`
+      items: { $ref: '#/PlayerChoice' }
+    opened_at: { type: string, format: date-time }
+    ends_at:
+      type: string
+      format: date-time
+      description: Count down to this using the offset from `server_now`, not the device clock
+
+PlayerChoice:
+  type: object
+  required: [id, content]
+  properties:
+    id: { type: string, format: uuid }
+    content: { type: string }
+
+AnswerRequest:
+  type: object
+  required: [question_id]
+  description: Exactly one of `choice_ids` and `text`. Times or scores sent by the client are ignored.
+  properties:
+    question_id: { type: string, format: uuid }
+    choice_ids:
+      type: array
+      minItems: 1
+      maxItems: 4
+      items: { type: string, format: uuid }
+    text: { type: string, minLength: 1, maxLength: 100 }
+
+CorrectAnswer:
+  type: object
+  description: Sent only after the question has closed, or after answering in async
+  properties:
+    choice_ids:
+      type: array
+      items: { type: string, format: uuid }
+    texts:
+      type: array
+      items: { type: string }
+
+AsyncAnswerResult:
+  type: object
+  required: [question_id, is_correct, points, correct_answer, score, is_last]
+  properties:
+    question_id: { type: string, format: uuid }
+    is_correct: { type: boolean }
+    points:
+      type: integer
+      description: Includes `streak_bonus`
+    streak:
+      type: integer
+      minimum: 0
+      description: Group A. Correct answers in a row up to this question, 0 after a wrong or missed one
+    streak_bonus:
+      type: integer
+      minimum: 0
+      maximum: 500
+      description: Group A. Part of `points` earned for the streak
+    correct_answer: { $ref: '#/CorrectAnswer' }
+    score:
+      type: integer
+      description: Score of the attempt so far
+    is_last:
+      type: boolean
+      description: No question left; the next call to `next` ends the attempt
+
+Attempt:
+  type: object
+  required: [attempt_id, attempt_no, question_count, answered_count, score, closes_at]
+  properties:
+    attempt_id: { type: string, format: uuid }
+    attempt_no: { type: integer }
+    question_count: { type: integer }
+    answered_count:
+      type: integer
+      description: Questions already closed, answered or not
+    score: { type: integer }
+    closes_at: { type: string, format: date-time }
+
+AttemptStep:
+  type: object
+  required: [server_now]
+  properties:
+    server_now: { type: string, format: date-time }
+    question: { $ref: '#/PlayerQuestion' }
+    result: { $ref: 'results.yaml#/PlayerResult' }
+
+SessionStep:
+  type: string
+  enum: [lobby, starting, intro, open, reveal, leaderboard, finished, cancelled]
+  description: Step of a live session
+
+SessionState:
+  type: object
+  required: [session_id, state_version, status, server_now, question_count, player_count, spectator_count]
+  description: |
+    Shared by everyone in the room: also the payload of `quizstate:room`.
+    Must never contain the correct answer while the question is open; `reveal` exists only in the steps `reveal` and `leaderboard`.
+    Keep the state with the highest `state_version`.
+  properties:
+    session_id: { type: string, format: uuid }
+    state_version: { type: integer, format: int64 }
+    status: { $ref: 'sessions.yaml#/SessionStatus' }
+    step: { $ref: '#/SessionStep' }
+    step_ends_at:
+      type: string
+      format: date-time
+      description: When the current step ends. In the lobby, when the session starts.
+    server_now: { type: string, format: date-time }
+    question_count: { type: integer }
+    position:
+      type: integer
+      description: Current question, starts at 1
+    question: { $ref: '#/PlayerQuestion' }
+    answered_count: { type: integer }
+    reveal: { $ref: '#/Reveal' }
+    leaderboard:
+      type: array
+      description: Ranking after the last closed question
+      items: { $ref: 'results.yaml#/LeaderboardEntry' }
+    members:
+      type: array
+      description: Only in the lobby
+      items: { $ref: '#/Member' }
+    player_count: { type: integer }
+    spectator_count: { type: integer }
+    cancel_reason: { $ref: 'sessions.yaml#/CancelReason' }
+
+MyState:
+  type: object
+  required: [role, nickname]
+  description: What only I may see
+  properties:
+    role: { $ref: 'sessions.yaml#/Role' }
+    nickname: { type: string }
+    has_answered:
+      type: boolean
+      description: Whether I answered the open question
+    last_result: { $ref: 'events.yaml#/AnswerResultData' }
+    attempt: { $ref: '#/Attempt' }
+
+StateResponse:
+  type: object
+  required: [state]
+  properties:
+    state: { $ref: '#/SessionState' }
+    me: { $ref: '#/MyState' }
+
+Member:
+  type: object
+  required: [user_id, nickname, role]
+  properties:
+    user_id: { type: string, format: uuid }
+    nickname: { type: string }
+    role: { $ref: 'sessions.yaml#/Role' }
+
+Reveal:
+  type: object
+  required: [question_id, correct_answer, choice_counts, correct_count, answered_count]
+  description: Sent only after the question has closed and the late-answer window has passed
+  properties:
+    question_id: { type: string, format: uuid }
+    correct_answer: { $ref: '#/CorrectAnswer' }
+    choice_counts:
+      type: array
+      description: How many players picked each choice. Empty for `text`.
+      items:
+        type: object
+        required: [choice_id, count]
+        properties:
+          choice_id: { type: string, format: uuid }
+          count: { type: integer }
+    correct_count: { type: integer }
+    answered_count: { type: integer }

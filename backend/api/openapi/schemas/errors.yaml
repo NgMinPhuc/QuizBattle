@@ -1,0 +1,57 @@
+# Errors
+
+ErrorResponse:
+  type: object
+  required: [error]
+  properties:
+    error:
+      type: object
+      required: [code, message]
+      properties:
+        code: { $ref: '#/ErrorCode' }
+        message:
+          type: string
+          description: For developers. Screens choose their text from `code`.
+        details: { $ref: '#/ErrorDetails' }
+
+ErrorCode:
+  type: string
+  enum:
+    - VALIDATION_FAILED
+    - RESET_TOKEN_INVALID
+    - VERIFY_TOKEN_INVALID
+    - WRONG_PASSWORD
+    - UNAUTHENTICATED
+    - TOKEN_EXPIRED
+    - FORBIDDEN
+    - ACCOUNT_DELETED
+    - GAME_NOT_FOUND
+    - QUIZ_NOT_FOUND
+    - USERNAME_TAKEN
+    - EMAIL_TAKEN
+    - ACTIVE_ELSEWHERE
+    - ANSWER_ALREADY_SUBMITTED
+    - NICKNAME_TAKEN
+    - ROOM_FULL
+    - GAME_ALREADY_STARTED
+    - ALREADY_PLAYED
+    - INVALID_STATE
+    - QUESTION_CLOSED
+    - GAME_CLOSED
+    - GAME_CANCELLED
+    - RATE_LIMITED
+    - INTERNAL
+
+ErrorDetails:
+  type: object
+  properties:
+    fields:
+      type: array
+      items:
+        type: object
+        required: [path, message]
+        properties:
+          path: { type: string, example: 'questions[2].choices' }
+          message: { type: string }
+    can_spectate: { type: boolean }
+    restore_until: { type: string, format: date-time }

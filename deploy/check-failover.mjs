@@ -1,4 +1,4 @@
-// Proves that the deploy file (compose.yaml) survives losing one Centrifugo or a primary Redis.
+// Proves that the deploy file (compose.yaml) survives losing one Centrifugo, both primary Redis, the standby Redis or the game Redis.
 // Run it with `make failover-check`. It uses its own project, ports, volumes and fake keys.
 import { execFileSync } from "node:child_process";
 import { createHmac } from "node:crypto";
@@ -10,7 +10,7 @@ const env = Object.fromEntries(readFileSync("deploy/test.env", "utf8").split("\n
   .filter((l) => /^\w+=/.test(l)).map((l) => [l.slice(0, l.indexOf("=")), l.slice(l.indexOf("=") + 1)]));
 const players = "127.0.0.1:28080"; // through Traefik, like a browser
 const apis = ["127.0.0.1:28001", "127.0.0.1:28002"]; // one per Centrifugo, like the gateway
-const core = ["traefik", "centrifugo-1", "centrifugo-2", "redis", "redis-replica", "redis-2", "redis-2-replica", "sentinel-1", "sentinel-2", "sentinel-3"];
+const core = ["traefik", "centrifugo-1", "centrifugo-2", "redis-1", "redis-2", "redis-standby", "redis-game", "sentinel-1", "sentinel-2", "sentinel-3"];
 
 // The server API is never open in the deploy file, so only this check opens it
 const ports = JSON.stringify({ services: Object.fromEntries(apis.map((a, i) => [`centrifugo-${i + 1}`, { ports: [`${a}:8000`] }])) });
@@ -18,9 +18,10 @@ const compose = (...args) => execFileSync("docker", ["compose", "-p", "quizbattl
   "-f", "compose.yaml", "-f", "compose-draft.yml", "-f", "-", ...args],
 { encoding: "utf8", input: ports, stdio: ["pipe", "pipe", "pipe"], env: { ...process.env, APP_URL: "http://localhost", HTTP_PORT: "28080" } }).trim();
 const sentinel = (...args) => compose("exec", "-T", "sentinel-1", "redis-cli", "-p", "26379", "sentinel", ...args);
-const pairs = ["quizbattle", "quizbattle-2"]; // Sentinel's name for each Redis pair
-const primary = (pair) => sentinel("get-master-addr-by-name", pair).split("\n")[0];
-const role = (service) => compose("exec", "-T", service, "redis-cli", "info", "replication").match(/role:(\w+)/)[1];
+const pairs = ["quizbattle", "quizbattle-2"]; // Sentinel's name for each primary and the standby process that copies it
+const primary = (pair) => sentinel("get-master-addr-by-name", pair).split("\n").join(":"); // "redis-standby:6380"
+const cli = (node, ...args) => compose("exec", "-T", node.split(":")[0], "redis-cli", "-p", node.split(":")[1], ...args);
+const role = (node) => cli(node, "info", "replication").match(/role:(\w+)/)[1];
 
 async function until(seconds, what, check) {
   const end = Date.now() + seconds * 1000;
@@ -30,7 +31,7 @@ async function until(seconds, what, check) {
   }
   throw new Error(`timed out: ${what}`);
 }
-const sentinelsReady = () => until(60, "Sentinels see each other and both replicas", () => pairs.every((pair) =>
+const sentinelsReady = () => until(60, "Sentinels see each other and both standby processes", () => pairs.every((pair) =>
   sentinel("ckquorum", pair).startsWith("OK 3") && /flags\nslave\n/.test(sentinel("replicas", pair))));
 
 function jwt(claims, key) {
@@ -97,17 +98,17 @@ const delivered = (all, channel, seconds, what) => until(seconds, what, async ()
   return id && everyoneHas(all, id);
 });
 
-// Centrifugo picks the pair from the channel name, so try names until each pair holds one channel
+// Centrifugo picks the primary from the channel name, so try names until each one holds one channel
 async function channelPerPair() {
   const found = {};
   for (let i = 0; i < 40 && Object.keys(found).length < 2; i++) {
     const channel = `quiz:failover.${Date.now()}.${i}`;
     if (!await publish(channel)) throw new Error("cannot publish");
-    const holders = pairs.filter((pair) => compose("exec", "-T", primary(pair), "redis-cli", "--scan", "--pattern", `*${channel}*`));
-    if (holders.length !== 1) throw new Error(`${channel} is in ${holders.length} Redis pairs, expected 1`);
+    const holders = pairs.filter((pair) => cli(primary(pair), "--scan", "--pattern", `*${channel}*`));
+    if (holders.length !== 1) throw new Error(`${channel} is in ${holders.length} primary Redis, expected 1`);
     found[holders[0]] ??= channel;
   }
-  if (Object.keys(found).length < 2) throw new Error("every channel went to the same Redis pair");
+  if (Object.keys(found).length < 2) throw new Error("every channel went to the same primary Redis");
   return pairs.map((pair) => found[pair]);
 }
 
@@ -118,7 +119,7 @@ try {
   compose("up", "-d", "--wait", ...core);
   await sentinelsReady();
   const channels = await channelPerPair();
-  ok("Kênh được chia vào cả hai cặp Redis, mỗi kênh chỉ nằm ở một cặp");
+  ok("Kênh được chia vào cả hai Redis chính, mỗi kênh chỉ nằm ở một con");
   all = channels.flatMap((channel, c) => Array.from({ length: 6 }, (_, i) => player(`player-${c}-${i}`, channel)));
   const rooms = channels.map((channel) => all.filter((p) => p.channel === channel));
   for (const [i, channel] of channels.entries()) await delivered(rooms[i], channel, 20, "first message reaches everyone");
@@ -144,41 +145,63 @@ try {
   ok(`Tắt Centrifugo 1 khi đang gửi: cả 12 người nhận đủ ${sent[0].length} và ${sent[1].length} tin, đúng thứ tự, không trùng`);
   compose("up", "-d", "--wait", "centrifugo-1");
 
+  const bothRooms = (seconds, what) => Promise.all(channels.map((channel, i) => delivered(rooms[i], channel, seconds, what)));
+  const seconds = (ms) => (ms / 1000).toFixed(1).replace(".", ",");
+  const originals = pairs.map(primary);
+  // Both primaries die one after the other and stay dead, so the standby must carry everything
+  const promoted = [];
   for (const [i, pair] of pairs.entries()) {
-    const other = 1 - i, before = primary(pair), start = Date.now();
-    compose("kill", before);
-    // The other pair must not notice: measure its worst gap until this pair is back
+    const other = 1 - i, before = originals[i], start = Date.now();
+    compose("kill", before.split(":")[0]);
+    // The other primary must not notice: measure its worst gap until this one is back
     let watching = true, worst = 0;
-    const neighbour = (async () => { while (watching) { const t = Date.now(); await delivered(rooms[other], channels[other], 45, "messages in the other pair"); worst = Math.max(worst, Date.now() - t); } })();
+    const neighbour = (async () => { while (watching) { const t = Date.now(); await delivered(rooms[other], channels[other], 45, "messages in the other room"); worst = Math.max(worst, Date.now() - t); } })();
     neighbour.catch(() => {});
     try { await delivered(rooms[i], channels[i], 45, "messages after the primary Redis died"); } finally { watching = false; }
-    const pause = ((Date.now() - start) / 1000).toFixed(1).replace(".", ",");
+    const pause = Date.now() - start;
     await neighbour;
-    const after = primary(pair);
-    if (after === before) throw new Error("Sentinel still points at the dead Redis");
-    ok(`Tắt Redis chính của cặp ${i + 1} (${before}): ${after} lên thay, tin tới lại sau ${pause} giây; phòng ở cặp kia chờ lâu nhất ${(worst / 1000).toFixed(1).replace(".", ",")} giây`);
-    compose("start", before);
-    await until(40, `${before} becomes the replica`, () => role(before) === "slave" && role(after) === "master");
-    ok(`${before} bật lại, thành Redis phụ`);
-    await sentinelsReady();
+    promoted[i] = primary(pair);
+    if (promoted[i] === before) throw new Error("Sentinel still points at the dead Redis");
+    ok(`Tắt ${before}: ${promoted[i]} lên thay, tin tới lại sau ${seconds(pause)} giây; phòng kia chờ lâu nhất ${seconds(worst)} giây`);
   }
+  compose("start", ...originals.map((node) => node.split(":")[0]));
+  await until(60, "both old primaries become replicas", () => originals.every((node) => role(node) === "slave") && promoted.every((node) => role(node) === "master"));
+  await sentinelsReady();
+  ok("Hai Redis cũ bật lại, đều thành Redis phụ");
+
+  // One container now holds both primaries: the worst single failure
+  const start = Date.now(), holders = [...new Set(promoted.map((node) => node.split(":")[0]))];
+  compose("kill", ...holders);
+  await bothRooms(60, "messages after the standby died while it was primary");
+  if (pairs.some((pair, i) => primary(pair) === promoted[i])) throw new Error("Sentinel still points at the dead standby");
+  ok(`Tắt ${holders.join(", ")} lúc nó đang làm chính cho cả hai: hai con kia lên thay, tin tới lại sau ${seconds(Date.now() - start)} giây`);
+  compose("start", ...holders);
+  await until(60, "the standby copies both primaries again", () => promoted.every((node) => role(node) === "slave"));
+  await sentinelsReady();
+
+  // The game's Redis has no replica: realtime must not notice, and its data must come back from disk
+  const saved = `${Date.now()}`, game = "redis-game:6379";
+  cli(game, "set", "failover-check", saved);
+  cli(game, "waitaof", "1", "0", "3000");
+  compose("kill", "redis-game");
+  await bothRooms(5, "messages while the game's Redis is down");
+  compose("up", "-d", "--wait", "redis-game");
+  if (cli(game, "get", "failover-check") !== saved) throw new Error("the game's Redis lost data");
+  ok("Tắt Redis của game: realtime vẫn gửi nhận, bật lại thì dữ liệu còn nguyên");
 
   // The system must remember which Redis is the primary, or it would start from the older data.
-  // Message history is dropped on purpose (detect_lost_writes), so check a plain key like a match snapshot.
-  const saved = `${Date.now()}`;
+  // Message history is dropped on purpose (detect_lost_writes), so check a plain key like a chat permission.
   const primaries = pairs.map(primary);
-  for (const name of primaries) {
-    compose("exec", "-T", name, "redis-cli", "set", "failover-check", saved);
-    compose("exec", "-T", name, "redis-cli", "waitaof", "1", "1", "3000");
+  for (const node of primaries) {
+    cli(node, "set", "failover-check", saved);
+    cli(node, "waitaof", "1", "1", "3000");
   }
   compose("down");
   compose("up", "-d", "--wait", ...core);
-  for (const [i, name] of primaries.entries()) {
-    if (primary(pairs[i]) !== name || role(name) !== "master") throw new Error("the Redis roles changed after a full restart");
-    if (compose("exec", "-T", name, "redis-cli", "get", "failover-check") !== saved) throw new Error("Redis lost data after a full restart");
-    await delivered(rooms[i], channels[i], 30, "messages after a full restart");
-  }
-  ok("Tắt hết rồi bật lại: hai cặp nhớ đúng Redis chính, dữ liệu còn nguyên, tin lại tới đủ người");
+  for (const [i, node] of primaries.entries()) if (primary(pairs[i]) !== node || role(node) !== "master") throw new Error("the Redis roles changed after a full restart");
+  for (const node of [...primaries, game]) if (cli(node, "get", "failover-check") !== saved) throw new Error(`${node} lost data after a full restart`);
+  await bothRooms(30, "messages after a full restart");
+  ok("Tắt hết rồi bật lại: nhớ đúng Redis chính, dữ liệu còn nguyên, tin lại tới đủ người");
 } catch (e) {
   console.log(`FAIL  ${e.message}\n${e.stderr ?? ""}`);
   process.exitCode = 1;

@@ -13,16 +13,20 @@ MSG  ?= xin chào
 
 # Số giây nghỉ giữa hai service khi bật, để máy không bị nặng cùng lúc. Bật nhanh: make up GAP=0
 GAP ?= 60
-# Bật lần lượt: chờ service trước khoẻ, nghỉ GAP giây, rồi mới tới service sau
+# Bật lần lượt: chờ service trước khoẻ, nghỉ GAP giây, rồi mới tới service sau.
+# Các Redis và Sentinel tính là một nhóm: Redis đầu tiên chạy rồi thì phần còn lại bật liền
+SAME_GROUP := redis-2|redis-standby|redis-game|sentinel-*
 define start_slowly
 	@set -e; first=1; for s in $(1); do \
-		if [ -z "$$first" ] && [ "$(GAP)" != 0 ]; then echo "Nghỉ $(GAP) giây rồi bật $$s"; sleep $(GAP); fi; \
+		case $$s in $(SAME_GROUP)) g=0;; *) g=$(GAP);; esac; \
+		if [ -z "$$first" ] && [ "$$g" != 0 ]; then echo "Nghỉ $(GAP) giây rồi bật $$s"; sleep $(GAP); fi; \
 		first=; $(COMPOSE) up -d --wait $$s; \
 	done
 endef
 
 # Ba nhóm service, thứ tự là thứ tự bật
-UP_SERVICES  := redis postgres centrifugo
+REDIS_NODES  := redis-1 redis-2 redis-standby redis-game sentinel-1 sentinel-2 sentinel-3
+UP_SERVICES  := $(REDIS_NODES) postgres centrifugo
 UI_SERVICES  := adminer redisinsight
 OBS_SERVICES := prometheus loki tempo otel-collector postgres-exporter redis-exporter grafana
 
@@ -31,7 +35,8 @@ define start_stopped
 	@set -e; have=$$($(COMPOSE) ps -a --services); found=; for s in $(1); do \
 		echo "$$have" | grep -qx "$$s" || continue; \
 		if $(COMPOSE) ps --services --status running | grep -qx "$$s"; then found=1; continue; fi; \
-		if [ -n "$$slept" ] && [ "$(GAP)" != 0 ]; then echo "Nghỉ $(GAP) giây rồi bật $$s"; sleep $(GAP); fi; \
+		case $$s in $(SAME_GROUP)) g=0;; *) g=$(GAP);; esac; \
+		if [ -n "$$slept" ] && [ "$$g" != 0 ]; then echo "Nghỉ $(GAP) giây rồi bật $$s"; sleep $(GAP); fi; \
 		slept=1; found=1; $(COMPOSE) start --wait $$s; \
 	done; \
 	[ -n "$$found" ] || { echo "Chưa có container nào, chạy $(2) trước"; exit 1; }
@@ -51,7 +56,7 @@ env: ## Tạo .env từ .env.example, không ghi đè
 	@if [ -f .env ]; then echo ".env đã có, giữ nguyên"; \
 	else cp .env.example .env && chmod 600 .env && echo "Đã tạo .env, hãy điền giá trị"; fi
 
-up: ## Redis, PostgreSQL, Centrifugo
+up: ## 4 Redis, 3 Sentinel, PostgreSQL, Centrifugo
 	$(call start_slowly,$(UP_SERVICES))
 
 ui: ## Adminer :5050, RedisInsight :5540
@@ -102,7 +107,7 @@ ps: ## Trạng thái container
 
 health: ## Ba service chính còn sống không
 	@curl -fsS localhost:8000/health >/dev/null && echo "centrifugo ok"
-	@$(COMPOSE) exec -T redis redis-cli ping | grep -q PONG && echo "redis ok"
+	@$(COMPOSE) exec -T redis-1 redis-cli ping | grep -q PONG && echo "redis ok"
 	@$(COMPOSE) exec -T postgres sh -c 'pg_isready -q -U $$POSTGRES_USER -d $$POSTGRES_DB' && echo "postgres ok"
 
 logs: ## Xem log (Ctrl+C để thoát)
@@ -119,8 +124,8 @@ migrate: ## Tạo hoặc cập nhật bảng
 psql: ## Mở psql
 	@$(COMPOSE) exec postgres sh -c 'psql -U $$POSTGRES_USER -d $$POSTGRES_DB'
 
-redis: ## Mở redis-cli
-	@$(COMPOSE) exec redis redis-cli
+redis: ## Mở redis-cli của realtime; của game: make redis R=redis-game
+	@$(COMPOSE) exec $(or $(R),redis-1) redis-cli
 
 ##@ Thử realtime (dev)
 

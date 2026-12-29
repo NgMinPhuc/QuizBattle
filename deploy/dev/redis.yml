@@ -1,0 +1,149 @@
+# Bốn Redis và ba Sentinel, giống bản deploy: realtime có hai chính một phụ, game có một. Bật bằng `make up`.
+# Được ghép vào ../docker-compose.dev.yml, không chạy riêng file này.
+# Phần `command` chép từ compose.yaml, sửa thì sửa cả hai. Chỉ cổng và giới hạn CPU, RAM là khác.
+
+# redis.conf nằm trong volume để Redis nhớ vai chính hay phụ; chỉ tạo ở lần chạy đầu
+x-redis: &redis
+  image: redis:8-alpine
+  user: redis
+  command:
+    - sh
+    - -c
+    - |
+      if [ ! -s /data/redis.conf ]; then
+        echo "replica-announce-ip $$(hostname)" > /data/redis.conf
+      fi
+      exec redis-server /data/redis.conf --appendonly yes --requirepass "$$REDISCLI_AUTH" --masterauth "$$REDISCLI_AUTH"
+  restart: "no"
+  healthcheck:
+    test: ["CMD", "redis-cli", "ping"]
+    interval: 30s
+    start_interval: 2s
+    start_period: 60s
+  deploy:
+    resources:
+      reservations: { cpus: "0.1", memory: 32M }
+      # Ubuntu: { cpus: "2.0", memory: 512M }
+      limits: { cpus: "1.0", memory: 128M }
+
+# Redis chính không trả lời quá 5 giây thì đưa phần Redis phụ chép theo nó lên thay; cần 2 trên 3 Sentinel đồng ý
+x-sentinel: &sentinel
+  image: redis:8-alpine
+  user: redis
+  command:
+    - sh
+    - -c
+    - |
+      f=/data/sentinel.conf
+      [ -s $$f ] || printf 'sentinel resolve-hostnames yes\nsentinel announce-hostnames yes\n' > $$f
+      sed -i '/^sentinel auth-pass/d' $$f
+      for pair in "quizbattle redis-1" "quizbattle-2 redis-2"; do
+        set -- $$pair
+        grep -q "^sentinel monitor $$1 " $$f || cat >> $$f <<EOF
+      sentinel monitor $$1 $$2 6379 2
+      sentinel down-after-milliseconds $$1 5000
+      sentinel failover-timeout $$1 10000
+      EOF
+        echo "sentinel auth-pass $$1 $$REDIS_PASSWORD" >> $$f
+      done
+      exec redis-sentinel $$f
+  environment:
+    REDIS_PASSWORD: ${REDIS_PASSWORD:?}
+  depends_on:
+    redis-1: { condition: service_healthy }
+    redis-2: { condition: service_healthy }
+    redis-standby: { condition: service_healthy }
+  restart: "no"
+  deploy:
+    resources:
+      # Ubuntu: { cpus: "0.25", memory: 64M }
+      limits: { cpus: "0.25", memory: 32M }
+  healthcheck:
+    test: ["CMD-SHELL", "for m in quizbattle quizbattle-2; do redis-cli -p 26379 sentinel ckquorum $$m | grep -q '^OK' || exit 1; done"]
+    interval: 30s
+    start_interval: 2s
+    start_period: 60s
+
+services:
+  # Ba con đầu của realtime: redis-1 giữ quyền chat và một phần kênh, redis-2 giữ phần kênh còn lại.
+  # Gateway chạy ngoài Docker nối vào qua REDIS_PORT
+  redis-1:
+    <<: *redis
+    hostname: redis-1
+    environment:
+      # redis-cli tự đăng nhập bằng biến này: healthcheck, make redis
+      REDISCLI_AUTH: ${REDIS_PASSWORD:?}
+    ports: ["127.0.0.1:${REDIS_PORT:?}:6379"]
+    # Tên chung của mọi Redis, để Prometheus tìm ra tất cả
+    networks: { default: { aliases: [redis-nodes] } }
+    volumes: ["redis-1-data:/data"]
+
+  redis-2:
+    <<: *redis
+    hostname: redis-2
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD:?}
+    networks: { default: { aliases: [redis-nodes] } }
+    volumes: ["redis-2-data:/data"]
+
+  # Redis phụ chia hai phần, vì một Redis chỉ chép được theo một Redis chính:
+  # cổng 6379 chép redis-1, cổng 6380 chép redis-2. Một phần tắt thì cả container tắt.
+  redis-standby:
+    <<: *redis
+    hostname: redis-standby
+    command:
+      - sh
+      - -c
+      - |
+        start() {
+          d=/data/$$1; mkdir -p $$d
+          if [ ! -s $$d/redis.conf ]; then
+            printf 'replica-announce-ip %s\nreplicaof %s 6379\n' "$$(hostname)" $$2 > $$d/redis.conf
+          fi
+          redis-server $$d/redis.conf --port $$1 --dir $$d --appendonly yes --requirepass "$$REDISCLI_AUTH" --masterauth "$$REDISCLI_AUTH" &
+        }
+        start 6379 redis-1; a=$$!
+        start 6380 redis-2; b=$$!
+        trap 'kill $$a $$b' TERM INT
+        while kill -0 $$a && kill -0 $$b; do sleep 1 & wait $$!; done 2>/dev/null
+        kill $$a $$b 2>/dev/null; wait $$a $$b
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD:?}
+    networks: { default: { aliases: [redis-nodes] } }
+    volumes: ["redis-standby-data:/data"]
+    depends_on:
+      redis-1: { condition: service_healthy }
+      redis-2: { condition: service_healthy }
+    deploy:
+      resources:
+        reservations: { cpus: "0.1", memory: 32M }
+        # Ubuntu: { cpus: "2.0", memory: 1024M }
+        limits: { cpus: "1.0", memory: 192M }
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -p 6379 ping | grep -q PONG && redis-cli -p 6380 ping | grep -q PONG"]
+      interval: 30s
+      start_interval: 2s
+      start_period: 60s
+
+  # Chỉ game-api dùng: trạng thái trận, PIN, giới hạn số lần thử. Không có bản phụ, Sentinel không canh
+  redis-game:
+    <<: *redis
+    hostname: redis-game
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD:?}
+    ports: ["127.0.0.1:${GAME_REDIS_PORT:-6380}:6379"]
+    networks: { default: { aliases: [redis-nodes] } }
+    volumes: ["redis-game-data:/data"]
+
+  sentinel-1: { <<: *sentinel, volumes: ["sentinel-1-data:/data"] }
+  sentinel-2: { <<: *sentinel, volumes: ["sentinel-2-data:/data"] }
+  sentinel-3: { <<: *sentinel, volumes: ["sentinel-3-data:/data"] }
+
+volumes:
+  redis-1-data:
+  redis-2-data:
+  redis-standby-data:
+  redis-game-data:
+  sentinel-1-data:
+  sentinel-2-data:
+  sentinel-3-data:
