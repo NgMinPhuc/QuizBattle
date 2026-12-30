@@ -36,7 +36,8 @@ x-sentinel: &sentinel
     - |
       f=/data/sentinel.conf
       [ -s $$f ] || printf 'sentinel resolve-hostnames yes\nsentinel announce-hostnames yes\n' > $$f
-      sed -i '/^sentinel auth-pass/d' $$f
+      # Peers are saved by IP, which Docker may reassign. Forget them: they are found again soon
+      sed -i -E '/^sentinel (auth-pass|known-sentinel)/d' $$f
       for pair in "quizbattle redis-1" "quizbattle-2 redis-2"; do
         set -- $$pair
         grep -q "^sentinel monitor $$1 " $$f || cat >> $$f <<EOF

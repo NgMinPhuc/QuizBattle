@@ -17,7 +17,9 @@ const ports = JSON.stringify({ services: Object.fromEntries(apis.map((a, i) => [
 const compose = (...args) => execFileSync("docker", ["compose", "-p", "quizbattle-failover", "--env-file", "deploy/test.env",
   "-f", "compose.yaml", "-f", "compose-draft.yml", "-f", "-", ...args],
 { encoding: "utf8", input: ports, stdio: ["pipe", "pipe", "pipe"], env: { ...process.env, APP_URL: "http://localhost", HTTP_PORT: "28080" } }).trim();
-const sentinel = (...args) => compose("exec", "-T", "sentinel-1", "redis-cli", "-p", "26379", "sentinel", ...args);
+const sentinels = ["sentinel-1", "sentinel-2", "sentinel-3"];
+const askSentinel = (node, ...args) => compose("exec", "-T", node, "redis-cli", "-p", "26379", "sentinel", ...args);
+const sentinel = (...args) => askSentinel(sentinels[0], ...args);
 const pairs = ["quizbattle", "quizbattle-2"]; // Sentinel's name for each primary and the standby process that copies it
 const primary = (pair) => sentinel("get-master-addr-by-name", pair).split("\n").join(":"); // "redis-standby:6380"
 const cli = (node, ...args) => compose("exec", "-T", node.split(":")[0], "redis-cli", "-p", node.split(":")[1], ...args);
@@ -32,7 +34,7 @@ async function until(seconds, what, check) {
   throw new Error(`timed out: ${what}`);
 }
 const sentinelsReady = () => until(60, "Sentinels see each other and both standby processes", () => pairs.every((pair) =>
-  sentinel("ckquorum", pair).startsWith("OK 3") && /flags\nslave\n/.test(sentinel("replicas", pair))));
+  sentinels.every((node) => askSentinel(node, "ckquorum", pair).startsWith("OK 3")) && /flags\nslave\n/.test(sentinel("replicas", pair))));
 
 function jwt(claims, key) {
   const part = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
@@ -201,6 +203,7 @@ try {
   for (const [i, node] of primaries.entries()) if (primary(pairs[i]) !== node || role(node) !== "master") throw new Error("the Redis roles changed after a full restart");
   for (const node of [...primaries, game]) if (cli(node, "get", "failover-check") !== saved) throw new Error(`${node} lost data after a full restart`);
   await bothRooms(30, "messages after a full restart");
+  await sentinelsReady(); // containers may get new IPs, and a Sentinel must not count an old one twice
   ok("Tắt hết rồi bật lại: nhớ đúng Redis chính, dữ liệu còn nguyên, tin lại tới đủ người");
 } catch (e) {
   console.log(`FAIL  ${e.message}\n${e.stderr ?? ""}`);
