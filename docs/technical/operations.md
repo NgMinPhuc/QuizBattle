@@ -1,6 +1,6 @@
 # Vận hành
 
-Môi trường dev và test đã dùng được. Bản prod mới có hạ tầng, chưa có service của dự án. Theo dõi và backup là thiết kế đã chốt, chưa làm.
+Môi trường dev và test đã dùng được. Bản prod mới có hạ tầng, chưa có service của dự án. Bộ theo dõi đã chạy được; cảnh báo qua email và backup là thiết kế đã chốt, chưa làm. Các service và cách chúng nối nhau ở [Kiến trúc](architecture.md).
 
 ## Ba môi trường
 
@@ -110,7 +110,7 @@ Thứ tự mở rộng khi thử tải cho thấy không đủ: thêm Centrifugo
 
 ## Chạy khi viết code
 
-Docker chỉ chạy Centrifugo, Redis và PostgreSQL, bật bằng `make up`; lần đầu chạy thêm `make migrate`. Backend và web chạy thẳng trên máy. Viết code được trên cả macOS và Ubuntu, dùng chung một file Compose. Có hai chỗ cần khớp:
+Docker chỉ chạy một Centrifugo, bốn Redis, ba Sentinel và PostgreSQL, bật bằng `make up`; lần đầu chạy thêm `make migrate`. Backend và web chạy thẳng trên máy. Viết code được trên cả macOS và Ubuntu, dùng chung một file Compose. Có hai chỗ cần khớp:
 
 - Centrifugo gọi gateway qua `http://host.docker.internal:8081/publish`. Trên Ubuntu, gateway phải nghe trên địa chỉ mà container tới được, không chỉ `127.0.0.1`.
 - Địa chỉ của Vite phải có trong `allowed_origins` của Centrifugo.
@@ -196,6 +196,8 @@ MAX_IMAGE_MB=2  MAX_VIDEO_MB=100  MAX_VIDEO_SEC=60
 Email gửi qua SMTP của một tài khoản Gmail riêng cho dự án. Gmail giới hạn số thư mỗi ngày, có thể chỉ khoảng 100. Mỗi lượt đăng ký tốn một thư xác nhận; hết lượt thì vẫn đăng ký và chơi được, chỉ là thư chưa gửi.
 
 ## Theo dõi
+
+Phần này là thiết kế cho bản deploy. Prometheus, Loki, Tempo và Grafana đã có trong `compose.yaml` (profile `obs`); Alertmanager, node-exporter và cảnh báo thì chưa.
 
 Log ở dạng JSON, có `request_id` đi xuyên backend và gateway. Không ghi mật khẩu, token, email, PIN hay nội dung chat. Mỗi service giữ tối đa 5 file log, mỗi file 10 MB.
 
