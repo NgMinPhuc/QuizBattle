@@ -22,7 +22,7 @@ ol{margin:0;padding:0;list-style:none}
 .edge.ds{stroke-dasharray:6 5}.edge.hid{opacity:0}.edge.on{stroke:var(--k);stroke-opacity:1;stroke-width:3.5;opacity:1}
 .node{cursor:pointer;outline:none}
 .node:hover .bx{fill:var(--main-soft)}
-/* Đang chọn một ô: ô đó, đường nối và ô ở đầu kia nổi lên, còn lại mờ đi */
+/* Selected node: highlight it, its connectors and opposite nodes; dim the rest */
 #Z,.edge,.node{transition:opacity .2s}
 .focus #Z{opacity:.3}.focus #M{display:none}.focus .edge{opacity:.12}.focus .edge.hid{opacity:0}.focus .node{opacity:.2}
 .focus .edge.near{opacity:1;stroke:var(--main);stroke-opacity:1;stroke-width:3.5}
@@ -43,7 +43,7 @@ svg{--blue:var(--main);--vio:#dc9a8a}
 #tech th{color:var(--mute);font-size:14px}#tech td:first-child{width:22%}#tech td:last-child{width:30%}#tech p{max-width:800px}
 .tag{display:inline-block;padding:0 8px;border-radius:6px;font-size:14px;font-weight:600;white-space:nowrap}
 .co{background:var(--main-soft);color:var(--main)}.code{background:var(--amber-soft);color:var(--mute)}.ngoai{border:1px solid var(--line);color:var(--mute)}
-/* Màn hình rộng: cả trang vừa khít màn hình, chỉ cột phải tự cuộn khi dài */
+/* Wide screen: fit page to viewport, only right column scrolls when tall */
 #hint{font-size:14px;margin:12px 10px 0}
 @media(min-width:1101px){body:not(.tech) main{height:100vh;display:flex;flex-direction:column;padding:10px 20px 14px;max-width:none}
 body:not(.tech) header{margin-bottom:8px}.site header h1{font-size:22px}
@@ -172,9 +172,9 @@ for(const k in EDGES1)E[k]=mk('path',{d:soft(EDGES1[k]),class:'edge'},$('E'));
 for(const k in NODES1){const[,,,,a,b,info]=NODES1[k],{g,s}=node(k,NODES1[k],$('N'),later(k));g.setAttribute('tabindex',0);g.setAttribute('role','button');g.setAttribute('aria-label',a);
  const show=()=>focus(sel==k?null:k);
  g.onclick=e=>{e.stopPropagation();show()};g.onkeydown=e=>{if(e.key=='Enter'||e.key==' '){e.preventDefault();show()}};N[k]={g,s,b,a,info}}
-// Hai Centrifugo có ô trùng tên nên ghi thêm số
+// Both Centrifugo nodes have same-named boxes so append a number
 const full=k=>N[k].a+(/^(au|c|px|ob|cf|sa|en|as)[12]$/.test(k)?' '+k.slice(-1):'');
-// Làm nổi một ô cùng các đường và ô nối trực tiếp với nó; null là trở lại bình thường
+// Highlight a node with its directly connected edges and nodes; null resets to normal
 function focus(k){if(sel&&!k)t0=performance.now();sel=k;$('svg').classList.toggle('focus',!!k);
  for(const n in N)N[n].g.classList.remove('sel','near');
  const to=new Set;for(const e in E){const p=e.split('-'),near=!!k&&p.includes(k)&&!E[e].classList.contains('hid');E[e].classList.toggle('near',near);if(near)to.add(p[0]==k?p[1]:p[0])}
@@ -189,7 +189,7 @@ function press(el,i){el.querySelectorAll('button').forEach((b,j)=>b.setAttribute
 let cur=[];chips($('gr'),GROUPS,i=>location.hash='so-do-'+(i+1));
 function group(i){press($('gr'),i);cur=F.map((x,j)=>j).filter(j=>F[j][1]==i);chips($('er'),cur.map(j=>F[j][0]),k=>pick(cur[k]));pick(cur[0])}
 let f=0,st=0,t0=0,playing=true,moves=[],dur=0;const HOP=480,GAP=80,TRAIL=3,REST=1300;
-// Dừng hay chạy request, nhớ cho lần mở sau
+// Pause or run requests, saved for next open
 let run=!matchMedia('(prefers-reduced-motion: reduce)').matches;try{run=(localStorage.getItem('qb-run')||(run?'1':'0'))=='1'}catch{}
 function setRun(v){run=playing=v;try{localStorage.setItem('qb-run',v?'1':'0')}catch{}document.body.classList.toggle('off',!v);$('play').textContent=v?'Dừng request':'Chạy request';t0=performance.now()}
 function open(){const tech=location.hash=='#cong-nghe',m=location.hash.match(/-(\d)$/);

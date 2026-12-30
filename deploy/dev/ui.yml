@@ -1,5 +1,5 @@
-# Trang xem dữ liệu: Adminer, RedisInsight. Bật bằng `make ui`.
-# Được ghép vào ../docker-compose.dev.yml, không chạy riêng file này.
+# Data viewers: Adminer, RedisInsight. Start with `make ui`.
+# Included in ../docker-compose.dev.yml; do not run this file directly.
 
 services:
   adminer:

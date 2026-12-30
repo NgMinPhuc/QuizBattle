@@ -1,5 +1,5 @@
-# Theo dõi hệ thống: số đo, log, đường đi của yêu cầu. Bật bằng `make obs`.
-# Được ghép vào ../docker-compose.dev.yml, không chạy riêng file này.
+# Observability: metrics, logs, request traces. Start with `make obs`.
+# Included in ../docker-compose.dev.yml; do not run this file directly.
 
 services:
   prometheus:
@@ -58,7 +58,7 @@ services:
         # Ubuntu: { cpus: "0.5", memory: 768M }
         limits: { cpus: "0.5", memory: 192M }
 
-  # Ba service dưới không có healthcheck vì image không có shell; Prometheus báo khi chúng chết
+  # Three services below have no healthcheck (image has no shell); Prometheus alerts when down
   otel-collector:
     image: otel/opentelemetry-collector:0.167.0
     profiles: [obs]
@@ -101,7 +101,7 @@ services:
     image: grafana/grafana:13.4.1
     profiles: [obs]
     environment:
-      # Không phải đăng nhập, vì cổng chỉ mở trên máy
+      # No login required since ports are bound to localhost only
       GF_AUTH_ANONYMOUS_ENABLED: "true"
       GF_AUTH_ANONYMOUS_ORG_ROLE: Admin
       GF_AUTH_DISABLE_LOGIN_FORM: "true"
@@ -120,7 +120,7 @@ services:
       test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:3000/api/health"]
       interval: 30s
       start_interval: 2s
-      # Lần đầu phải tạo database riêng, máy nặng có thể mất hơn 4 phút
+      # First run creates its own database; slow machines may take over 4 minutes
       start_period: 600s
     deploy:
       resources:

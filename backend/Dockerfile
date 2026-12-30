@@ -1,9 +1,9 @@
 # syntax=docker/dockerfile:1
-# Một image cho cả game-api và gateway; compose.yaml chọn chạy cái nào bằng `command`.
-# Build từ thư mục gốc: docker build -f backend/Dockerfile .
+# Single image for game-api and gateway; compose.yaml picks one via `command`.
+# Build from repo root: docker build -f backend/Dockerfile .
 FROM golang:1.27.5-alpine3.25 AS build
 WORKDIR /src
-# Thư viện nằm lớp riêng, sửa code thì không phải tải lại
+# Keep deps in a separate layer so code edits skip re-downloading
 COPY backend/go.mod backend/go.sum ./
 RUN --mount=type=cache,target=/go/pkg/mod go mod download
 COPY backend/ ./
@@ -12,5 +12,5 @@ RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache
 
 FROM alpine:3.25.1
 COPY --from=build /out/ /usr/local/bin/
-# Không chạy bằng root
+# Run as non-root
 USER 65532:65532

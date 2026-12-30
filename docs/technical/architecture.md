@@ -59,22 +59,8 @@ Bài tự luyện đã chấm và các thông báo sẽ đi đường khác: `ga
 - **Gateway không giữ trạng thái trong bộ nhớ:** quyền chat nằm trong Redis, nên một bản là đủ và khi tải tăng thì chạy thêm được.
 - **Một `game-api` thay vì nhiều service nhỏ:** luật chơi, điểm và trạng thái trận gắn chặt nhau, tách ra chỉ thêm phức tạp.
 - **Client render thay vì server render:** màn chơi đổi liên tục theo WebSocket và phải đăng nhập mới dùng được, nên render ở server không giúp nhanh hơn hay dễ tìm trên Google hơn. Nhược điểm là lần mở đầu phải tải JavaScript, nên cần tách code theo màn. Xem lại khi làm thư viện quiz công khai.
-- **Worker nền chỉ cho ảnh và video:** chuyển mã video tốn CPU, để chung sẽ làm chậm trận đang chơi. Hàng đợi River dùng luôn PostgreSQL thay vì thêm Kafka hay RabbitMQ.
-- **River trước, Kafka để sau:** River giao mỗi việc cho một worker, đủ cho mọi tính năng hiện có. Kafka hợp khi nhiều bên độc lập cùng đọc một sự kiện, mà hiện chỉ có bảng xếp hạng chung cần sự kiện "trận kết thúc".
+- **Worker nền chỉ cho ảnh và video:** chuyển mã video tốn CPU, để chung sẽ làm chậm trận đang chơi. Hàng đợi River dùng luôn PostgreSQL, không phải thêm service hàng đợi.
 - **JWT thay vì session:** phần lớn request không phải hỏi database. Nhược điểm là không thu hồi ngay được, nên token chỉ sống 15 phút.
-
-## Nếu sau này thêm Kafka
-
-![So sánh chỉ River và River kèm Kafka](../images/arch-river-vs-kafka.png)
-
-Hiện làm theo phương án 1. Xem xét phương án 2 khi có từ hai bên độc lập trở lên cùng cần sự kiện "trận kết thúc", và chỉ sau khi xong phần "Phải có". Khi đó:
-
-- Kafka chạy cùng River, không thay River. River vẫn lo ảnh và video.
-- Chỉ `game-api` gửi sự kiện, một topic `quiz.session.finished`. Sự kiện ghi vào bảng outbox cùng transaction kết thúc trận rồi mới gửi đi, nên Kafka chết cũng không mất.
-- Bên đọc phải bỏ được sự kiện trùng.
-- Đường live không đi qua Kafka. Kafka chết thì trận vẫn chạy.
-
-Bây giờ chưa viết code nào cho Kafka, chỉ giữ việc xử lý "trận kết thúc" ở một chỗ trong `game-api`.
 
 ## Cấu trúc code
 

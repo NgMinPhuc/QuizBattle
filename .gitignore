@@ -6,11 +6,11 @@ dist/
 /backups/
 .DS_Store
 
-# Cấu hình riêng từng máy
+# Per-machine local config
 .claude/settings.local.json
 .claude/worktrees/
 
-# Ghi chú riêng, chỉ giữ trên máy
+# Local-only notes, not committed
 /.claude/backups/
 /.claude/plans/
 /.claude/memories/

@@ -1,8 +1,8 @@
-# Bốn Redis và ba Sentinel, giống bản deploy: realtime có hai chính một phụ, game có một. Bật bằng `make up`.
-# Được ghép vào ../docker-compose.dev.yml, không chạy riêng file này.
-# Phần `command` chép từ compose.yaml, sửa thì sửa cả hai. Chỉ cổng và giới hạn CPU, RAM là khác.
+# Four Redis instances and three Sentinels, matching deploy: realtime has 2 primaries + 1 standby,
+# game has 1. Start with `make up`. Included in ../docker-compose.dev.yml; do not run directly.
+# `command` is copied from compose.yaml; update both. Only ports and CPU/RAM limits differ.
 
-# redis.conf nằm trong volume để Redis nhớ vai chính hay phụ; chỉ tạo ở lần chạy đầu
+# redis.conf lives in the volume so Redis remembers its role; created only on first run
 x-redis: &redis
   image: redis:8-alpine
   user: redis
@@ -26,7 +26,7 @@ x-redis: &redis
       # Ubuntu: { cpus: "2.0", memory: 512M }
       limits: { cpus: "1.0", memory: 128M }
 
-# Redis chính không trả lời quá 5 giây thì đưa phần Redis phụ chép theo nó lên thay; cần 2 trên 3 Sentinel đồng ý
+# If primary Redis stops responding for >5s, promote its replica; requires 2 of 3 Sentinels
 x-sentinel: &sentinel
   image: redis:8-alpine
   user: redis
@@ -36,7 +36,8 @@ x-sentinel: &sentinel
     - |
       f=/data/sentinel.conf
       [ -s $$f ] || printf 'sentinel resolve-hostnames yes\nsentinel announce-hostnames yes\n' > $$f
-      sed -i '/^sentinel auth-pass/d' $$f
+      # Peers are saved by IP, which Docker may reassign. Forget them: they are found again soon
+      sed -i -E '/^sentinel (auth-pass|known-sentinel)/d' $$f
       for pair in "quizbattle redis-1" "quizbattle-2 redis-2"; do
         set -- $$pair
         grep -q "^sentinel monitor $$1 " $$f || cat >> $$f <<EOF
@@ -65,16 +66,16 @@ x-sentinel: &sentinel
     start_period: 60s
 
 services:
-  # Ba con đầu của realtime: redis-1 giữ quyền chat và một phần kênh, redis-2 giữ phần kênh còn lại.
-  # Gateway chạy ngoài Docker nối vào qua REDIS_PORT
+  # First three for realtime: redis-1 holds chat rights and some channels, redis-2 holds the rest.
+  # Gateway outside Docker connects via REDIS_PORT
   redis-1:
     <<: *redis
     hostname: redis-1
     environment:
-      # redis-cli tự đăng nhập bằng biến này: healthcheck, make redis
+      # redis-cli logs in with this var: healthcheck, make redis
       REDISCLI_AUTH: ${REDIS_PASSWORD:?}
     ports: ["127.0.0.1:${REDIS_PORT:?}:6379"]
-    # Tên chung của mọi Redis, để Prometheus tìm ra tất cả
+    # Shared name for all Redis instances so Prometheus can discover them
     networks: { default: { aliases: [redis-nodes] } }
     volumes: ["redis-1-data:/data"]
 
@@ -86,8 +87,8 @@ services:
     networks: { default: { aliases: [redis-nodes] } }
     volumes: ["redis-2-data:/data"]
 
-  # Redis phụ chia hai phần, vì một Redis chỉ chép được theo một Redis chính:
-  # cổng 6379 chép redis-1, cổng 6380 chép redis-2. Một phần tắt thì cả container tắt.
+  # Standby Redis is split in two, since one Redis can only replicate one primary:
+  # port 6379 replicates redis-1, port 6380 replicates redis-2. If one stops, the container exits.
   redis-standby:
     <<: *redis
     hostname: redis-standby
@@ -125,7 +126,7 @@ services:
       start_interval: 2s
       start_period: 60s
 
-  # Chỉ game-api dùng: trạng thái trận, PIN, giới hạn số lần thử. Không có bản phụ, Sentinel không canh
+  # Used only by game-api: match state, PIN, rate limits. No standby, not monitored by Sentinel
   redis-game:
     <<: *redis
     hostname: redis-game

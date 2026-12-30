@@ -1,17 +1,18 @@
-# Bản prod, chạy bằng `docker compose up -d`. Khi viết code thì dùng `make up`.
-# gateway, game-api và web chưa có code nên nằm trong profile local-app, chưa chạy.
+# Prod setup, run with `docker compose up -d`. Use `make up` when coding.
+# gateway, game-api, and web have no code yet, so they are in the local-app profile, not running.
 #
-# Giới hạn đặt cho máy deploy: ThinkPad E14 Gen 7, 16 luồng, 16 GB RAM, Ubuntu.
-# Đây là trần, không phải phần giữ riêng: tổng CPU được vượt 16 luồng, tổng RAM thì không vượt 13 GB.
-# Service thêm sau lấy số trong bảng chia ở docs/technical/operations.md.
+# Limits set for deploy machine: ThinkPad E14 Gen 7, 16 threads, 16 GB RAM, Ubuntu.
+# These are caps, not reservations: total CPU can exceed 16 threads, total RAM stays under 13 GB.
+# Future services take numbers from the allocation table in docs/technical/operations.md.
 name: quizbattle
 
 x-logging: &logging
   driver: json-file
   options: { max-size: "10m", max-file: "5" }
 
-# Bốn Redis: realtime có hai chính và một phụ, game có một. Vai chính hay phụ ở realtime do Sentinel đổi. File redis.conf nằm trong volume để Redis nhớ vai sau khi
-# khởi động lại; chỉ tạo ở lần chạy đầu.
+# Four Redises: realtime has two primaries and one replica, game has one. Sentinel switches
+# realtime primary/replica roles. redis.conf is in a volume so Redis remembers its role after
+# restart; created only on first run.
 x-redis: &redis
   image: redis:8-alpine
   user: redis
@@ -34,8 +35,8 @@ x-redis: &redis
     start_interval: 1s
     start_period: 60s
 
-# Sentinel tự ghi lại file cấu hình khi đổi Redis chính, nên file cũng nằm trong volume.
-# Quá 5 giây không trả lời thì coi là chết; cần 2 trên 3 Sentinel đồng ý.
+# Sentinel rewrites its config file when changing the primary Redis, so it is also in a volume.
+# No response after 5 seconds means down; 2 of 3 Sentinels must agree.
 x-sentinel: &sentinel
   image: redis:8-alpine
   user: redis
@@ -45,7 +46,8 @@ x-sentinel: &sentinel
     - |
       f=/data/sentinel.conf
       [ -s $$f ] || printf 'sentinel resolve-hostnames yes\nsentinel announce-hostnames yes\n' > $$f
-      sed -i '/^sentinel auth-pass/d' $$f
+      # Peers are saved by IP, which Docker may reassign. Forget them: they are found again soon
+      sed -i -E '/^sentinel (auth-pass|known-sentinel)/d' $$f
       for pair in "quizbattle redis-1" "quizbattle-2 redis-2"; do
         set -- $$pair
         grep -q "^sentinel monitor $$1 " $$f || cat >> $$f <<EOF
@@ -79,10 +81,10 @@ services:
   # =========================================================================
   traefik:
     image: traefik:v3.8.3
-    # Chỉ mở trên chính máy này, người ngoài chưa vào được
+    # Exposed only on this host; external users cannot reach it yet
     ports: ["127.0.0.1:${HTTP_PORT:-80}:80"]
     volumes: ["./deploy/traefik:/etc/traefik:ro"]
-    # Không chờ khoẻ: một Centrifugo hỏng thì web vẫn phải vào được qua bản còn lại
+    # Don't wait for healthy: if one Centrifugo is down, web must still work via the other
     depends_on: [centrifugo-1, centrifugo-2]
     restart: unless-stopped
     logging: *logging
@@ -96,7 +98,7 @@ services:
       start_period: 60s
 
   # =========================================================================
-  # 2. Realtime Server (Centrifugo, 2 bản giống nhau)
+  # 2. Realtime Server (Centrifugo, 2 identical instances)
   # =========================================================================
   centrifugo-1: &centrifugo
     image: centrifugo/centrifugo:v6.10.6
@@ -107,21 +109,21 @@ services:
       CENTRIFUGO_HTTP_API_KEY: ${CENTRIFUGO_API_KEY:?}
       CENTRIFUGO_ADMIN_PASSWORD: ${CENTRIFUGO_ADMIN_PASSWORD:?}
       CENTRIFUGO_ADMIN_SECRET: ${CENTRIFUGO_ADMIN_SECRET:?}
-      # Hai Redis chính, cách nhau một dấu cách. Centrifugo chia kênh vào hai con theo tên kênh, hỏi Sentinel để biết
-      # địa chỉ hiện tại. Cả hai Centrifugo đều nối vào cả hai con.
+      # Two primary Redises, space-separated. Centrifugo shards channels across both by channel
+      # name, querying Sentinel for current addresses. Both Centrifugos connect to both Redises.
       CENTRIFUGO_ENGINE_REDIS_ADDRESS: >-
         redis+sentinel://:${REDIS_PASSWORD:?}@sentinel-1:26379?sentinel_master_name=quizbattle&addr=sentinel-2:26379&addr=sentinel-3:26379
         redis+sentinel://:${REDIS_PASSWORD:?}@sentinel-1:26379?sentinel_master_name=quizbattle-2&addr=sentinel-2:26379&addr=sentinel-3:26379
-      # Redis phụ có thể thiếu vài tin cuối, nên khi đổi Redis thì trình duyệt lấy lại trạng thái hiện tại
+      # Replica may miss the last few messages, so on failover the browser refetches current state
       CENTRIFUGO_ENGINE_REDIS_DETECT_LOST_WRITES: "true"
-      # Prometheus lấy số ở /metrics; Traefik không mở đường này ra ngoài
+      # Prometheus scrapes /metrics; Traefik does not expose this path externally
       CENTRIFUGO_PROMETHEUS_ENABLED: "true"
-      # Hai giá trị khác dev, ghi đè config.yml
+      # Two values differing from dev, overriding config.yml
       CENTRIFUGO_CLIENT_ALLOWED_ORIGINS: ${APP_URL:?}
       CENTRIFUGO_CHANNEL_PROXY_PUBLISH_ENDPOINT: http://gateway:8081/publish
       CENTRIFUGO_ENGINE_REDIS_PUB_SUB_QUEUE_MAX_SIZE: ${CENTRIFUGO_PUB_SUB_QUEUE_MAX_SIZE:-67108864}
     volumes: ["./deploy/centrifugo/config.yml:/centrifugo/config.yml:ro"]
-    # Tên chung của hai bản, để Prometheus tìm ra cả hai
+    # Shared alias for both instances so Prometheus discovers both
     networks: { default: { aliases: [centrifugo] } }
     depends_on: &wait-sentinel
       sentinel-1: { condition: service_healthy }
@@ -143,15 +145,16 @@ services:
   # =========================================================================
   # 3. Realtime Engine & Live State (4 Redis, 3 Sentinel)
   # =========================================================================
-  # Tất cả nằm trên một máy: cứu được khi một container chết, không cứu được khi máy tắt.
-  # Ba con đầu của realtime: redis-1 giữ quyền chat và một phần kênh Centrifugo, redis-2 giữ phần kênh còn lại.
+  # All on one host: survives a container crash, not a host shutdown.
+  # First three are for realtime: redis-1 holds chat permissions and part of Centrifugo channels,
+  # redis-2 holds the remaining channels.
   redis-1:
     <<: *redis
     hostname: redis-1
     environment:
-      # redis-cli tự đăng nhập bằng biến này
+      # redis-cli authenticates automatically using this variable
       REDISCLI_AUTH: ${REDIS_PASSWORD:?}
-    # Tên chung của mọi Redis, để Prometheus tìm ra tất cả
+    # Shared alias for all Redises so Prometheus discovers them all
     networks: { default: { aliases: [redis-nodes] } }
     volumes: ["redis-1-data:/data"]
 
@@ -163,8 +166,9 @@ services:
     networks: { default: { aliases: [redis-nodes] } }
     volumes: ["redis-2-data:/data"]
 
-  # Redis phụ chia hai phần, vì một Redis chỉ chép được theo một Redis chính:
-  # cổng 6379 chép redis-1, cổng 6380 chép redis-2. Một phần tắt thì cả container tắt để Docker bật lại.
+  # Standby Redis is split in two, since one Redis can only replicate one primary:
+  # port 6379 replicates redis-1, port 6380 replicates redis-2. If one stops, the whole
+  # container exits so Docker restarts it.
   redis-standby:
     <<: *redis
     hostname: redis-standby
@@ -200,7 +204,8 @@ services:
       start_interval: 1s
       start_period: 60s
 
-  # Chỉ game-api dùng. Không có bản phụ, Sentinel không canh: chết thì Docker bật lại, đọc dữ liệu từ đĩa
+  # Used only by game-api. No replica, not watched by Sentinel: on crash, Docker restarts it and
+  # reads data from disk
   redis-game:
     <<: *redis
     hostname: redis-game
@@ -234,14 +239,14 @@ services:
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -q -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
       interval: 5s
-      # Lần đầu phải tạo database, máy nặng có thể mất hơn 25 giây
+      # First run initializes the database; under heavy load it may take over 25 seconds
       start_period: 120s
 
   # =========================================================================
-  # 5. Database Setup (migration, tài khoản của game-api)
+  # 5. Database Setup (migration, game-api account)
   # =========================================================================
-  # Từ đây xuống chỉ chạy khi gọi: docker compose --profile local-app up -d --build
-  # Khi game-api, gateway và web có code thì bỏ các dòng `profiles` để chúng luôn chạy.
+  # Everything below runs only with: docker compose --profile local-app up -d --build
+  # Once game-api, gateway, and web have code, remove `profiles` so they always run.
   migrate:
     image: migrate/migrate:v4.20.1
     profiles: [local-app]
@@ -271,20 +276,21 @@ services:
   # =========================================================================
   # 6. Application (gateway, game-api, web)
   # =========================================================================
-  # Không mở cổng nào ra máy: mọi yêu cầu đi qua Traefik
+  # No ports exposed to host: all requests go through Traefik
   gateway:
     image: &backend-image ghcr.io/ngminphuc/quizbattle-backend:${APP_VERSION:-dev}
     build: &backend-build { context: ., dockerfile: backend/Dockerfile }
     profiles: [local-app]
     command: ["gateway"]
-    # Chỉ service này (và Centrifugo) được nhận khoá Centrifugo
+    # Only this service (and Centrifugo) receives Centrifugo keys
     environment:
-      # Gọi bản đầu trước, lỗi thì gọi bản sau. Mỗi tin chỉ gửi vào một bản, Redis báo cho cả hai
+      # Call the first instance first, fall back to the second on error. Each message is sent to
+      # one instance; Redis notifies both
       CENTRIFUGO_API_URLS: http://centrifugo-1:8000/api,http://centrifugo-2:8000/api
       CENTRIFUGO_API_KEY: ${CENTRIFUGO_API_KEY:?}
       CENTRIFUGO_HMAC_SECRET: ${CENTRIFUGO_HMAC_SECRET:?}
       CENTRIFUGO_SUB_HMAC_SECRET: ${CENTRIFUGO_SUB_HMAC_SECRET:?}
-      # Quyền chat nằm ở nhóm quizbattle (redis-1, lúc đổi vai là redis-standby)
+      # Chat permissions live in quizbattle group (redis-1, or redis-standby after failover)
       REDIS_SENTINEL_ADDRS: sentinel-1:26379,sentinel-2:26379,sentinel-3:26379
       REDIS_SENTINEL_MASTER: quizbattle
       REDIS_PASSWORD: ${REDIS_PASSWORD:?}
@@ -303,13 +309,14 @@ services:
     build: *backend-build
     profiles: [local-app]
     command: ["game-api"]
-    # Khi viết đăng nhập và email thì thêm JWT_SECRET, SMTP_*
+    # Add JWT_SECRET, SMTP_* when implementing login and email
     environment:
       APP_URL: ${APP_URL:?}
       GATEWAY_GRPC_ADDR: gateway:9090
-      # Trạng thái trận, PIN, giới hạn số lần thử: Redis riêng, không qua Sentinel
+      # Match state, PINs, rate limits: dedicated Redis, not behind Sentinel
       REDIS_URL: redis://:${REDIS_PASSWORD:?}@redis-game:6379/0
-      # Tài khoản này không sửa được cấu trúc bảng. Giữa các container luôn là cổng 5432, không phải POSTGRES_PORT
+      # This account cannot alter table schemas. Between containers port is always 5432, not
+      # POSTGRES_PORT
       DATABASE_URL: postgres://quiz_app_login:${POSTGRES_APP_PASSWORD:?}@postgres:5432/${POSTGRES_DB:?}?sslmode=disable
       POSTGRES_USE_PGBOUNCER: ${POSTGRES_USE_PGBOUNCER:-false}
       POSTGRES_MAX_CONNS: ${POSTGRES_MAX_CONNS:-25}
@@ -346,7 +353,7 @@ services:
   # =========================================================================
   # 7. Observability (Prometheus, Loki, Tempo, OpenTelemetry Collector, Grafana)
   # =========================================================================
-  # Chỉ chạy khi gọi: docker compose --profile obs up -d
+  # Runs only with: docker compose --profile obs up -d
   prometheus:
     image: prom/prometheus:v3.17.0
     profiles: [obs]
@@ -404,7 +411,8 @@ services:
       resources:
         limits: { cpus: "0.5", memory: 768M }
 
-  # Ba service dưới không có healthcheck vì image không có shell; Prometheus báo khi chúng chết
+  # Three services below lack healthchecks because their images have no shell; Prometheus alerts
+  # when they are down
   otel-collector:
     image: otel/opentelemetry-collector:0.167.0
     profiles: [obs]
@@ -451,14 +459,14 @@ services:
     restart: unless-stopped
     logging: *logging
     environment:
-      # Tài khoản admin. Grafana chỉ nhận mật khẩu này ở lần chạy đầu
+      # Admin account. Grafana only reads this password on first run
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?}
       GF_ANALYTICS_REPORTING_ENABLED: "false"
       GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
       GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
       GF_PLUGINS_PREINSTALL_DISABLED: "true"
       GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/grafana/dashboards/realtime.json
-    # Chỉ mở trên máy, không đi qua Traefik
+    # Exposed only on localhost, not through Traefik
     ports: ["127.0.0.1:3000:3000"]
     volumes:
       - ./deploy/observability/grafana.yml:/etc/grafana/provisioning/datasources/prometheus.yml:ro
@@ -469,7 +477,7 @@ services:
       test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:3000/api/health"]
       interval: 30s
       start_interval: 2s
-      # Lần đầu phải tạo database riêng, máy nặng có thể mất hơn 4 phút
+      # First run initializes its own database; under heavy load it may take over 4 minutes
       start_period: 600s
     deploy:
       resources:
