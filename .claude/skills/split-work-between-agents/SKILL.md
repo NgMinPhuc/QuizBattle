@@ -24,7 +24,8 @@ For tasks under about 3 files, do it yourself: writing the brief and checking th
 
 If the user names a model, use exactly that one; never swap it. Otherwise propose one in the table by difficulty:
 
-- **Light** (following an existing pattern, CRUD, sample data, text edits, simple UI): `antigravity` with `gemini-4-neon-low`, or `claude` with `sonnet`, effort `low`.
+- **Mechanical** (translating comments, renaming, text edits with an exact check): `antigravity` with `gemini-4-hydrogen-low`. Don't use neon here.
+- **Light** (following an existing pattern, CRUD, sample data, simple UI): `antigravity` with `gemini-4-neon-low`, or `claude` with `sonnet`, effort `low`.
 - **Medium** (APIs, screens with state, tests from a given case list): `gemini-4-neon-medium`, or `sonnet` with effort `medium`.
 - **Hard** (scoring, live game lifecycle, concurrency, security): the main session does it, or `claude` with `opus`.
 

@@ -1,20 +1,20 @@
-# Chạy từ thư mục gốc dự án. Gõ `make` để xem các lệnh.
+# Run from repo root. Type `make` to see commands.
 
 COMPOSE := docker compose --env-file .env -f deploy/docker-compose.dev.yml
-# Test dùng tên project riêng nên không đụng dữ liệu của dev
+# Test uses its own project name to avoid touching dev data
 TEST    := docker compose -p quizbattle-test --env-file deploy/test.env -f deploy/docker-compose.dev.yml
 CF      := $(COMPOSE) exec -T centrifugo centrifugo
 CF_CONF := /centrifugo/config.yml
 
-# Dùng cho listen / send, ví dụ: make send CH=quiz:room.2 MSG=hello
+# Used for listen / send, e.g.: make send CH=quiz:room.2 MSG=hello
 CH   ?= quiz:room.1
 WHO  ?= an
 MSG  ?= xin chào
 
-# Số giây nghỉ giữa hai service khi bật, để máy không bị nặng cùng lúc. Bật nhanh: make up GAP=0
+# Seconds to wait between services on startup to avoid overloading the machine. Fast: make up GAP=0
 GAP ?= 60
-# Bật lần lượt: chờ service trước khoẻ, nghỉ GAP giây, rồi mới tới service sau.
-# Các Redis và Sentinel tính là một nhóm: Redis đầu tiên chạy rồi thì phần còn lại bật liền
+# Start one by one: wait for the previous service to be healthy, wait GAP seconds, then start next.
+# Redis and Sentinel nodes form one group: once the first Redis is up, the rest start at once
 SAME_GROUP := redis-2|redis-standby|redis-game|sentinel-*
 define start_slowly
 	@set -e; first=1; for s in $(1); do \
@@ -24,13 +24,13 @@ define start_slowly
 	done
 endef
 
-# Ba nhóm service, thứ tự là thứ tự bật
+# Three service groups, ordered by startup sequence
 REDIS_NODES  := redis-1 redis-2 redis-standby redis-game sentinel-1 sentinel-2 sentinel-3
 UP_SERVICES  := $(REDIS_NODES) postgres centrifugo
 UI_SERVICES  := adminer redisinsight
 OBS_SERVICES := prometheus loki tempo otel-collector postgres-exporter redis-exporter grafana
 
-# Bật lại container đã stop; service chưa từng bật thì bỏ qua
+# Restart stopped containers; skip services that have never been started
 define start_stopped
 	@set -e; have=$$($(COMPOSE) ps -a --services); found=; for s in $(1); do \
 		echo "$$have" | grep -qx "$$s" || continue; \
@@ -45,7 +45,7 @@ endef
 .DEFAULT_GOAL := help
 .PHONY: help env up ui obs start start-up start-ui start-obs stop stop-up stop-ui stop-obs down clean migrate test-up test-migrate test-check test-down failover-check failover-down restart ps logs health psql redis listen send wireframe db-html diagrams
 
-# Dòng "##@ Tên" mở một nhóm mới, "lệnh: ## mô tả" là một dòng trong nhóm
+# "##@ Name" starts a new group, "target: ## description" is a line in that group
 help:
 	@awk -F ':.*## ' '/^##@ /{printf "\n%s\n", substr($$0, 5)} \
 		/^[a-z-]+:.*## /{printf "  make %-14s %s\n", $$1, $$2}' $(firstword $(MAKEFILE_LIST))
@@ -144,7 +144,7 @@ send: ## Gửi một tin: make send CH=quiz:room.1 MSG=hello
 test-check: test-up ## Kiểm tra realtime, migration và ràng buộc
 	@$(MAKE) --no-print-directory -j2 check-realtime check-migrations
 
-# Hai phần không dùng chung service nào nên chạy cùng lúc được
+# These two share no services so they can run in parallel
 .PHONY: check-realtime check-migrations
 check-realtime:
 	@node deploy/check-realtime.mjs
@@ -157,7 +157,7 @@ test-up: ## Bật môi trường test, cổng riêng
 test-migrate: ## Tạo hoặc cập nhật bảng của test
 	$(TEST) run --rm migrate
 
-# Chạy trên chính compose.yaml, tên project, cổng và khoá riêng
+# Runs on compose.yaml with its own project name, ports and keys
 failover-check: ## Bản deploy có sống khi mất một Centrifugo hoặc Redis chính không
 	@node deploy/check-failover.mjs
 

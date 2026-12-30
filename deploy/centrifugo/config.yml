@@ -1,13 +1,13 @@
-# Phần chung của mọi Centrifugo: dev, test và cả hai bản deploy (centrifugo-1, centrifugo-2).
-# Hai bản deploy phải giống nhau nên dùng chung file này. Khoá bí mật và phần khác nhau giữa các
-# môi trường nằm ở biến CENTRIFUGO_* trong compose.yaml và deploy/dev/realtime.yml; biến được ưu tiên hơn file này.
-# Sửa xong chạy `make restart`.
+# Common config for all Centrifugo instances: dev, test, and deploy (centrifugo-1, centrifugo-2).
+# Both deploy instances must match, so they share this file. Secrets and per-environment settings
+# are in CENTRIFUGO_* vars in compose.yaml and deploy/dev/realtime.yml; env vars override this file.
+# Run `make restart` after editing.
 
 client:
-  # Vào kênh nào cũng phải có token riêng của kênh đó
+  # Every channel requires its own subscription token
   subscription_token:
     enabled: true
-  # Trang web được phép nối vào. Bản deploy thay bằng APP_URL
+  # Web origin allowed to connect. Deploy replaces this with APP_URL
   allowed_origins:
     - http://localhost:5173
 
@@ -20,12 +20,12 @@ health:
 
 channel:
   proxy:
-    # Nơi duyệt tin chat. Bản deploy thay bằng http://gateway:8081/publish
+    # Chat message moderation endpoint. Deploy replaces this with http://gateway:8081/publish
     publish:
       endpoint: http://host.docker.internal:8081/publish
 
   namespaces:
-    # Sự kiện của trận và kết quả riêng từng người. Chỉ backend được gửi
+    # Match events and per-player results. Backend only
     - name: quiz
       history_size: 100
       history_ttl: 300s
@@ -34,14 +34,14 @@ channel:
       join_leave: true
       force_push_join_leave: true
 
-    # Chỉ giữ trạng thái mới nhất của trận. Chỉ backend được gửi
+    # Keeps only the latest match state. Backend only
     - name: quizstate
       history_size: 1
       history_ttl: 1h
       force_recovery: true
       force_recovery_mode: cache
 
-    # Người dùng tự gửi, gateway duyệt từng tin
+    # Users publish directly; gateway moderates each message
     - name: chat
       history_size: 50
       history_ttl: 300s
@@ -51,8 +51,8 @@ channel:
 engine:
   type: redis
   redis:
-    # Địa chỉ Redis nằm ở biến CENTRIFUGO_ENGINE_REDIS_ADDRESS, vì có mật khẩu
-    # Một Centrifugo chết thì người nối vào nó còn tính là online tối đa chừng này
+    # Redis address is in CENTRIFUGO_ENGINE_REDIS_ADDRESS because it includes a password
+    # If a Centrifugo dies, its users still count as online for at most this long
     presence_ttl: 60s
-    # Lúc khởi động, Redis chưa sẵn sàng thì chờ tối đa chừng này rồi mới báo lỗi
+    # On startup, wait up to this long if Redis is not ready before failing
     startup_wait_timeout: 8m

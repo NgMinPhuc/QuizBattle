@@ -1,13 +1,15 @@
-# Bản nháp để thử compose.yaml trên MacBook (Docker 2,9 GB). Chỉ hạ CPU và RAM, tổng trần RAM khoảng 1,5 GB.
-# Tắt bản dev trước (make stop), rồi chạy:
+# Draft to test compose.yaml on MacBook (Docker 2.9 GB). Only lowers CPU and RAM; total RAM
+# cap is around 1.5 GB.
+# Stop the dev stack first (make stop), then run:
 #   docker compose -f compose.yaml -f compose-draft.yml up -d
-# Thêm `--profile local-app` ngay sau `docker compose` khi gateway, game-api và web đã có code.
+# Add `--profile local-app` right after `docker compose` once gateway, game-api, and web have
+# code.
 
-# Tên riêng để không dùng chung dữ liệu với bản deploy
+# Separate name so it does not share data with the deploy stack
 name: quizbattle-draft
 
 services:
-  # Dưới khoảng 160 MB thì Traefik nghẹt: CPU kịch trần mà không trả lời
+  # Below ~160 MB Traefik stalls: CPU maxes out without responding
   traefik: { deploy: { resources: { limits: { cpus: "0.5", memory: 192M } } } }
   centrifugo-1: { deploy: { resources: { limits: { cpus: "1.0", memory: 192M } } } }
   centrifugo-2: { deploy: { resources: { limits: { cpus: "1.0", memory: 192M } } } }
@@ -23,7 +25,7 @@ services:
   game-api: { deploy: { resources: { limits: { cpus: "0.5", memory: 128M } } } }
   web: { deploy: { resources: { limits: { cpus: "0.25", memory: 32M } } } }
 
-  # Bộ theo dõi, thêm khoảng 1,2 GB trần RAM: thêm `--profile obs` ngay sau `docker compose`
+  # Monitoring stack, adds ~1.2 GB RAM cap: add `--profile obs` right after `docker compose`
   prometheus: { deploy: { resources: { limits: { cpus: "0.5", memory: 256M } } } }
   loki: { deploy: { resources: { limits: { cpus: "0.5", memory: 192M } } } }
   tempo: { deploy: { resources: { limits: { cpus: "0.5", memory: 192M } } } }

@@ -1,4 +1,4 @@
-# Cửa vào duy nhất của bản prod. Không bật dashboard.
+# Single entry point for prod. Dashboard disabled.
 entryPoints:
   web:
     address: ":80"
