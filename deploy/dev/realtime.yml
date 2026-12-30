@@ -1,0 +1,40 @@
+# Realtime: Centrifugo. Bật bằng `make up`.
+# Được ghép vào ../docker-compose.dev.yml, không chạy riêng file này.
+
+services:
+  centrifugo:
+    image: centrifugo/centrifugo:v6.10.6
+    command: centrifugo -c /centrifugo/config.yml
+    environment:
+      CENTRIFUGO_CLIENT_TOKEN_HMAC_SECRET_KEY: ${CENTRIFUGO_HMAC_SECRET:?}
+      CENTRIFUGO_CLIENT_SUBSCRIPTION_TOKEN_HMAC_SECRET_KEY: ${CENTRIFUGO_SUB_HMAC_SECRET:?}
+      CENTRIFUGO_HTTP_API_KEY: ${CENTRIFUGO_API_KEY:?}
+      CENTRIFUGO_ADMIN_PASSWORD: ${CENTRIFUGO_ADMIN_PASSWORD:?}
+      CENTRIFUGO_ADMIN_SECRET: ${CENTRIFUGO_ADMIN_SECRET:?}
+      # Hai Redis chính, hỏi Sentinel để biết địa chỉ hiện tại, giống compose.yaml
+      CENTRIFUGO_ENGINE_REDIS_ADDRESS: >-
+        redis+sentinel://:${REDIS_PASSWORD:?}@sentinel-1:26379?sentinel_master_name=quizbattle&addr=sentinel-2:26379&addr=sentinel-3:26379
+        redis+sentinel://:${REDIS_PASSWORD:?}@sentinel-1:26379?sentinel_master_name=quizbattle-2&addr=sentinel-2:26379&addr=sentinel-3:26379
+      # Hàng chờ tin Redis gửi tới mà chưa kịp xử lý, tính bằng byte. Đầy thì tin mới bị bỏ. Chỉ đổi sau khi thử tải
+      CENTRIFUGO_ENGINE_REDIS_PUB_SUB_QUEUE_MAX_SIZE: ${CENTRIFUGO_PUB_SUB_QUEUE_MAX_SIZE:-67108864}
+      CENTRIFUGO_PROMETHEUS_ENABLED: "true"
+      CENTRIFUGO_CHANNEL_PROXY_PUBLISH_ENDPOINT: http://host.docker.internal:${GATEWAY_HTTP_PORT:-8081}/publish
+      CENTRIFUGO_PUB_SUB_QUEUE_MAX_SIZE: ${CENTRIFUGO_PUB_SUB_QUEUE_MAX_SIZE:-67108864}
+    # Ubuntu không có sẵn host.docker.internal như Docker Desktop trên Mac
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    ports: ["127.0.0.1:${CENTRIFUGO_PORT:-8000}:8000"]
+    volumes: ["../centrifugo/config.yml:/centrifugo/config.yml:ro"]
+    depends_on:
+      sentinel-1: { condition: service_healthy }
+      sentinel-2: { condition: service_healthy }
+      sentinel-3: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8000/health"]
+      interval: 30s
+      start_interval: 2s
+      start_period: 60s
+    deploy:
+      resources:
+        reservations: { cpus: "0.1", memory: 64M }
+        # Ubuntu: { cpus: "6.0", memory: 1536M }
+        limits: { cpus: "2.0", memory: 192M }

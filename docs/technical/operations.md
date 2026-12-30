@@ -6,9 +6,9 @@ Môi trường dev và test đã dùng được. Bản prod mới có hạ tần
 
 Code chỉ có một bản. Môi trường chỉ khác ở file Compose và file biến, do lệnh chọn:
 
-- **Dev:** `make up` bật từng service cách nhau 1 phút cho máy đỡ nặng (`make up GAP=0` để bật nhanh), dùng `deploy/docker-compose.dev.yml` với `.env`. Dữ liệu được giữ lại.
+- **Dev:** `make up` bật từng service cách nhau 1 phút cho máy đỡ nặng (`make up GAP=0` để bật nhanh), dùng `deploy/docker-compose.dev.yml` với `.env`. File này ghép năm nhóm trong `deploy/dev/`: `redis`, `realtime`, `database`, `ui`, `observability`. Dữ liệu được giữ lại.
 - **Test:** `make test-up`, dùng cùng file Compose nhưng với `deploy/test.env`. Cổng riêng, khoá giả, chạy cùng lúc với dev được. `make test-down` xoá luôn dữ liệu.
-- **Prod:** `docker compose up -d`, dùng `compose.yaml` với `.env`. Dữ liệu tách khỏi dev. Chỉ bản này có hai Centrifugo, bốn Redis và Sentinel.
+- **Prod:** `docker compose up -d`, dùng `compose.yaml` với `.env`. Dữ liệu tách khỏi dev. Chỉ bản này có hai Centrifugo và Traefik; bốn Redis và ba Sentinel thì cả ba môi trường đều có.
 
 Prod chạy cùng máy với dev thì đặt ở một bản clone riêng, để có `.env` với khoá riêng.
 
@@ -43,15 +43,17 @@ Prod chạy cùng máy với dev thì đặt ở một bản clone riêng, để
 
 Mỗi container có trần CPU và RAM. Trần là mức tối đa, không giữ riêng cho ai.
 
-- **Viết code trên MacBook** (4 nhân 8 luồng, 8 GB, Docker được cấp 2,9 GB): số nằm trong `deploy/docker-compose.dev.yml`, tổng trần RAM 2,1 GB. Cả 12 container dùng khoảng 1 GB lúc rảnh. Chỉ bật `make ui` và `make obs` khi cần xem.
-- **Viết code trên ThinkPad**: số đề xuất nằm ở dòng `# Ubuntu:` cạnh từng service trong `deploy/docker-compose.dev.yml`, chép vào dòng `limits` rồi chạy `make up`. Đừng chạy bản dev và bản deploy cùng lúc trên máy này, vì tổng trần RAM có thể vượt 16 GB.
+- **Viết code trên MacBook** (4 nhân 8 luồng, 8 GB, Docker được cấp 2,9 GB): số nằm trong `deploy/dev/`, tổng trần RAM 2,6 GB cho 18 container. Lúc còn một Redis, cả bộ dùng khoảng 1 GB lúc rảnh; chưa đo lại với bốn Redis. Chỉ bật `make ui` và `make obs` khi cần xem.
+- **Viết code trên ThinkPad**: số đề xuất nằm ở dòng `# Ubuntu:` cạnh từng service trong `deploy/dev/`, chép vào dòng `limits` rồi chạy `make up`. Đừng chạy bản dev và bản deploy cùng lúc trên máy này, vì tổng trần RAM có thể vượt 16 GB.
 - **Deploy trên ThinkPad E14 Gen 7** (Intel Core 7 240H 10 nhân 16 luồng, 16 GB, swap 4 GB, SSD 512 GB, Ubuntu): số nằm trong `compose.yaml`. Chia như sau, là số ước lượng, chưa đo trên máy thật.
 
 | Service | Luồng | RAM | Trong `compose.yaml` |
 |---|---|---|---|
 | PostgreSQL | 6 | 3 GB | có |
 | Centrifugo, 2 bản | 3 mỗi bản | 768 MB mỗi bản | có |
-| Redis, 4 bản | 2 mỗi bản | 512 MB mỗi bản | có |
+| Redis chính của realtime, 2 bản | 2 mỗi bản | 512 MB mỗi bản | có |
+| Redis phụ, chạy 2 tiến trình | 2 | 1 GB | có |
+| Redis của game | 1 | 256 MB | có |
 | Sentinel, 3 bản | 0,25 mỗi bản | 64 MB mỗi bản | có |
 | Traefik | 1 | 256 MB | có |
 | game-api | 4 | 1 GB | có, chưa bật |
@@ -64,10 +66,10 @@ Mỗi container có trần CPU và RAM. Trần là mức tối đa, không giữ
 | OpenTelemetry Collector | 0,5 | 512 MB | có, bật bằng profile `obs` |
 | postgres_exporter | 0,25 | 64 MB | có, bật bằng profile `obs` |
 | redis_exporter | 0,25 | 64 MB | có, bật bằng profile `obs` |
-| **Tổng trần** | **31,5** | **12,2 GB** | |
+| **Tổng trần** | **30,5** | **12,4 GB** | |
 
 - Tổng CPU vượt 16 luồng là cố ý, vì các service hiếm khi bận cùng lúc. Bộ theo dõi bị chặn ở 3,25 luồng để không giành CPU của trận đấu.
-- Tổng RAM phải thấp hơn RAM thật. Còn khoảng 3,8 GB cho Ubuntu và `media-worker` (nhóm A, khoảng 2 GB), nên khi bật `media-worker` thì tắt profile `obs` hoặc giảm bớt trần.
+- Tổng RAM phải thấp hơn RAM thật. Còn khoảng 3,6 GB cho Ubuntu và `media-worker` (nhóm A, khoảng 2 GB), nên khi bật `media-worker` thì tắt profile `obs` hoặc giảm bớt trần.
 - Khi thử tải trên ThinkPad, đặt lại trần RAM khoảng gấp đôi mức cao nhất đo được.
 - `engine.redis.pub_sub_queue_max_size` của Centrifugo đang là 64 MB (mặc định). Khi thử tải, xem `centrifugo_broker_redis_pub_sub_dropped_messages` và `..._buffered_messages`, rồi mới quyết định có đổi không.
 - Chưa service nào cần GPU. Khi có `media-worker` (nhóm A) thì thêm nó vào bảng này; trên Ubuntu có thể đưa `/dev/dri` vào container để FFmpeg dùng GPU Intel.
@@ -88,21 +90,23 @@ Chạy riêng một ca realtime: `node deploy/check-realtime.mjs "Redis restarts
 
 ### Thử tắt từng service của bản deploy
 
-`make failover-check` bật `compose.yaml` với tên, cổng và khoá riêng, rồi tắt từng thứ khi 12 người chơi giả ở hai phòng đang nối qua Traefik. Hai phòng nằm ở hai cặp Redis khác nhau. Chạy khoảng 2 phút. Nên tắt bản dev trước (`make stop`) cho nhẹ máy. Kết quả ngày 29/12 trên MacBook:
+`make failover-check` bật `compose.yaml` với tên, cổng và khoá riêng, rồi tắt từng thứ khi 12 người chơi giả ở hai phòng đang nối qua Traefik. Chạy khoảng 2 phút. Nên tắt bản dev trước (`make stop`) cho nhẹ máy. Kết quả ngày 29/12 trên MacBook:
 
 - **Tắt một Centrifugo khi đang gửi:** cả 12 người nối sang bản kia, nhận đủ, đúng thứ tự, không trùng.
-- **Tắt Redis chính của từng cặp:** Redis phụ lên thay, tin tới lại sau 9,1 giây ở cặp 1 và 8,0 giây ở cặp 2; lúc máy đang nặng từng đo 15,3 giây. Phòng ở cặp kia vẫn nhận tin, có lúc chậm tới 2,8 giây. Trong đó 5 giây là thời gian chờ để chắc Redis đã chết.
-- **Bật lại Redis cũ:** nó thành Redis phụ của cặp đó.
-- **Tắt hết rồi bật lại:** hệ thống nhớ Redis nào là chính trong từng cặp, dữ liệu còn nguyên.
+- **Tắt lần lượt cả hai Redis chính, không bật lại:** `redis-standby` lên thay từng con, tin tới lại sau 7,5 và 7,8 giây; phòng ở Redis kia chờ lâu nhất 0,3 giây. Lúc máy đang nặng từng đo 15,3 giây. Trong đó 5 giây là thời gian chờ để chắc Redis đã chết.
+- **Bật lại hai Redis cũ:** cả hai thành Redis phụ.
+- **Tắt Redis phụ lúc nó đang làm chính cho cả hai:** hai con kia lên thay, tin tới lại sau 10,6 giây.
+- **Tắt Redis của game:** realtime vẫn gửi nhận bình thường, bật lại thì dữ liệu còn nguyên.
+- **Tắt hết rồi bật lại:** hệ thống nhớ Redis nào là chính, dữ liệu còn nguyên.
 
 Chạy xong container tự tắt. `make failover-down` xoá dữ liệu của lần thử.
 
 Hai điều cần biết khi vận hành:
 
-- Tên `redis` và `redis-replica` chỉ là tên lúc đầu. Sau một lần đổi vai, `redis-replica` có thể đang là Redis chính. Xem bằng `docker compose exec sentinel-1 redis-cli -p 26379 sentinel get-master-addr-by-name quizbattle`; cặp 2 tên là `quizbattle-2`.
+- `redis-standby` chép `redis-1` ở cổng 6379 và `redis-2` ở cổng 6380. Sau một lần đổi vai, nó có thể đang là Redis chính. Xem bằng `docker compose exec sentinel-1 redis-cli -p 26379 sentinel get-master-addr-by-name quizbattle`; nhóm của `redis-2` tên là `quizbattle-2`.
 - Mỗi lần Redis khởi động lại hoặc đổi vai, lịch sử tin bị bỏ. Người đang mất mạng không được bù tin cũ mà lấy trạng thái hiện tại.
 
-Thứ tự mở rộng khi thử tải cho thấy không đủ: thêm Centrifugo, thêm gateway, rồi thêm cặp Redis. Thêm cặp thì nhiều kênh chuyển sang Redis khác và mất lịch sử, nên chỉ làm khi không có trận nào đang chạy.
+Thứ tự mở rộng khi thử tải cho thấy không đủ: thêm Centrifugo, thêm gateway, rồi thêm Redis chính cho realtime. Thêm Redis chính thì nhiều kênh chuyển sang Redis khác và mất lịch sử, nên chỉ làm khi không có trận nào đang chạy.
 
 ## Chạy khi viết code
 
@@ -110,6 +114,12 @@ Docker chỉ chạy Centrifugo, Redis và PostgreSQL, bật bằng `make up`; l�
 
 - Centrifugo gọi gateway qua `http://host.docker.internal:8081/publish`. Trên Ubuntu, gateway phải nghe trên địa chỉ mà container tới được, không chỉ `127.0.0.1`.
 - Địa chỉ của Vite phải có trong `allowed_origins` của Centrifugo.
+
+Gateway và `game-api` chạy thẳng trên máy thì dùng `REDIS_URL`: gateway nối vào `redis-1` (cổng `REDIS_PORT`), `game-api` nối vào `redis-game` (cổng `GAME_REDIS_PORT`). Gateway không hỏi Sentinel ở đây, vì Sentinel trả về tên container mà máy không hiểu. Nếu `redis-1` bị tắt riêng quá 5 giây thì `redis-standby` lên làm chính, và gateway sẽ báo lỗi `READONLY` khi ghi. Đưa `redis-1` về làm chính:
+
+```bash
+docker compose --env-file .env -f deploy/docker-compose.dev.yml exec sentinel-1 redis-cli -p 26379 sentinel failover quizbattle
+```
 
 ## Chạy trọn hệ thống
 
@@ -165,7 +175,7 @@ Các biến backend sẽ cần thêm:
 APP_URL
 DATABASE_URL  REDIS_URL  JWT_SECRET   # hai biến đầu compose.yaml tự ghép
 SMTP_HOST  SMTP_PORT  SMTP_USER  SMTP_PASSWORD  MAIL_FROM
-REDIS_SENTINEL_ADDRS  REDIS_SENTINEL_MASTER  REDIS_PASSWORD   # bản deploy dùng ba biến này thay REDIS_URL
+REDIS_SENTINEL_ADDRS  REDIS_SENTINEL_MASTER  REDIS_PASSWORD   # chỉ gateway ở bản deploy, thay REDIS_URL
 GATEWAY_GRPC_ADDR  GATEWAY_APPS_FILE  CENTRIFUGO_API_URLS   # danh sách, cách nhau dấu phẩy
 MAX_PLAYERS_PER_ROOM=10  MAX_SPECTATORS_PER_ROOM=10  MIN_PLAYERS_DEFAULT=2  ASYNC_DEFAULT_OPEN_DAYS=7  MAX_PLAYERS_PER_ASYNC=100
 PRESENCE_POLL_SEC=5

@@ -1,0 +1,129 @@
+sessions-state:
+  parameters:
+    - { $ref: '../parameters.yaml#/SessionId' }
+    - { $ref: '../parameters.yaml#/OptionalTabId' }
+  get:
+    tags: [play]
+    operationId: getSessionState
+    summary: Everything needed to redraw the current screen
+    description: Members and the host. A host who has not joined sends no `X-Tab-Id` and gets no `me`.
+    responses:
+      '200':
+        description: Current state
+        content:
+          application/json:
+            schema: { $ref: '../schemas/play.yaml#/StateResponse' }
+      '401': { $ref: '../responses.yaml#/Unauthenticated' }
+      '403': { $ref: '../responses.yaml#/Forbidden' }
+      '404': { $ref: '../responses.yaml#/SessionNotFound' }
+      '409': { $ref: '../responses.yaml#/ActiveElsewhere' }
+      default: { $ref: '../responses.yaml#/Error' }
+
+sessions-realtime-token:
+  parameters:
+    - { $ref: '../parameters.yaml#/SessionId' }
+    - { $ref: '../parameters.yaml#/TabId' }
+  post:
+    tags: [play]
+    operationId: renewRealtimeTokens
+    summary: Get fresh realtime tokens for this session
+    description: Also renews the chat permission according to the current phase of the session.
+    responses:
+      '200':
+        description: Fresh tokens for every channel of the caller
+        content:
+          application/json:
+            schema: { $ref: '../schemas/sessions.yaml#/Realtime' }
+      '401': { $ref: '../responses.yaml#/Unauthenticated' }
+      '403': { $ref: '../responses.yaml#/Forbidden' }
+      '404': { $ref: '../responses.yaml#/SessionNotFound' }
+      '409': { $ref: '../responses.yaml#/ActiveElsewhere' }
+      default: { $ref: '../responses.yaml#/Error' }
+
+sessions-attempts:
+  parameters:
+    - { $ref: '../parameters.yaml#/SessionId' }
+    - { $ref: '../parameters.yaml#/TabId' }
+  post:
+    tags: [play]
+    operationId: startAttempt
+    summary: Start an async attempt
+    description: No clock starts yet. When an attempt is already open, returns that one.
+    responses:
+      '200':
+        description: The open attempt
+        content:
+          application/json:
+            schema: { $ref: '../schemas/play.yaml#/Attempt' }
+      '401': { $ref: '../responses.yaml#/Unauthenticated' }
+      '403': { $ref: '../responses.yaml#/Forbidden' }
+      '404': { $ref: '../responses.yaml#/SessionNotFound' }
+      '409':
+        description: '`ALREADY_PLAYED`: no attempts left. `ACTIVE_ELSEWHERE`. `INVALID_STATE`: the session is live.'
+        content:
+          application/json:
+            schema: { $ref: '../schemas/errors.yaml#/ErrorResponse' }
+      '410': { $ref: '../responses.yaml#/SessionOver' }
+      default: { $ref: '../responses.yaml#/Error' }
+
+attempts-next:
+  parameters:
+    - name: attempt_id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    - { $ref: '../parameters.yaml#/TabId' }
+  post:
+    tags: [play]
+    operationId: openNextQuestion
+    summary: Open the next async question and start its clock
+    description: While a question is still open, returns that question with its original deadline. After the last question, ends the attempt and returns its result.
+    responses:
+      '200':
+        description: Exactly one of `question` and `result`
+        content:
+          application/json:
+            schema: { $ref: '../schemas/play.yaml#/AttemptStep' }
+      '401': { $ref: '../responses.yaml#/Unauthenticated' }
+      '403': { $ref: '../responses.yaml#/Forbidden' }
+      '404': { $ref: '../responses.yaml#/SessionNotFound' }
+      '409': { $ref: '../responses.yaml#/ActiveElsewhere' }
+      '410': { $ref: '../responses.yaml#/SessionOver' }
+      default: { $ref: '../responses.yaml#/Error' }
+
+sessions-answers:
+  parameters:
+    - { $ref: '../parameters.yaml#/SessionId' }
+    - { $ref: '../parameters.yaml#/TabId' }
+  post:
+    tags: [play]
+    operationId: submitAnswer
+    summary: Answer the open question
+    description: Live sessions answer 202 and send the result over realtime once the question closes. Async sessions answer 200 with the result.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: '../schemas/play.yaml#/AnswerRequest' }
+    responses:
+      '200':
+        description: Async result
+        content:
+          application/json:
+            schema: { $ref: '../schemas/play.yaml#/AsyncAnswerResult' }
+      '202': { description: Live answer recorded. Never says whether it is correct. }
+      '400': { $ref: '../responses.yaml#/BadRequest' }
+      '401': { $ref: '../responses.yaml#/Unauthenticated' }
+      '403': { $ref: '../responses.yaml#/Forbidden' }
+      '404': { $ref: '../responses.yaml#/SessionNotFound' }
+      '409':
+        description: '`ANSWER_ALREADY_SUBMITTED`, `ACTIVE_ELSEWHERE`, or `INVALID_STATE` when no question is open yet'
+        content:
+          application/json:
+            schema: { $ref: '../schemas/errors.yaml#/ErrorResponse' }
+      '410':
+        description: '`QUESTION_CLOSED`, `GAME_CLOSED` or `GAME_CANCELLED`'
+        content:
+          application/json:
+            schema: { $ref: '../schemas/errors.yaml#/ErrorResponse' }
+      default: { $ref: '../responses.yaml#/Error' }

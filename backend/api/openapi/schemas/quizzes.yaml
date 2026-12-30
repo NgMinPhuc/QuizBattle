@@ -1,0 +1,116 @@
+# Quizzes: only the owner sees these, they contain answers
+
+QuestionType:
+  type: string
+  enum: [single, true_false, multiple, text]
+
+QuizStatus:
+  type: string
+  enum: [draft, ready]
+
+QuizTitle:
+  type: string
+  minLength: 1
+  maxLength: 120
+
+QuizPage:
+  type: object
+  required: [items]
+  properties:
+    items:
+      type: array
+      items: { $ref: '#/QuizSummary' }
+    next_cursor: { type: string }
+
+QuizSummary:
+  type: object
+  required: [id, title, status, question_count, updated_at]
+  properties:
+    id: { type: string, format: uuid }
+    title: { type: string }
+    status: { $ref: '#/QuizStatus' }
+    question_count: { type: integer }
+    updated_at: { type: string, format: date-time }
+
+Quiz:
+  type: object
+  required: [id, title, status, questions, created_at, updated_at]
+  properties:
+    id: { type: string, format: uuid }
+    title: { type: string }
+    status: { $ref: '#/QuizStatus' }
+    questions:
+      type: array
+      items: { $ref: '#/QuizQuestion' }
+    created_at: { type: string, format: date-time }
+    updated_at: { type: string, format: date-time }
+
+QuizQuestion:
+  type: object
+  required: [id, type, content, time_limit_sec]
+  properties:
+    id: { type: string, format: uuid }
+    type: { $ref: '#/QuestionType' }
+    content: { type: string }
+    time_limit_sec: { type: integer }
+    choices:
+      type: array
+      items: { $ref: '#/QuizChoice' }
+    text_answer: { $ref: '#/TextAnswer' }
+
+QuizChoice:
+  type: object
+  required: [id, content, is_correct]
+  properties:
+    id: { type: string, format: uuid }
+    content: { type: string }
+    is_correct: { type: boolean }
+
+TextAnswer:
+  type: object
+  required: [accepted]
+  properties:
+    accepted:
+      type: array
+      items: { type: string, maxLength: 100 }
+    ignore_accents: { type: boolean, default: false }
+    numeric:
+      type: boolean
+      default: false
+      description: Compare as numbers
+
+QuizInput:
+  type: object
+  required: [title, status, questions]
+  description: |
+    A draft may be incomplete. `ready` is accepted only when there is at least one question and every question is complete:
+    `single` and `multiple` have 2–4 choices, `true_false` has 2; `single` and `true_false` have exactly one correct choice, `multiple` at least one; `text` has at least one accepted answer.
+  properties:
+    title: { $ref: '#/QuizTitle' }
+    status: { $ref: '#/QuizStatus' }
+    questions:
+      type: array
+      maxItems: 50
+      description: In playing order
+      items: { $ref: '#/QuizQuestionInput' }
+
+QuizQuestionInput:
+  type: object
+  required: [type, content]
+  properties:
+    type: { $ref: '#/QuestionType' }
+    content: { type: string, maxLength: 300 }
+    time_limit_sec: { type: integer, minimum: 5, maximum: 120, default: 20 }
+    choices:
+      type: array
+      maxItems: 4
+      description: Every type except `text`
+      items: { $ref: '#/QuizChoiceInput' }
+    text_answer: { $ref: '#/TextAnswer' }
+
+QuizChoiceInput:
+  type: object
+  required: [content, is_correct]
+  properties:
+    content: { type: string, maxLength: 200 }
+    is_correct: { type: boolean }

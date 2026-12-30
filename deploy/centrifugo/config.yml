@@ -1,6 +1,13 @@
+# Phần chung của mọi Centrifugo: dev, test và cả hai bản deploy (centrifugo-1, centrifugo-2).
+# Hai bản deploy phải giống nhau nên dùng chung file này. Khoá bí mật và phần khác nhau giữa các
+# môi trường nằm ở biến CENTRIFUGO_* trong compose.yaml và deploy/dev/realtime.yml; biến được ưu tiên hơn file này.
+# Sửa xong chạy `make restart`.
+
 client:
+  # Vào kênh nào cũng phải có token riêng của kênh đó
   subscription_token:
     enabled: true
+  # Trang web được phép nối vào. Bản deploy thay bằng APP_URL
   allowed_origins:
     - http://localhost:5173
 
@@ -13,32 +20,39 @@ health:
 
 channel:
   proxy:
+    # Nơi duyệt tin chat. Bản deploy thay bằng http://gateway:8081/publish
     publish:
       endpoint: http://host.docker.internal:8081/publish
+
   namespaces:
+    # Sự kiện của trận và kết quả riêng từng người. Chỉ backend được gửi
     - name: quiz
       history_size: 100
-      history_ttl: "300s"
+      history_ttl: 300s
       force_recovery: true
       presence: true
       join_leave: true
       force_push_join_leave: true
-    
+
+    # Chỉ giữ trạng thái mới nhất của trận. Chỉ backend được gửi
     - name: quizstate
       history_size: 1
-      history_ttl: "1h"
+      history_ttl: 1h
       force_recovery: true
       force_recovery_mode: cache
 
+    # Người dùng tự gửi, gateway duyệt từng tin
     - name: chat
       history_size: 50
-      history_ttl: "300s"
+      history_ttl: 300s
       force_recovery: true
       publish_proxy_enabled: true
-      
+
 engine:
   type: redis
   redis:
-    address: "redis://redis:6379/0"
-    presence_ttl: "120s"
+    # Địa chỉ Redis nằm ở biến CENTRIFUGO_ENGINE_REDIS_ADDRESS, vì có mật khẩu
+    # Một Centrifugo chết thì người nối vào nó còn tính là online tối đa chừng này
+    presence_ttl: 60s
+    # Lúc khởi động, Redis chưa sẵn sàng thì chờ tối đa chừng này rồi mới báo lỗi
     startup_wait_timeout: 8m

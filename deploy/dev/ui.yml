@@ -1,0 +1,56 @@
+# Trang xem dữ liệu: Adminer, RedisInsight. Bật bằng `make ui`.
+# Được ghép vào ../docker-compose.dev.yml, không chạy riêng file này.
+
+services:
+  adminer:
+    image: adminer:6.3.4
+    profiles: [ui]
+    environment:
+      ADMINER_DEFAULT_SERVER: postgres
+    ports: ["127.0.0.1:5050:8080"]
+    depends_on:
+      postgres: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/"]
+      interval: 30s
+      start_interval: 2s
+      start_period: 60s
+    deploy:
+      resources:
+        # Ubuntu: { cpus: "0.25", memory: 64M }
+        limits: { cpus: "0.25", memory: 64M }
+
+  redisinsight:
+    image: redis/redisinsight:3.12.0
+    profiles: [ui]
+    environment:
+      RI_REDIS_HOST: redis-1
+      RI_REDIS_PORT: "6379"
+      RI_REDIS_ALIAS: realtime-1
+      RI_REDIS_PASSWORD: ${REDIS_PASSWORD:?}
+      RI_REDIS_HOST_2: redis-2
+      RI_REDIS_PORT_2: "6379"
+      RI_REDIS_ALIAS_2: realtime-2
+      RI_REDIS_PASSWORD_2: ${REDIS_PASSWORD:?}
+      RI_REDIS_HOST_3: redis-game
+      RI_REDIS_PORT_3: "6379"
+      RI_REDIS_ALIAS_3: game
+      RI_REDIS_PASSWORD_3: ${REDIS_PASSWORD:?}
+    ports: ["127.0.0.1:5540:5540"]
+    volumes: ["redisinsight-data:/data"]
+    depends_on:
+      redis-1: { condition: service_healthy }
+      redis-2: { condition: service_healthy }
+      redis-game: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:5540/api/health/"]
+      interval: 30s
+      start_interval: 2s
+      start_period: 60s
+    deploy:
+      resources:
+        # Ubuntu: { cpus: "0.5", memory: 512M }
+        limits: { cpus: "0.5", memory: 256M }
+
+volumes:
+  redisinsight-data:

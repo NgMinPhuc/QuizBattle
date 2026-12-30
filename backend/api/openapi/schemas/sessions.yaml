@@ -1,0 +1,208 @@
+# Sessions
+
+SessionMode:
+  type: string
+  enum: [live, async]
+
+SessionStatus:
+  type: string
+  enum: [lobby, running, open, finished, cancelled]
+  description: 'Live: lobby, running, finished, cancelled. Async: open, finished, cancelled.'
+
+CancelReason:
+  type: string
+  enum: [host, not_enough_players, server_down, state_lost]
+
+Role:
+  type: string
+  enum: [player, spectator]
+
+Pin:
+  type: string
+  pattern: '^[0-9]{6}$'
+  example: '482913'
+
+Nickname:
+  type: string
+  minLength: 1
+  maxLength: 20
+  description: Unique in the session, not case sensitive
+
+ClassLabel:
+  type: string
+  minLength: 1
+  maxLength: 50
+
+Rate:
+  type: number
+  format: double
+  minimum: 0
+  maximum: 1
+
+CreateSessionRequest:
+  type: object
+  required: [quiz_id, mode]
+  description: Seat limits above the server configuration are rejected.
+  properties:
+    quiz_id: { type: string, format: uuid }
+    mode: { $ref: '#/SessionMode' }
+    start_at:
+      type: string
+      format: date-time
+      description: Required for live, not allowed for async
+    closes_at:
+      type: string
+      format: date-time
+      description: Async only. Defaults to 7 days from now.
+    class_label: { $ref: '#/ClassLabel' }
+    max_players:
+      type: integer
+      minimum: 1
+      description: Defaults to the server limit. Live needs at least 2.
+    max_spectators:
+      type: integer
+      minimum: 0
+      description: Live only. Defaults to the server limit.
+    max_attempts:
+      type: integer
+      minimum: 1
+      default: 1
+      description: Async only
+
+UpdateSessionRequest:
+  type: object
+  minProperties: 1
+  description: Only the fields sent are changed. The same rules as creation apply.
+  properties:
+    start_at: { type: string, format: date-time }
+    closes_at: { type: string, format: date-time }
+    class_label:
+      type: string
+      maxLength: 50
+      description: Empty string removes the label
+    max_players: { type: integer, minimum: 1 }
+    max_spectators: { type: integer, minimum: 0 }
+    max_attempts: { type: integer, minimum: 1 }
+
+Session:
+  type: object
+  required: [id, title, host_name, mode, status, question_count, total_time_limit_sec, max_players, max_spectators, max_attempts, player_count, spectator_count, created_at]
+  properties:
+    id: { type: string, format: uuid }
+    title: { type: string }
+    host_name: { type: string }
+    mode: { $ref: '#/SessionMode' }
+    status: { $ref: '#/SessionStatus' }
+    cancel_reason: { $ref: '#/CancelReason' }
+    pin: { $ref: '#/Pin' }
+    join_url: { type: string }
+    class_label: { type: string }
+    question_count: { type: integer }
+    total_time_limit_sec:
+      type: integer
+      description: Sum of all question limits, to warn when too little time is left before `closes_at`
+    max_players: { type: integer }
+    max_spectators: { type: integer }
+    max_attempts: { type: integer }
+    player_count: { type: integer }
+    spectator_count: { type: integer }
+    start_at: { type: string, format: date-time }
+    closes_at: { type: string, format: date-time }
+    started_at: { type: string, format: date-time }
+    ended_at: { type: string, format: date-time }
+    created_at: { type: string, format: date-time }
+    me: { $ref: '#/Membership' }
+
+Membership:
+  type: object
+  required: [role, nickname, attempts_used]
+  description: Present when the caller is in the session
+  properties:
+    role: { $ref: '#/Role' }
+    nickname: { type: string }
+    attempts_used:
+      type: integer
+      description: Async attempts started, including an open one
+
+SessionPage:
+  type: object
+  required: [items]
+  properties:
+    items:
+      type: array
+      items: { $ref: '#/Session' }
+    next_cursor: { type: string }
+
+QuizSessionPage:
+  type: object
+  required: [items]
+  properties:
+    items:
+      type: array
+      items: { $ref: '#/QuizSession' }
+    next_cursor: { type: string }
+
+QuizSession:
+  type: object
+  required: [session]
+  properties:
+    session: { $ref: '#/Session' }
+    correct_rate:
+      allOf:
+        - { $ref: '#/Rate' }
+      description: Present once the session has finished
+
+JoinRequest:
+  type: object
+  required: [nickname]
+  properties:
+    nickname: { $ref: '#/Nickname' }
+    role: { $ref: '#/JoinRole' }
+
+JoinByPinRequest:
+  type: object
+  required: [pin, nickname]
+  properties:
+    pin: { $ref: '#/Pin' }
+    nickname: { $ref: '#/Nickname' }
+    role: { $ref: '#/JoinRole' }
+
+JoinRole:
+  type: string
+  enum: [player, spectator]
+  default: player
+  description: Async sessions only accept `player`
+
+JoinResult:
+  type: object
+  required: [session_id, mode, role, nickname, realtime]
+  description: Joining again returns the existing membership; the nickname sent is then ignored.
+  properties:
+    session_id: { type: string, format: uuid }
+    mode: { $ref: '#/SessionMode' }
+    role: { $ref: '#/Role' }
+    nickname: { type: string }
+    realtime: { $ref: '#/Realtime' }
+
+Realtime:
+  type: object
+  required: [url, token, channels]
+  properties:
+    url: { type: string }
+    token:
+      type: string
+      description: Connection token
+    channels:
+      type: array
+      description: 'Live: `quiz:room`, `quiz:user`, `quizstate:room`, `chat:room`. Async: `quiz:user` only.'
+      items: { $ref: '#/RealtimeChannel' }
+
+RealtimeChannel:
+  type: object
+  required: [name, token, can_publish]
+  properties:
+    name: { type: string }
+    token: { type: string }
+    can_publish:
+      type: boolean
+      description: Whether I may write in this channel now. The gateway enforces it.

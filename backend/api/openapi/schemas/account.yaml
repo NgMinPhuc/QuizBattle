@@ -1,0 +1,105 @@
+# Account
+
+Username:
+  type: string
+  minLength: 3
+  maxLength: 30
+  description: Unique, not case sensitive
+
+Email:
+  type: string
+  format: email
+  maxLength: 254
+
+Password:
+  type: string
+  format: password
+  minLength: 8
+  description: At least 8 characters and at most 72 bytes in UTF-8. The byte limit is checked by the server.
+  maxLength: 72
+
+PasswordAttempt:
+  type: string
+  format: password
+  minLength: 1
+  maxLength: 72
+
+LinkToken:
+  type: string
+  minLength: 1
+  maxLength: 200
+  description: Code found after `#` in the emailed link
+
+RegisterRequest:
+  type: object
+  required: [username, email, password]
+  properties:
+    username: { $ref: '#/Username' }
+    email: { $ref: '#/Email' }
+    password: { $ref: '#/Password' }
+
+Credentials:
+  type: object
+  required: [username, password]
+  properties:
+    username: { type: string, minLength: 1, maxLength: 30 }
+    password: { $ref: '#/PasswordAttempt' }
+
+AccessToken:
+  type: object
+  required: [access_token, expires_at]
+  properties:
+    access_token: { type: string }
+    expires_at: { type: string, format: date-time }
+
+LoginResult:
+  type: object
+  required: [access_token, expires_at, user]
+  properties:
+    access_token: { type: string }
+    expires_at: { type: string, format: date-time }
+    user: { $ref: '#/Me' }
+
+Me:
+  type: object
+  required: [id, username, email, email_verified, created_at, stats]
+  properties:
+    id: { type: string, format: uuid }
+    username: { type: string }
+    email: { type: string }
+    email_verified: { type: boolean }
+    pending_email:
+      type: string
+      description: New address waiting to be confirmed, when it differs from `email`
+    created_at: { type: string, format: date-time }
+    stats: { $ref: '#/PlayerStats' }
+
+PlayerStats:
+  type: object
+  required: [sessions_played, first_places, correct_rate, total_score]
+  properties:
+    sessions_played: { type: integer }
+    first_places: { type: integer }
+    correct_rate: { $ref: 'sessions.yaml#/Rate' }
+    total_score: { type: integer, format: int64 }
+
+HistoryPage:
+  type: object
+  required: [items]
+  properties:
+    items:
+      type: array
+      items: { $ref: '#/HistoryItem' }
+    next_cursor: { type: string }
+
+HistoryItem:
+  type: object
+  required: [session_id, title, mode, ended_at, question_count, player_count, result]
+  properties:
+    session_id: { type: string, format: uuid }
+    title: { type: string }
+    mode: { $ref: 'sessions.yaml#/SessionMode' }
+    ended_at: { type: string, format: date-time }
+    question_count: { type: integer }
+    player_count: { type: integer }
+    result: { $ref: 'results.yaml#/PlayerResult' }

@@ -1,7 +1,7 @@
 # 007 — Bốn Redis, chia thành hai cặp
 
 - **Ngày:** 2026-12-29
-- **Trạng thái:** Đã chốt, hạ tầng đã chạy thử. Thay phần số lượng Redis của [ADR 005](005-HaiCentrifugoMotGateway-TwoCentrifugoOneGateway.md)
+- **Trạng thái:** Đã được thay bởi [ADR 009](009-RedisRealtimeVaGame-RealtimeAndGameRedis.md). Trước đó thay phần số lượng Redis của [ADR 005](005-HaiCentrifugoMotGateway-TwoCentrifugoOneGateway.md). Dev và test cũng dùng bốn Redis theo [ADR 008](008-BonRedisChoDev-FourRedisInDev.md)
 
 ## Bối cảnh
 

@@ -1,0 +1,115 @@
+# Realtime events: `data` of the envelope in docs/technical/realtime.md
+
+RealtimeEvents:
+  type: object
+  description: Event type mapped to its `data`. Not used by any REST operation; it exists so both sides share generated types.
+  properties:
+    lobby.player_joined: { $ref: '#/MemberJoinedData' }
+    lobby.player_left: { $ref: '#/MemberLeftData' }
+    game.starting: { $ref: 'play.yaml#/SessionState' }
+    game.started: { $ref: 'play.yaml#/SessionState' }
+    game.cancelled: { $ref: 'play.yaml#/SessionState' }
+    game.finished: { $ref: 'play.yaml#/SessionState' }
+    question.stage: { $ref: 'play.yaml#/SessionState' }
+    question.opened: { $ref: 'play.yaml#/SessionState' }
+    question.progress: { $ref: '#/QuestionProgressData' }
+    question.closed: { $ref: '#/QuestionClosedData' }
+    answer.revealed: { $ref: 'play.yaml#/SessionState' }
+    leaderboard.updated: { $ref: 'play.yaml#/SessionState' }
+    user.answer_result: { $ref: '#/AnswerResultData' }
+    user.session_moved: { $ref: '#/SessionMovedData' }
+    player.disconnected: { $ref: '#/PlayerConnectionData' }
+    player.reconnected: { $ref: '#/PlayerConnectionData' }
+    chat.message: { $ref: '#/ChatMessageData' }
+
+MemberJoinedData:
+  type: object
+  required: [session_id, state_version, member, player_count, spectator_count]
+  description: Also sent when a member changes role; replace the entry with the same `user_id`
+  properties:
+    session_id: { type: string, format: uuid }
+    state_version: { type: integer, format: int64 }
+    member: { $ref: 'play.yaml#/Member' }
+    player_count: { type: integer }
+    spectator_count: { type: integer }
+
+MemberLeftData:
+  type: object
+  required: [session_id, state_version, user_id, player_count, spectator_count]
+  properties:
+    session_id: { type: string, format: uuid }
+    state_version: { type: integer, format: int64 }
+    user_id: { type: string, format: uuid }
+    player_count: { type: integer }
+    spectator_count: { type: integer }
+
+QuestionProgressData:
+  type: object
+  required: [session_id, question_id, answered_count, player_count]
+  description: How many have answered. Never says who or what.
+  properties:
+    session_id: { type: string, format: uuid }
+    question_id: { type: string, format: uuid }
+    answered_count: { type: integer }
+    player_count: { type: integer }
+
+QuestionClosedData:
+  type: object
+  required: [session_id, question_id]
+  description: Answers are locked. The correct answer comes later in `answer.revealed`.
+  properties:
+    session_id: { type: string, format: uuid }
+    question_id: { type: string, format: uuid }
+
+AnswerResultData:
+  type: object
+  required: [session_id, question_id, is_correct, points, score, rank]
+  description: Sent on my own channel, only after the question has closed
+  properties:
+    session_id: { type: string, format: uuid }
+    question_id: { type: string, format: uuid }
+    is_correct: { type: boolean }
+    points:
+      type: integer
+      description: Includes `streak_bonus`
+    streak:
+      type: integer
+      minimum: 0
+      description: Group A. Correct answers in a row up to this question, 0 after a wrong or missed one
+    streak_bonus:
+      type: integer
+      minimum: 0
+      maximum: 500
+      description: Group A. Part of `points` earned for the streak
+    response_ms:
+      type: integer
+      description: Missing when I did not answer
+    score: { type: integer }
+    rank: { type: integer }
+    previous_rank:
+      type: integer
+      description: Missing on the first question
+
+SessionMovedData:
+  type: object
+  required: [session_id, tab_id]
+  description: Every tab other than `tab_id` stops playing
+  properties:
+    session_id: { type: string, format: uuid }
+    tab_id: { type: string, format: uuid }
+
+PlayerConnectionData:
+  type: object
+  required: [session_id, user_id]
+  properties:
+    session_id: { type: string, format: uuid }
+    user_id: { type: string, format: uuid }
+
+ChatMessageData:
+  type: object
+  required: [user_id, display_name, text]
+  description: The browser publishes only `text`; the gateway adds the rest.
+  properties:
+    user_id: { type: string, format: uuid }
+    display_name: { type: string }
+    text: { type: string }

@@ -1,0 +1,98 @@
+LoggedIn:
+  description: Logged in. The refresh token is set as a cookie, never in the body.
+  headers:
+    Set-Cookie: { $ref: '#/RefreshCookie' }
+  content:
+    application/json:
+      schema: { $ref: 'schemas/account.yaml#/LoginResult' }
+
+Joined:
+  description: In the session, with everything needed to connect to realtime
+  content:
+    application/json:
+      schema: { $ref: 'schemas/sessions.yaml#/JoinResult' }
+      example:
+        session_id: 0194f3a2-7c10-7b3e-9d52-4e8a1c6f0b27
+        mode: live
+        role: player
+        nickname: An
+        realtime:
+          url: wss://host/connection/websocket
+          token: '...'
+          channels:
+            - name: quiz:room.0194f3a2-7c10-7b3e-9d52-4e8a1c6f0b27
+              token: '...'
+              can_publish: false
+
+BadRequest:
+  description: '`VALIDATION_FAILED`, with the invalid fields in `details.fields`'
+  content:
+    application/json:
+      schema: { $ref: 'schemas/errors.yaml#/ErrorResponse' }
+
+WrongPassword:
+  description: '`VALIDATION_FAILED` or `WRONG_PASSWORD`'
+  content:
+    application/json:
+      schema: { $ref: 'schemas/errors.yaml#/ErrorResponse' }
+
+Unauthenticated:
+  description: '`UNAUTHENTICATED`, or `TOKEN_EXPIRED` when refreshing the access token helps'
+  content:
+    application/json:
+      schema: { $ref: 'schemas/errors.yaml#/ErrorResponse' }
+
+Forbidden:
+  description: '`FORBIDDEN`'
+  content:
+    application/json:
+      schema: { $ref: 'schemas/errors.yaml#/ErrorResponse' }
+
+QuizNotFound:
+  description: '`QUIZ_NOT_FOUND`, also when the quiz belongs to someone else'
+  content:
+    application/json:
+      schema: { $ref: 'schemas/errors.yaml#/ErrorResponse' }
+
+SessionNotFound:
+  description: '`GAME_NOT_FOUND`'
+  content:
+    application/json:
+      schema: { $ref: 'schemas/errors.yaml#/ErrorResponse' }
+
+InvalidState:
+  description: '`INVALID_STATE`: not possible in the current phase of the session'
+  content:
+    application/json:
+      schema: { $ref: 'schemas/errors.yaml#/ErrorResponse' }
+
+ActiveElsewhere:
+  description: '`ACTIVE_ELSEWHERE`: another tab holds the session; call takeover to move it here'
+  content:
+    application/json:
+      schema: { $ref: 'schemas/errors.yaml#/ErrorResponse' }
+
+CannotJoin:
+  description: |
+    `ROOM_FULL` or `GAME_ALREADY_STARTED`: `details.can_spectate` tells whether watching is still possible.
+    `NICKNAME_TAKEN`, `ACTIVE_ELSEWHERE`.
+    `INVALID_STATE`: I left this session while it was running, or roles are locked.
+  content:
+    application/json:
+      schema: { $ref: 'schemas/errors.yaml#/ErrorResponse' }
+
+SessionOver:
+  description: '`GAME_CLOSED` or `GAME_CANCELLED`'
+  content:
+    application/json:
+      schema: { $ref: 'schemas/errors.yaml#/ErrorResponse' }
+
+Error:
+  description: '`RATE_LIMITED` (429, with a `Retry-After` header), `INTERNAL` (500) or another error'
+  content:
+    application/json:
+      schema: { $ref: 'schemas/errors.yaml#/ErrorResponse' }
+
+RefreshCookie:
+  description: '`refresh_token`, HttpOnly, Secure, SameSite=Strict, Path=/api/auth'
+  schema: { type: string }
