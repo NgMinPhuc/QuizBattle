@@ -54,13 +54,13 @@ const EDGES1={'d1-t':'M106 66V108','b1-t':'M266 66V108','b2-t':'M998 66V108','d2
  put('au',out,362,'Authentication','5 · xem token','Kiểm tra token kết nối và token kênh, đều sống 15 phút. Token do gateway cấp.');
  put('c',mid,362,'Connection','1 · giữ kết nối',L?'Connection Manager: đang giữ An và Chi.':'Connection Manager: đang giữ Bình và Dũng.');
  put('px',inn,362,'Proxy','7 · hỏi quyền chat','Có người gửi chat thì hỏi gateway trước khi phát.');
- put('ob',out,506,'Observability','7 · số đo','Đưa số đo ra /metrics cho Prometheus.');
+ put('ob',out,506,'Observability','8 · số đo','Đưa số đo ra /metrics cho Prometheus.');
  put('cf',mid,434,'Channel','6 · luật kênh','Channel Features: quiz giữ 100 tin trong 5 phút, quizstate giữ 1 tin mới nhất, chat giữ 50 tin.');
  put('sa',inn,434,'Server API','3 · nhận lệnh','Chỉ gateway có API key để gọi.');
  put('en',mid,506,'Engine','2 · nối Redis','Lưu và phát tin qua Redis. Hỏi Sentinel để biết Redis nào đang là chính.');
  put('as',inn,506,'Consumer','4 · tự lấy tin','Built-in consumer: tự lấy lệnh báo tin từ một bảng trong PostgreSQL. Hai bản cùng bật, mỗi lệnh chỉ một bản xử lý.');
  const e=(k,q)=>EDGES1[k]='M'+q.map(([x,y])=>X(x)+' '+y).join('L');
- e(`t-c${n}`,[[266,154],[266,362]]);e(`c${n}-au${n}`,[[196,376],[176,376]]);e(`px${n}-c${n}`,[[356,385],[336,385]]);e(`g-px${n}`,[[557,385],[496,385]]);e(`g-sa${n}`,[[557,457],[496,457]]);
+ e(`t-c${n}`,[[266,154],[266,362]]);e(`c${n}-au${n}`,[[196,376],[176,376]]);e(`c${n}-px${n}`,[[336,385],[356,385]]);e(`px${n}-g`,[[496,385],[557,385]]);e(`g-sa${n}`,[[557,457],[496,457]]);
  e(`sa${n}-cf${n}`,[[356,457],[336,457]]);e(`c${n}-cf${n}`,[[266,408],[266,434]]);e(`cf${n}-en${n}`,[[266,480],[266,506]]);e(`en${n}-c${n}`,[[196,529],[186,529],[186,396],[196,396]]);
  e(`as${n}-cf${n}`,[[380,506],[320,480]]);e(`p-as${n}`,[[557,529],[496,529]]); EDGES1[`ob${n}-pm`]=L?'M36 529H8V952H384V932':'M1228 529H1256V952H384V932';
  });
