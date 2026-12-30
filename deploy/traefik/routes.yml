@@ -1,7 +1,7 @@
-# Đường dẫn nào vào service nào. game-api và web chưa chạy thì /api và / báo lỗi 502.
+# Which path goes to which service. /api and / return 502 while game-api and web are not running.
 http:
   routers:
-    # Chỉ mở WebSocket. API và trang quản trị của Centrifugo không ra ngoài.
+    # Expose WebSocket only. Centrifugo API and admin stay internal.
     realtime:
       rule: "Path(`/connection/websocket`)"
       entryPoints: [web]
@@ -21,7 +21,7 @@ http:
         servers:
           - url: "http://centrifugo-1:8000"
           - url: "http://centrifugo-2:8000"
-        # Bản nào không trả lời thì bỏ qua cho tới khi khoẻ lại
+        # Skip any instance that fails to respond until it is healthy again
         healthCheck: { path: /health, interval: 2s, timeout: 1s }
     game-api:
       loadBalancer:

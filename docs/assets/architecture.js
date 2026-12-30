@@ -1,8 +1,8 @@
-// Nguồn chung của mọi hình kiến trúc: docs/technical/realtime-map.html và docs/images/architecture.html.
-// Sửa ở đây rồi chạy: make diagrams NAME=architecture
-// Toàn hệ thống bản deploy, mở cả hai Centrifugo ra xem bên trong. Có hai bản:
-// - thực tế (mặc định): 4 Redis, 1 PostgreSQL, đúng với compose.yaml
-// - mong muốn (?ban=mong-muon): 5 Redis, 2 PostgreSQL, chỉ để tham khảo, dự án không làm
+// Shared diagram source: docs/technical/realtime-map.html and docs/images/architecture.html.
+// Edit here then run: make diagrams NAME=architecture
+// Full deploy system, expanding both Centrifugo nodes to show internals. Two versions:
+// - actual (default): 4 Redis, 1 PostgreSQL, matching compose.yaml
+// - target (?ban=mong-muon): 5 Redis, 2 PostgreSQL, for reference only, not implemented
 const WANT=new URLSearchParams(location.search).get('ban')=='mong-muon';
 const FR1=[[20,322,492,252,'Centrifugo 1'],[752,322,492,252,'Centrifugo 2']];
 const ZN1=[...WANT?[[20,632,492,120,'Cặp Redis 1 · realtime'],[752,632,492,120,'Cặp Redis 2 · realtime']]:[[20,632,706,120,'Realtime'],[242,640,266,104,'Redis phụ'],[752,632,492,120,'Ảnh, video']],[20,846,1224,122,'Theo dõi hệ thống']];
@@ -42,9 +42,9 @@ q1:[254,674,116,54,'Phần 1','chép Redis 1','Nửa đầu của container Redi
 q2:[380,674,116,54,'Phần 2','chép Redis 2','Nửa sau của container Redis phụ, chép theo Redis 2 và lên thay khi Redis 2 chết.'],
 m:[780,674,190,54,'media-worker','ảnh, video',NODES1.m[6]],
 f:[1026,674,190,54,'SeaweedFS','kho file',NODES1.f[6]]});
-// Ô viền đứt: chưa có code hoặc là dịch vụ ngoài
+// Dashed border: no code yet or external service
 const LATER1=[...WANT?['p2']:[],'w','a','ml','g','m','f'];
-// Chữ cố định cạnh đường nối
+// Static labels next to connectors
 const TEXT1=[[116,186,'giao diện'],[642,186,'/api'],[276,300,'WebSocket'],[1008,300,'WebSocket'],[642,300,'gRPC'],[24,996,'Ô viền đứt: chưa có code hoặc là dịch vụ ngoài. Đường nét đứt: làm sau.']];
 const EDGES1={'d1-t':'M106 66V108','b1-t':'M266 66V108','b2-t':'M998 66V108','d2-t':'M1158 66V108','t-w':'M106 154V208','t-a':'M632 154V208','a-g':'M632 258V362','a-p':'M707 240H730V529H707','a-ml':'M707 224H1088','a-rg':'M557 233H490','g-r1':'M557 470H534V701H496','p-m':'M632 554V632','m-f':'M632 682V712',
 'r1-q1':'M256 701H196','r2-q2':'M1008 701H1068','s-r1':'M376 784V728','s-q1':'M116 784V728','s-r2':'M888 784V728','s-q2':'M1148 784V728',
@@ -64,7 +64,7 @@ const EDGES1={'d1-t':'M106 66V108','b1-t':'M266 66V108','b2-t':'M998 66V108','d2
  e(`sa${n}-cf${n}`,[[356,457],[336,457]]);e(`c${n}-cf${n}`,[[266,408],[266,434]]);e(`cf${n}-en${n}`,[[266,480],[266,506]]);e(`en${n}-c${n}`,[[196,529],[186,529],[186,396],[196,396]]);
  e(`as${n}-cf${n}`,[[380,506],[320,480]]);e(`p-as${n}`,[[557,529],[496,529]]); EDGES1[`ob${n}-pm`]=L?'M36 529H8V952H384V932':'M1228 529H1256V952H384V932';
  });
-// Cả hai Centrifugo nối vào mọi Redis chính
+// Both Centrifugo nodes connect to every primary Redis
 Object.assign(EDGES1,{'en1-r1':'M296 552V674','en2-r1':'M944 552V592H440V674','en1-r2':'M322 552V612H908V674','en2-r2':'M968 552V674',
 'en1-q1':'M216 552V622H160V674','en2-q1':'M1048 552V602H182V674','en1-q2':'M216 552V602H1124V674','en2-q2':'M1048 552V622H1148V674'});
 if(WANT){
@@ -76,12 +76,12 @@ if(WANT){
  'r1-q1':'M216 701H254','r2-q2':'M534 701H496','s-r1':'M126 784V728','s-q1':'M312 784V728','s-q2':'M438 784V728','s-r2':'M624 784V728',
  'en1-q1':'M296 552V674','en2-q1':'M1048 552V591H330V674','en1-q2':'M310 552V624H420V674','en2-q2':'M984 552V604H460V674'});
 }
-// Chỉ hiện khi Redis phụ đã lên thay
+// Shown only when the standby Redis has taken over
 const HID1=['en1-q1','en2-q1','en1-q2','en2-q2'];
 
 const NS='http://www.w3.org/2000/svg',mk=(t,at,p,x)=>{const e=document.createElementNS(NS,t);for(const k in at)e.setAttribute(k,at[k]);if(x)e.textContent=x;if(p)p.append(e);return e};
 document.head.insertAdjacentHTML('beforeend',`<style>
-/* Hồng nhạt là phần realtime, còn lại nền trắng kem */
+/* Soft pink for realtime, cream white for the rest */
 svg{--cv:#b98577;--fv:var(--main-soft);--cn:#d3bfb2;--fn:var(--card);
 --ln:#8a7267;font-family:system-ui,Helvetica,Arial,sans-serif}
 .node{--c:var(--cn);--f:var(--fn)}.kv{--c:var(--cv);--f:var(--fv)}
@@ -95,7 +95,7 @@ svg{--cv:#b98577;--fv:var(--main-soft);--cn:#d3bfb2;--fn:var(--card);
 .lb{font-size:15px;fill:var(--mute)}
 </style>`);
 const kind=k=>k=='g'?'v':/^(au|c|px|ob|cf|sa|en|as)[12]$/.test(k)?'v in':'n';
-// Bo góc các đường gấp khúc
+// Round corners on polyline paths
 function soft(d){const q=[];let x=0,y=0;for(const[,c,a]of d.matchAll(/([MLHV])([^MLHV]*)/g)){const n=a.trim().split(/[ ,]+/).map(Number);if(c=='H')x=n[0];else if(c=='V')y=n[0];else[x,y]=n;q.push([x,y])}
  let o='M'+q[0].join(' ');for(let i=1;i<q.length-1;i++){const[p,c,n]=[q[i-1],q[i],q[i+1]],to=(t)=>{const l=Math.hypot(t[0]-c[0],t[1]-c[1]),r=Math.min(10,l/2);return[c[0]+(t[0]-c[0])*r/l,c[1]+(t[1]-c[1])*r/l].join(' ')};o+=`L${to(p)}Q${c.join(' ')} ${to(n)}`}
  return o+'L'+q[q.length-1].join(' ')}
@@ -104,10 +104,10 @@ function node(k,[x,y,w,h,a,b],p,cls=''){const m=x+w/2,g=mk('g',{class:`node box 
  return{g,s:mk('text',{x:m,y:y+(a?h/2+17:h/2+5),class:'sub'},g,b)}}
 function frames(fr,p,cls='fr',tc='frt'){for(const[x,y,w,h,n,c='']of fr){mk('rect',{class:cls+c,x,y,width:w,height:h,rx:16},p);mk('text',{class:tc+c,x:x+16,y:y+25},p,n)}}
 
-// Nền của sơ đồ: khung, vùng và chữ cố định
+// Diagram background: frames, regions and static labels
 function base(p){frames(ZN1,p,'zn','znt');frames(FR1,p);for(const[x,y,t]of TEXT1)mk('text',{x,y,class:'lb'},p,t)}
 const later=k=>LATER1.includes(k)?'later':'',dash=k=>/^p2?-as/.test(k)?' ds':'';
-// Hình tĩnh cho PNG: không chuyển động nên có mũi tên
+// Static diagram for PNG: no animation so it uses arrows
 function still(svg){svg.setAttribute('viewBox',VB1.join(' '));
  const mm=mk('marker',{id:'ar',viewBox:'0 0 10 10',refX:9,refY:5,markerWidth:5,markerHeight:5,orient:'auto'},mk('defs',{},svg));mk('path',{d:'M0 0L10 5L0 10z',style:'fill:var(--ln)'},mm);
  base(svg);

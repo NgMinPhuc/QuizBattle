@@ -1,4 +1,4 @@
-# Chặn hết rồi mới mở, để .env và dữ liệu riêng không lọt vào image
+# Deny all first, then allow, so .env and local data stay out of the image
 *
 !backend
 !web

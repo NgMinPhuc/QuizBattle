@@ -1,5 +1,5 @@
-# Database: PostgreSQL và migration. Bật bằng `make up`, tạo bảng bằng `make migrate`.
-# Được ghép vào ../docker-compose.dev.yml, không chạy riêng file này.
+# Database: PostgreSQL and migrations. Start with `make up`, create tables with `make migrate`.
+# Included in ../docker-compose.dev.yml; do not run this file directly.
 
 services:
   postgres:
@@ -14,7 +14,7 @@ services:
       test: ["CMD-SHELL", "pg_isready -q -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
       interval: 30s
       start_interval: 2s
-      # Lần đầu phải tạo database, máy nặng có thể mất hơn 25 giây
+      # First run creates the database; slow machines may take over 25s
       start_period: 120s
     deploy:
       resources:
@@ -22,11 +22,11 @@ services:
         # Ubuntu: { cpus: "6.0", memory: 3G }
         limits: { cpus: "2.0", memory: 256M }
 
-  # Chỉ chạy khi gọi: make migrate, make test-migrate
+  # Runs only when called: make migrate, make test-migrate
   migrate:
     image: migrate/migrate:v4.20.1
     profiles: [tools]
-    # Tài khoản đi qua biến PG*, nên mật khẩu có ký tự đặc biệt vẫn dùng được
+    # Credentials use PG* vars, so passwords with special characters still work
     entrypoint: ["migrate", "-path", "/migrations", "-database", "postgres://postgres:${MIGRATION_DB_PORT:-5432}/?sslmode=disable"]
     command: ["up"]
     environment:

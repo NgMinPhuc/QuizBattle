@@ -1,5 +1,5 @@
-# Gateway và game-api gửi trace và log tới đây (OTLP), nơi này chuyển tiếp.
-# Đổi nơi lưu về sau chỉ sửa file này, không sửa code. Số đo thì Prometheus tự lấy từ /metrics.
+# Gateway and game-api send traces and logs here (OTLP), and this forwards them.
+# To change storage later, edit only this file, not code. Prometheus scrapes /metrics directly.
 receivers:
   otlp:
     protocols:
@@ -9,7 +9,7 @@ receivers:
 processors:
   memory_limiter: { check_interval: 1s, limit_percentage: 80, spike_limit_percentage: 20 }
 
-# Gom nhiều bản ghi thành một lần gửi, chậm nhất 1 giây
+# Batch multiple records into one send, at most 1s delay
 exporters:
   otlp_grpc/tempo:
     endpoint: tempo:4317

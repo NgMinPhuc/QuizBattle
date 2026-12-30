@@ -1,12 +1,12 @@
-# Dùng cho dev (.env) và test (deploy/test.env). Lệnh trong Makefile chọn file nào.
-# File này chỉ ghép các nhóm lại; service nằm trong deploy/dev/.
+# Used for dev (.env) and test (deploy/test.env). Makefile commands choose which file.
+# This file only includes the groups; services live in deploy/dev/.
 name: quizbattle-dev
 
-# CPU và RAM của mỗi service đặt cho MacBook i5 4 nhân, 8 GB, Docker được cấp 2,9 GB: tổng trần RAM 2,6 GB.
-# Dòng "# Ubuntu:" là số đề xuất cho ThinkPad 16 luồng, 16 GB, chưa đo. Dev trên máy đó thì chép số vào dòng limits,
-# đừng commit phần đổi này. Bản deploy dùng số trong compose.yaml.
+# CPU and RAM per service tuned for MacBook i5 4-core, 8 GB, Docker 2.9 GB: total RAM cap 2.6 GB.
+# "# Ubuntu:" lines are suggested for ThinkPad 16-thread, 16 GB, unmeasured. Copy into limits
+# when developing there, do not commit that change. Deploy uses numbers in compose.yaml.
 
-# Dev và test có bốn Redis, ba Sentinel như bản deploy (compose.yaml), nhưng chỉ một Centrifugo và không có Traefik.
+# Dev/test have 4 Redis, 3 Sentinels like deploy (compose.yaml), but 1 Centrifugo and no Traefik.
 include:
   - dev/redis.yml
   - dev/realtime.yml
