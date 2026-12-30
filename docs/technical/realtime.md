@@ -10,6 +10,12 @@ Phần realtime đẩy tin từ backend xuống trình duyệt ngay khi có, tha
 - **realtime-gateway:** tự viết, là nơi duy nhất backend gọi vào. Ký token, đóng gói tin, duyệt chat.
 - **`web/src/realtime`:** lớp mỏng bọc `centrifuge-js`. Đọc tin, bỏ tin trùng, lấy lại trạng thái khi cần.
 
+Ba luồng ở hình trên đi qua các phần này của Centrifugo ([giải thích từng phần](architecture.md#bên-trong-centrifugo)):
+
+- **Vào kênh:** Connection nhận kết nối, Authentication kiểm tra token, Channel áp luật của kênh.
+- **Gửi xuống:** gateway gọi Server API của một bản, rồi Channel, Engine, Redis. Engine của cả hai bản nhận tin từ Redis và đẩy xuống qua Connection.
+- **Chat:** Connection nhận tin, Proxy hỏi gateway, gateway tra quyền ở Redis 1. Được phép thì tin đi tiếp như luồng gửi xuống.
+
 ## Khái niệm cần nắm
 
 - **Kênh:** giống một nhóm chat. Backend gửi một lần vào kênh, ai đang nghe đều nhận được.
@@ -129,7 +135,7 @@ Trong lúc dừng, trình duyệt không nhận được tin báo. Đồng hồ 
 Gateway không biết "người chơi" hay "người xem", chỉ biết ai được nhắn vào kênh nào:
 
 1. `game-api` xin token kênh, gửi kèm `can_publish` và `display_name`.
-2. Gateway lưu hai giá trị này vào Redis theo kênh và người dùng, hết hạn cùng token.
+2. Gateway lưu hai giá trị này vào Redis 1 theo kênh và người dùng, hết hạn cùng token.
 3. Có tin chat, gateway tra Redis. Không thấy hoặc `can_publish` là `false` thì từ chối.
 4. Trận bắt đầu, `game-api` gọi `SetCanPublish` để tắt quyền nhắn của người xem trong `chat:room` **trước** khi gửi câu đầu tiên. Trận kết thúc thì bật lại. Lỗi thì thử lại, và ghi log nếu vẫn không được.
 5. Xin token giữa chừng thì `can_publish` tính theo giai đoạn hiện tại của trận.
@@ -142,8 +148,8 @@ Service phải đạt năm điều:
 - **Dùng lại được:** thêm app chat chỉ bằng YAML. Chưa thử, chờ có gateway.
 - **Không mất tin:** đã thử mất kết nối 10 giây, nhận bù đủ 10/10 tin. Tắt một trong hai bản Centrifugo rồi bật lại cũng đủ.
 - **Chịu tải 1.000 kết nối, p95 dưới 300 ms:** đã thử một bản, engine memory, p95 khoảng 150 ms. Client chạy cùng máy nên chưa tính độ trễ mạng.
-- **Chạy nhiều bản:** đã thử trên `compose.yaml` với hai Centrifugo sau Traefik, bằng `make failover-check`. Tắt một bản khi đang gửi thì cả 6 người nối lại và nhận đủ, đúng thứ tự.
-- **Theo dõi được:** Grafana hiện số kết nối, tin mỗi giây, độ trễ và tin bị chặn. Chưa làm.
+- **Chạy nhiều bản:** đã thử trên `compose.yaml` với hai Centrifugo sau Traefik, bằng `make failover-check`. Tắt một bản khi đang gửi thì cả 12 người ở hai phòng nhận đủ, đúng thứ tự.
+- **Theo dõi được:** Grafana đã hiện số kết nối, tin mỗi giây và độ trễ. Số tin bị chặn chờ có gateway.
 
 Ngoài ra đã thử một gateway tối thiểu bằng Go: gửi lệnh qua gRPC, gateway gọi Centrifugo, 20 client nhận qua WebSocket. Tất cả chạy trên một máy, engine memory:
 

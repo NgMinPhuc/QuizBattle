@@ -286,7 +286,7 @@ Centrifugo gửi xong thì xoá dòng, nên bảng bình thường gần như tr
 ## Khôi phục trận đang chạy
 
 1. Lúc khởi động và cứ 5 giây một lần, `game-api` tìm các trận đang chạy trong PostgreSQL mà không có ai giữ `owner`. Nhờ quét đều, một bản chết thì bản khác nhận trận của nó.
-2. Đọc `snapshot` từ Redis, câu trả lời từ PostgreSQL.
+2. Đọc `snapshot` từ Redis game, câu trả lời từ PostgreSQL.
 3. Cộng khoảng server ngừng vào hạn của bước đang chạy. Khoảng này tính từ lần gia hạn cuối, ghi trong `snapshot` mỗi giây.
 4. Phát lại trạng thái với số phiên bản mới, rồi chạy tiếp.
 

@@ -2,7 +2,11 @@
 
 Game đố vui nhiều người chơi trên trình duyệt. Host mở một bộ câu hỏi thành trận đấu, người chơi vào bằng mã PIN, trả lời đúng và nhanh thì được nhiều điểm. Có thể thi cùng lúc (live, tạm thời tối đa 10 người chơi, dự tính nâng lên sau) hoặc mỗi người chơi lúc rảnh (async).
 
-**Trạng thái:** đang ở bước thiết kế. Hạ tầng dev và test đã chạy được trên Docker, có đủ bảng; chưa có code backend và web.
+**Trạng thái:** hạ tầng của dev, test và bản deploy đã chạy được trên Docker, có đủ bảng. Chưa có code backend và web; phần làm kế tiếp là gateway.
+
+![Sơ đồ kiến trúc](docs/images/architecture.png)
+
+Các ô hồng là phần realtime, làm trước. Giải thích từng ô ở [Kiến trúc](docs/technical/architecture.md).
 
 ## Chạy trên máy
 
@@ -50,7 +54,7 @@ Mở `docs/index.html` bằng trình duyệt để tới các trang HTML: wirefr
 
 **`docs/technical/`: làm thế nào**
 
-- [Kiến trúc](docs/technical/architecture.md): các thành phần, lý do lựa chọn, cấu trúc thư mục. Có [sơ đồ động](docs/technical/realtime-map.html), mở bằng trình duyệt
+- [Kiến trúc](docs/technical/architecture.md): từng ô trong hình, lý do lựa chọn, cấu trúc thư mục. Có [sơ đồ động](docs/technical/realtime-map.html), mở bằng trình duyệt
 - [Realtime](docs/technical/realtime.md): Centrifugo, gateway, kênh, sự kiện, chat
 - [Dữ liệu](docs/technical/data.md): bảng PostgreSQL, Redis, khôi phục trận, ảnh và video
 - [API](docs/technical/api.md): REST, quyền gọi và mã lỗi
