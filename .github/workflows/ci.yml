@@ -183,7 +183,7 @@ jobs:
       - name: Go
         if: needs.detect.outputs.backend == 'true'
         working-directory: backend
-        run: go run golang.org/x/vuln/cmd/govulncheck@v1.1.4 ./...
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
       - if: needs.detect.outputs.web == 'true'
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: 26, cache: npm, cache-dependency-path: web/package-lock.json }

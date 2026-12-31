@@ -21,6 +21,8 @@ import (
 const (
 	defaultOpTimeout = 2 * time.Second
 	maxIdleConns     = 16
+	maxRESPBulkBytes = 1024 * 1024 // 1 MiB cap on a single Redis bulk string response
+	maxRESPArrayLen  = 1024        // cap on Redis array length to bound allocations
 )
 
 // Config configures a Redis client in either standalone (Addr) or Sentinel mode.
@@ -387,6 +389,9 @@ func readRESP(r *bufio.Reader) (respValue, error) {
 		if n < 0 {
 			return respValue{isNil: true}, nil
 		}
+		if n > maxRESPBulkBytes {
+			return respValue{}, fmt.Errorf("redis bulk length %d exceeds limit %d", n, maxRESPBulkBytes)
+		}
 		data := make([]byte, n+2)
 		if _, err := io.ReadFull(r, data); err != nil {
 			return respValue{}, err
@@ -399,6 +404,9 @@ func readRESP(r *bufio.Reader) (respValue, error) {
 		}
 		if n < 0 {
 			return respValue{isNil: true}, nil
+		}
+		if n > maxRESPArrayLen {
+			return respValue{}, fmt.Errorf("redis array length %d exceeds limit %d", n, maxRESPArrayLen)
 		}
 		items := make([]respValue, n)
 		for i := 0; i < n; i++ {
