@@ -2,7 +2,7 @@
 description: "Read before writing or reviewing: Docker Compose, Makefile and environment variables"
 trigger: model_decision
 paths:
-  - "deploy/**"
+  - "infra/**"
   - "Makefile"
   - ".env.example"
   - "**/cmd/**"

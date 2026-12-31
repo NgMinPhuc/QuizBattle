@@ -6,9 +6,9 @@ Môi trường dev và test đã dùng được. Bản prod mới có hạ tần
 
 Code chỉ có một bản. Môi trường chỉ khác ở file Compose và file biến, do lệnh chọn:
 
-- **Dev:** `make up` bật từng service cách nhau 1 phút cho máy đỡ nặng (`make up GAP=0` để bật nhanh), dùng `deploy/docker-compose.dev.yml` với `.env`. File này ghép năm nhóm trong `deploy/dev/`: `redis`, `realtime`, `database`, `ui`, `observability`. Dữ liệu được giữ lại.
-- **Test:** `make test-up`, dùng cùng file Compose nhưng với `deploy/test.env`. Cổng riêng, khoá giả, chạy cùng lúc với dev được. `make test-down` xoá luôn dữ liệu.
-- **Prod:** `docker compose up -d`, dùng `compose.yaml` với `.env`. Dữ liệu tách khỏi dev. Chỉ bản này có hai Centrifugo và Traefik; bốn Redis và ba Sentinel thì cả ba môi trường đều có.
+- **Dev:** `make up` bật từng service cách nhau 1 phút cho máy đỡ nặng (`make up GAP=0` để bật nhanh), dùng `infra/compose.dev.yml` với `.env`. File này ghép sáu nhóm trong `infra/dev/`: `redis`, `realtime`, `ingress`, `database`, `ui`, `observability` (đủ 2 Centrifugo, Traefik, 4 Redis, 3 Sentinel, PostgreSQL giống prod, chỉ bỏ 3 container app vì app chạy trên host). Dữ liệu được giữ lại.
+- **Test:** `make test-up`, dùng cùng file Compose nhưng với `infra/test.env`. Cổng riêng, khoá giả, chạy cùng lúc với dev được. `make test-down` xoá luôn dữ liệu.
+- **Prod:** `docker compose up -d`, dùng `compose.yaml` với `.env`. Dữ liệu tách khỏi dev, chạy cả 3 container app trong Docker.
 
 Prod chạy cùng máy với dev thì đặt ở một bản clone riêng, để có `.env` với khoá riêng.
 
@@ -32,10 +32,10 @@ Prod chạy cùng máy với dev thì đặt ở một bản clone riêng, để
 `make obs` bật cả bộ, xem mọi thứ ở Grafana (cổng 3000). Lý do chọn ở [ADR 004](../adr/004-BoTheoDoiChuan-ObservabilityStack.md).
 
 - **Trên máy deploy:** `docker compose --profile obs up -d`, rồi mở `localhost:3000` ngay trên máy đó, đăng nhập `admin` bằng `GRAFANA_ADMIN_PASSWORD`. Grafana không đi qua Traefik nên người ngoài không vào được.
-- **Số đo:** Prometheus lấy từ Centrifugo, PostgreSQL, Redis và chính bộ theo dõi. Gateway và `game-api` có `/metrics` thì thêm vào `deploy/observability/prometheus.yml`.
+- **Số đo:** Prometheus lấy từ Centrifugo, PostgreSQL, Redis, gateway và chính bộ theo dõi. Khi `game-api` có `/metrics` thì thêm vào `infra/observability/prometheus.yml`.
 - **Log và trace:** gateway và `game-api` gửi OTLP tới `localhost:4317` (gRPC) hoặc `localhost:4318` (HTTP). OpenTelemetry Collector chuyển log vào Loki, trace vào Tempo. Hai nơi này trống tới khi có code.
 - **Log của container** như Centrifugo hay PostgreSQL không vào Loki, xem bằng `make logs`.
-- Bảng nằm trong `deploy/observability/dashboards/`. Sửa trên trang Grafana thì phải chép JSON về file mới giữ được.
+- Bảng nằm trong `infra/observability/dashboards/`. Sửa trên trang Grafana thì phải chép JSON về file mới giữ được.
 - Số đo và log giữ 7 ngày.
 - Không ghi mật khẩu, token, PIN hay nội dung chat vào log, trace hay nhãn của số đo.
 
@@ -43,8 +43,8 @@ Prod chạy cùng máy với dev thì đặt ở một bản clone riêng, để
 
 Mỗi container có trần CPU và RAM. Trần là mức tối đa, không giữ riêng cho ai.
 
-- **Viết code trên MacBook** (4 nhân 8 luồng, 8 GB, Docker được cấp 2,9 GB): số nằm trong `deploy/dev/`, tổng trần RAM 2,6 GB cho 18 container. Lúc còn một Redis, cả bộ dùng khoảng 1 GB lúc rảnh; chưa đo lại với bốn Redis. Chỉ bật `make ui` và `make obs` khi cần xem.
-- **Viết code trên ThinkPad**: số đề xuất nằm ở dòng `# Ubuntu:` cạnh từng service trong `deploy/dev/`, chép vào dòng `limits` rồi chạy `make up`. Đừng chạy bản dev và bản deploy cùng lúc trên máy này, vì tổng trần RAM có thể vượt 16 GB.
+- **Viết code trên MacBook** (4 nhân 8 luồng, 8 GB, Docker được cấp 2,9 GB): số nằm trong `infra/dev/`. Chỉ bật `make ui` và `make obs` khi cần xem.
+- **Viết code trên ThinkPad**: số đề xuất nằm ở dòng `# Ubuntu:` cạnh từng service trong `infra/dev/`, chép vào dòng `limits` rồi chạy `make up`. Đừng chạy bản dev và bản deploy cùng lúc trên máy này, vì tổng trần RAM có thể vượt 16 GB.
 - **Deploy trên ThinkPad E14 Gen 7** (Intel Core 7 240H 10 nhân 16 luồng, 16 GB, swap 4 GB, SSD 512 GB, Ubuntu): số nằm trong `compose.yaml`. Chia như sau, là số ước lượng, chưa đo trên máy thật.
 
 | Service | Luồng | RAM | Trong `compose.yaml` |
@@ -78,15 +78,15 @@ Mỗi container có trần CPU và RAM. Trần là mức tối đa, không giữ
 
 `make test-check` bật môi trường test rồi chạy hai phần cùng lúc, khoảng 20 giây. CI cũng chạy lệnh này.
 
-- **Realtime** (`deploy/check-realtime.mjs`):
+- **Realtime** (`infra/scripts/check-realtime.mjs`):
   - Mất mạng 10 giây thì nhận bù đủ tin, đúng thứ tự.
   - Khởi động lại Centrifugo hoặc Redis thì lịch sử còn nguyên.
   - Gửi trùng `idempotency_key` thì chỉ nhận một lần.
   - Token sai kênh, sai khoá, hết hạn đều bị từ chối. Người chơi không tự gửi được vào `quiz:`.
   - Không có gateway thì chat bị từ chối.
-- **Database** (`deploy/check-migrations.sh`): migration chạy tới, lui, rồi tới lại trên một database tạm. Sau đó `deploy/check-constraints.sql` thử 32 trường hợp, như trả lời hai lần, trùng PIN, trùng nickname, và quyền của `quiz_app`.
+- **Database** (`infra/scripts/check-migrations.sh`): migration chạy tới, lui, rồi tới lại trên một database tạm. Sau đó `infra/scripts/check-constraints.sql` thử 32 trường hợp, như trả lời hai lần, trùng PIN, trùng nickname, và quyền của `quiz_app`.
 
-Chạy riêng một ca realtime: `node deploy/check-realtime.mjs "Redis restarts"`. Cổng 18081 phải trống, vì ca chat dựng một gateway giả ở đó.
+Chạy riêng một ca realtime: `node infra/scripts/check-realtime.mjs "Redis restarts"`. Cổng 18081 phải trống, vì ca chat dựng một gateway giả ở đó.
 
 ### Thử tắt từng service của bản deploy
 
@@ -110,7 +110,7 @@ Thứ tự mở rộng khi thử tải cho thấy không đủ: thêm Centrifugo
 
 ## Chạy khi viết code
 
-Docker chỉ chạy một Centrifugo, bốn Redis, ba Sentinel và PostgreSQL, bật bằng `make up`; lần đầu chạy thêm `make migrate`. Backend và web chạy thẳng trên máy. Viết code được trên cả macOS và Ubuntu, dùng chung một file Compose. Có hai chỗ cần khớp:
+Docker chạy hai Centrifugo, Traefik, bốn Redis, ba Sentinel và PostgreSQL, bật bằng `make up`; lần đầu chạy thêm `make migrate`. Backend và web chạy thẳng trên máy. Viết code được trên cả macOS và Ubuntu, dùng chung một file Compose. Có hai chỗ cần khớp:
 
 - Centrifugo gọi gateway qua `http://host.docker.internal:8081/publish`. Trên Ubuntu, gateway phải nghe trên địa chỉ mà container tới được, không chỉ `127.0.0.1`.
 - Địa chỉ của Vite phải có trong `allowed_origins` của Centrifugo.
@@ -118,7 +118,7 @@ Docker chỉ chạy một Centrifugo, bốn Redis, ba Sentinel và PostgreSQL, b
 Gateway và `game-api` chạy thẳng trên máy thì dùng `REDIS_URL`: gateway nối vào `redis-1` (cổng `REDIS_PORT`), `game-api` nối vào `redis-game` (cổng `GAME_REDIS_PORT`). Gateway không hỏi Sentinel ở đây, vì Sentinel trả về tên container mà máy không hiểu. Nếu `redis-1` bị tắt riêng quá 5 giây thì `redis-standby` lên làm chính, và gateway sẽ báo lỗi `READONLY` khi ghi. Đưa `redis-1` về làm chính:
 
 ```bash
-docker compose --env-file .env -f deploy/docker-compose.dev.yml exec sentinel-1 redis-cli -p 26379 sentinel failover quizbattle
+docker compose --env-file .env -f infra/compose.dev.yml exec sentinel-1 redis-cli -p 26379 sentinel failover quizbattle
 ```
 
 ## Chạy trọn hệ thống
@@ -132,7 +132,7 @@ docker compose up -d
 Vì vậy file Compose đầy đủ đặt ở thư mục gốc, tên `compose.yaml`, và không cần Makefile. Hiện lệnh này chỉ bật Traefik, hai Centrifugo, bốn Redis, ba Sentinel và PostgreSQL. Gateway, `game-api` và web chưa có code nên nằm trong profile `local-app`; có code rồi thì chạy `docker compose --profile local-app up -d --build`. Khi đủ service, Compose tự lo thứ tự:
 
 1. PostgreSQL và bốn Redis chạy trước, rồi tới ba Sentinel, rồi tới hai Centrifugo và Traefik.
-2. Một container chạy migration, một container tạo tài khoản `quiz_app_login` (`deploy/app-login.sql`), rồi cả hai tắt. Lỗi thì dừng ở đây.
+2. Một container chạy migration, một container tạo tài khoản `quiz_app_login` (`infra/postgres/app-login.sql`), rồi cả hai tắt. Lỗi thì dừng ở đây.
 3. `realtime-gateway`, `game-api`, rồi web.
 
 Chỉ Traefik nhận yêu cầu từ ngoài. Trong Docker, địa chỉ khác lúc viết code nên phải đổi bằng biến môi trường: Centrifugo gọi gateway qua `http://gateway:8081/publish`, và `allowed_origins` là địa chỉ thật của web.

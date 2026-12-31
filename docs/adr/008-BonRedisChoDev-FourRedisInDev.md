@@ -16,5 +16,5 @@ Trước đây dev chỉ có một Redis cho nhẹ máy MacBook 8 GB. Người p
 
 - Lỗi do kênh chia vào hai cặp lộ ra ngay ở dev và CI.
 - Tổng trần RAM của dev tăng từ 2,1 lên 2,6 GB.
-- Phần khởi động Redis nằm ở hai file, `compose.yaml` và `deploy/dev/redis.yml`, nên sửa thì phải sửa cả hai. Không dùng `extends` được, vì Compose sẽ đòi đủ biến của bản deploy khi bật dev.
+- Phần khởi động Redis nằm ở hai file, `compose.yaml` và `infra/dev/redis.yml`, nên sửa thì phải sửa cả hai. Không dùng `extends` được, vì Compose sẽ đòi đủ biến của bản deploy khi bật dev.
 - Code chạy thẳng trên máy nối vào `redis` bằng `REDIS_URL`, không qua Sentinel. Chỉ bản deploy thử được việc code tự chuyển sang Redis mới.

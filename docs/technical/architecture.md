@@ -98,26 +98,29 @@ Bài tự luyện đã chấm và các thông báo sẽ đi đường khác: `ga
 ## Cấu trúc code
 
 ```
-backend/
+backend/              một go.mod
   api/
-    openapi/        REST: openapi.yaml là mục lục, chi tiết ở paths/ và schemas/
-    proto/          gRPC giữa game-api và gateway
-  cmd/              game-api, gateway, media-worker (nhóm A)
-  internal/
-    identity/       đăng nhập, người dùng
-    quiz/           soạn câu hỏi
-    game/           trận live, async, điểm
-    media/          tải lên, xử lý ảnh và video (nhóm A)
-    gateway/        realtime-gateway
-    platform/       config, log, kết nối DB
-    gen/            code sinh ra từ api/
-  migrations/  seeds/
+    openapi/          REST: openapi.yaml là mục lục, chi tiết ở paths/ và schemas/
+    proto/            gRPC giữa app và gateway
+    gen/              code Go sinh từ proto/ bằng make proto, không sửa tay
+  realtime/           dùng chung cho mọi app, không có luật chơi
+    cmd/gateway/      chương trình realtime-gateway
+    internal/gateway/ app, token, gửi tin, duyệt chat
+  game/               Quiz Battle, app đầu tiên dùng realtime
+    cmd/              game-api, media-worker (nhóm A)
+    internal/
+      identity/       đăng nhập, người dùng
+      quiz/           soạn câu hỏi
+      game/           trận live, async, điểm
+      media/          tải lên, xử lý ảnh và video (nhóm A)
+      platform/       config, log, kết nối DB
+    migrations/  seeds/
 web/src/
   features/         màn hình theo tính năng
   realtime/         nhận tin từ Centrifugo
   shared/           phần dùng chung
 compose.yaml        bản deploy, đúng như hình
-deploy/             Compose cho dev và test, cấu hình Centrifugo, Traefik, bộ theo dõi
+infra/              Compose cho dev và test, cấu hình Centrifugo, Traefik, bộ theo dõi, script kiểm tra
 ```
 
 Mỗi module `identity`, `quiz`, `game` có bốn lớp:
@@ -129,5 +132,5 @@ Mỗi module `identity`, `quiz`, `game` có bốn lớp:
 
 Hai quy tắc phải giữ:
 
-- `internal/gateway` và code game không được import lẫn nhau, chỉ gọi qua gRPC.
+- `backend/realtime` và `backend/game` không import lẫn nhau, chỉ gọi qua gRPC và dùng chung `api/gen`. Mỗi bên có `internal/` riêng nên import chéo thì Go không build. Lý do ở [ADR 010](../adr/010-TachRealtimeVaGame-SplitRealtimeAndGame.md).
 - `web/src/realtime` không import gì từ phần còn lại của `web`, để sau này tách thành thư viện riêng được.
