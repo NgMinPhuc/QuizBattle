@@ -23,12 +23,12 @@ Open only the files relevant to the task. `docs/reference/` is old material; nev
 
 - Never send the correct answer to clients while a question is open, including in `quizstate`.
 - The server owns time, rules and scores. Never trust a time or score sent by a client.
-- `internal/gateway` and the `identity`, `quiz`, `game` code never import each other; they talk only over gRPC.
+- `backend/realtime` and `backend/game` never import each other; they share only `backend/api/gen` and talk over gRPC. `backend/realtime` never contains game rules.
 - `web/src/realtime` imports nothing from the rest of `web`.
 - Only the gateway holds Centrifugo keys.
 - Never read, print or commit `.env`. To see which variables exist, read `.env.example`.
 - Never log passwords, tokens, PINs or chat content.
-- Never hand-edit `backend/internal/gen/`; change `backend/api/` and regenerate.
+- Never hand-edit `backend/api/gen/`; change `backend/api/proto` and regenerate.
 
 ## How to work
 

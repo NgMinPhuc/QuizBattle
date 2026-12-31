@@ -6,7 +6,7 @@ updates:
     schedule: { interval: weekly }
     commit-message: { prefix: ci }
   - package-ecosystem: docker-compose
-    directories: ["/", "/deploy/dev"]
+    directories: ["/", "/infra/dev"]
     target-branch: dev
     schedule: { interval: weekly }
     commit-message: { prefix: build }

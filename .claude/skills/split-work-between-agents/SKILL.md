@@ -15,7 +15,7 @@ For tasks under about 3 files, do it yourself: writing the brief and checking th
 ## Steps
 
 1. **Settle the contract first.** Edit `backend/api/openapi` and `backend/api/proto` and generate code before delegating.
-2. **Split by folder with no overlap.** Natural areas: `backend/internal/identity`, `quiz`, `game`, `gateway`, `web/src/realtime`, `web/src/features`.
+2. **Split by folder with no overlap.** Natural areas: `backend/realtime`, `backend/game/internal/identity`, `quiz`, `game`, `web/src/realtime`, `web/src/features`.
 3. **Show the user the split** and wait for approval. Each row states: task, folders it may edit, agent, model, effort. Include the parts the main session does itself.
 4. **Share one folder** (`--worktree current`), no separate worktrees. At most 3 agents at once, because the machine has 8 GB of RAM.
 5. **On results:** read the files they report changing, rerun the whole test suite yourself, then report to the user.

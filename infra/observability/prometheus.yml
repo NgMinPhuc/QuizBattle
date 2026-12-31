@@ -1,0 +1,41 @@
+# Add game-api here once it has /metrics. Services running on the host use
+# host.docker.internal:<port>.
+global:
+  scrape_interval: 15s
+
+scrape_configs:
+  - job_name: gateway
+    static_configs:
+      - targets: ["host.docker.internal:8081"]
+  # Uses Docker DNS to find all running instances: dev has 1 Centrifugo, deploy has 2;
+  # both have 4 Redis instances
+  - job_name: centrifugo
+    dns_sd_configs:
+      - { names: [centrifugo], type: A, port: 8000, refresh_interval: 15s }
+  - job_name: postgres
+    static_configs:
+      - targets: ["postgres-exporter:9187"]
+  - job_name: redis
+    metrics_path: /scrape
+    dns_sd_configs:
+      - { names: [redis-nodes], type: A, port: 6379, refresh_interval: 15s }
+    # Second part of standby Redis runs on another port
+    static_configs:
+      - targets: ["redis-standby:6380"]
+    # One redis-exporter scrapes each Redis instance
+    relabel_configs:
+      - { source_labels: [__address__], target_label: __param_target }
+      - { source_labels: [__param_target], target_label: instance }
+      - { target_label: __address__, replacement: "redis-exporter:9121" }
+  - job_name: otel-collector
+    static_configs:
+      - targets: ["otel-collector:8888"]
+  - job_name: loki
+    static_configs:
+      - targets: ["loki:3100"]
+  - job_name: tempo
+    static_configs:
+      - targets: ["tempo:3200"]
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]

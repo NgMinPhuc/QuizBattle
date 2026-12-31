@@ -15,7 +15,7 @@ List the cases from `docs/product/`, not from the code: normal, exactly at a lim
 1. **Red:** write one test for one behavior, named after the scenario and the result. Run only that test.
 2. **Check the failure:** it must fail because the behavior is missing, not because of a typo or a build error. In Go, add an empty function first so that it compiles. If it passes right away, the behavior already exists or the test is wrong: find out which.
 3. **Green:** write the least code that passes. No extra options for later.
-4. **Run everything nearby:** `go test -race ./internal/<module>/...`, or the test script in `web`.
+4. **Run everything nearby:** `go test -race ./game/internal/<module>/...` or `./realtime/...`, or the test script in `web`.
 5. **Clean up** names and duplication while the tests stay green. Then take the next case.
 
 ## Rules

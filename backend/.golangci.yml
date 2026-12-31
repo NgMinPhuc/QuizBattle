@@ -16,19 +16,8 @@ linters:
   settings:
     depguard:
       rules:
-        # AGENTS.md: the gateway and the game code talk only over gRPC.
-        gateway:
-          files: ["**/internal/gateway/**", "**/cmd/gateway/**"]
-          deny:
-            - { pkg: github.com/NgMinPhuc/QuizBattle/backend/internal/identity, desc: the gateway must not know the game }
-            - { pkg: github.com/NgMinPhuc/QuizBattle/backend/internal/quiz, desc: the gateway must not know the game }
-            - { pkg: github.com/NgMinPhuc/QuizBattle/backend/internal/game, desc: the gateway must not know the game }
-        app:
-          files: ["**/internal/identity/**", "**/internal/quiz/**", "**/internal/game/**", "**/cmd/game-api/**", "**/cmd/realtime-demo/**"]
-          deny:
-            - { pkg: github.com/NgMinPhuc/QuizBattle/backend/internal/gateway, desc: call the gateway over gRPC }
         domain:
-          files: ["**/internal/*/domain/**"]
+          files: ["**/internal/domain/**", "**/internal/*/domain/**"]
           deny:
             - { pkg: net/http, desc: domain holds pure rules }
             - { pkg: database/sql, desc: domain holds pure rules }

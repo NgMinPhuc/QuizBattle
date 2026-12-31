@@ -1,0 +1,12 @@
+# Apps allowed to use the realtime gateway. Adding an app means adding an entry, no code.
+# A channel ends in .{id}: one segment of letters, digits, _ or -.
+# key_env names the variable that holds the app's key. Never write the key here.
+apps:
+  quiz:
+    key_env: GATEWAY_APP_KEY_QUIZ
+    channels: ["quiz:room.{id}", "quiz:user.{id}", "quizstate:room.{id}"]
+  chat:
+    key_env: GATEWAY_APP_KEY_CHAT
+    channels: ["chat:room.{id}", "chat:watch.{id}"]
+    client_publish: true
+    rate_limit: "5/s"

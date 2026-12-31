@@ -8,7 +8,7 @@ from table_diagram import SVG, T
 ROOT = Path(__file__).resolve().parents[2]
 doc = (ROOT / 'docs/technical/data.md').read_text()
 sql = ''.join(re.sub(r'--.*', '', Path(f).read_text())
-              for f in sorted(glob.glob(str(ROOT / 'backend/migrations/*.up.sql'))))
+              for f in sorted(glob.glob(str(ROOT / 'backend/game/migrations/*.up.sql'))))
 THEME = (ROOT / 'docs/assets/theme.css').read_text()
 
 GROUPS = [

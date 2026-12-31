@@ -1,9 +1,9 @@
 # Run from repo root. Type `make` to see commands.
 
-COMPOSE := docker compose --env-file .env -f deploy/docker-compose.dev.yml
+COMPOSE := docker compose --env-file .env -f infra/compose.dev.yml
 # Test uses its own project name to avoid touching dev data
-TEST    := docker compose -p quizbattle-test --env-file deploy/test.env -f deploy/docker-compose.dev.yml
-CF      := $(COMPOSE) exec -T centrifugo centrifugo
+TEST    := docker compose -p quizbattle-test --env-file infra/test.env -f infra/compose.dev.yml
+CF      := $(COMPOSE) exec -T centrifugo-1 centrifugo
 CF_CONF := /centrifugo/config.yml
 
 # Used for listen / send, e.g.: make send CH=quiz:room.2 MSG=hello
@@ -15,7 +15,7 @@ MSG  ?= xin chào
 GAP ?= 60
 # Start one by one: wait for the previous service to be healthy, wait GAP seconds, then start next.
 # Redis and Sentinel nodes form one group: once the first Redis is up, the rest start at once
-SAME_GROUP := redis-2|redis-standby|redis-game|sentinel-*
+SAME_GROUP := redis-2|redis-standby|redis-game|sentinel-*|centrifugo-2
 define start_slowly
 	@set -e; first=1; for s in $(1); do \
 		case $$s in $(SAME_GROUP)) g=0;; *) g=$(GAP);; esac; \
@@ -26,7 +26,7 @@ endef
 
 # Three service groups, ordered by startup sequence
 REDIS_NODES  := redis-1 redis-2 redis-standby redis-game sentinel-1 sentinel-2 sentinel-3
-UP_SERVICES  := $(REDIS_NODES) postgres centrifugo
+UP_SERVICES  := $(REDIS_NODES) postgres centrifugo-1 centrifugo-2 traefik
 UI_SERVICES  := adminer redisinsight
 OBS_SERVICES := prometheus loki tempo otel-collector postgres-exporter redis-exporter grafana
 
@@ -43,7 +43,7 @@ define start_stopped
 endef
 
 .DEFAULT_GOAL := help
-.PHONY: help env up ui obs start start-up start-ui start-obs stop stop-up stop-ui stop-obs down clean migrate test-up test-migrate test-check test-down failover-check failover-down restart ps logs health psql redis listen send wireframe db-html diagrams
+.PHONY: help env up ui obs start start-up start-ui start-obs stop stop-up stop-ui stop-obs down clean migrate test-up test-migrate test-check test-down failover-check failover-down restart ps logs health psql redis listen send wireframe db-html diagrams proto gateway
 
 # "##@ Name" starts a new group, "target: ## description" is a line in that group
 help:
@@ -56,7 +56,7 @@ env: ## Tạo .env từ .env.example, không ghi đè
 	@if [ -f .env ]; then echo ".env đã có, giữ nguyên"; \
 	else cp .env.example .env && chmod 600 .env && echo "Đã tạo .env, hãy điền giá trị"; fi
 
-up: ## 4 Redis, 3 Sentinel, PostgreSQL, Centrifugo
+up: ## 4 Redis, 3 Sentinel, PostgreSQL, 2 Centrifugo, Traefik
 	$(call start_slowly,$(UP_SERVICES))
 
 ui: ## Adminer :5050, RedisInsight :5540
@@ -105,8 +105,10 @@ clean: ## Tắt và xoá cả image, giữ dữ liệu; lần sau phải tải l
 ps: ## Trạng thái container
 	$(COMPOSE) ps
 
-health: ## Ba service chính còn sống không
-	@curl -fsS localhost:8000/health >/dev/null && echo "centrifugo ok"
+health: ## Các service chính còn sống không
+	@curl -fsS localhost:8000/health >/dev/null && echo "centrifugo-1 ok"
+	@curl -fsS localhost:8001/health >/dev/null && echo "centrifugo-2 ok"
+	@$(COMPOSE) exec -T traefik traefik healthcheck >/dev/null && echo "traefik ok"
 	@$(COMPOSE) exec -T redis-1 redis-cli ping | grep -q PONG && echo "redis ok"
 	@$(COMPOSE) exec -T postgres sh -c 'pg_isready -q -U $$POSTGRES_USER -d $$POSTGRES_DB' && echo "postgres ok"
 
@@ -114,12 +116,13 @@ logs: ## Xem log (Ctrl+C để thoát)
 	$(COMPOSE) logs -f --tail=50
 
 restart: ## Khởi động lại Centrifugo sau khi sửa config.yml
-	$(COMPOSE) restart centrifugo
+	$(COMPOSE) restart centrifugo-1 centrifugo-2
 
 ##@ Dữ liệu (dev)
 
-migrate: ## Tạo hoặc cập nhật bảng
+migrate: ## Tạo hoặc cập nhật bảng và tài khoản app
 	$(COMPOSE) run --rm migrate
+	$(COMPOSE) run --rm app-login
 
 psql: ## Mở psql
 	@$(COMPOSE) exec postgres sh -c 'psql -U $$POSTGRES_USER -d $$POSTGRES_DB'
@@ -130,7 +133,7 @@ redis: ## Mở redis-cli của realtime; của game: make redis R=redis-game
 ##@ Thử realtime (dev)
 
 listen: ## Nghe một kênh: make listen CH=quiz:room.1 WHO=an
-	@node deploy/nghe.mjs \
+	@node infra/scripts/nghe.mjs \
 		"$$($(CF) gentoken -c $(CF_CONF) -u $(WHO) -q)" "$(CH)" \
 		"$$($(CF) gensubtoken -c $(CF_CONF) -u $(WHO) -s $(CH) -q)"
 
@@ -147,9 +150,9 @@ test-check: test-up ## Kiểm tra realtime, migration và ràng buộc
 # These two share no services so they can run in parallel
 .PHONY: check-realtime check-migrations
 check-realtime:
-	@node deploy/check-realtime.mjs
+	@node infra/scripts/check-realtime.mjs
 check-migrations:
-	@bash deploy/check-migrations.sh
+	@bash infra/scripts/check-migrations.sh
 
 test-up: ## Bật môi trường test, cổng riêng
 	$(TEST) up -d --wait
@@ -159,13 +162,34 @@ test-migrate: ## Tạo hoặc cập nhật bảng của test
 
 # Runs on compose.yaml with its own project name, ports and keys
 failover-check: ## Bản deploy có sống khi mất một Centrifugo hoặc Redis chính không
-	@node deploy/check-failover.mjs
+	@node infra/scripts/check-failover.mjs
 
 failover-down: ## XOÁ dữ liệu của failover-check
-	APP_URL=http://localhost docker compose -p quizbattle-failover --env-file deploy/test.env down -v
+	APP_URL=http://localhost docker compose -p quizbattle-failover --env-file infra/test.env down -v
 
 test-down: ## Tắt test và XOÁ dữ liệu test
 	$(TEST) down -v
+
+##@ Code backend
+
+proto: ## Sinh lại code gRPC sau khi sửa backend/api/proto
+	cd backend/api/proto && go run github.com/bufbuild/buf/cmd/buf@v1.76.0 generate
+
+gateway: ## Chạy realtime-gateway ở máy dev (cần make up và GATEWAY_APP_KEY_QUIZ trong .env)
+	@bash -euo pipefail -c 'set -a; source .env; set +a; \
+		apps_file="$${GATEWAY_APPS_FILE:-infra/gateway/apps.yml}"; \
+		case "$$apps_file" in /*) ;; *) apps_file="$$(pwd)/$$apps_file" ;; esac; \
+		env -i PATH="$$PATH" HOME="$$HOME" TMPDIR="$${TMPDIR:-/tmp}" \
+			CENTRIFUGO_API_URLS="http://127.0.0.1:$${CENTRIFUGO_PORT:-8000}/api,http://127.0.0.1:$${CENTRIFUGO_2_PORT:-8001}/api" \
+			CENTRIFUGO_API_KEY=$$CENTRIFUGO_API_KEY \
+			CENTRIFUGO_HMAC_SECRET=$$CENTRIFUGO_HMAC_SECRET \
+			CENTRIFUGO_SUB_HMAC_SECRET=$$CENTRIFUGO_SUB_HMAC_SECRET \
+			GATEWAY_APPS_FILE="$$apps_file" \
+			GATEWAY_APP_KEY_QUIZ=$$GATEWAY_APP_KEY_QUIZ \
+			GATEWAY_APP_KEY_CHAT=$${GATEWAY_APP_KEY_CHAT:-$$GATEWAY_APP_KEY_QUIZ} \
+			REDIS_ADDR="127.0.0.1:$${REDIS_PORT:-6379}" \
+			REDIS_PASSWORD=$$REDIS_PASSWORD \
+			go -C backend run ./realtime/cmd/gateway'
 
 ##@ Tài liệu
 

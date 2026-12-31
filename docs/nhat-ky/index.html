@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nhật ký Quiz Battle</title>
+<!-- Ngày mới: thêm một <article> lên đầu <main>, id là ngày. Mục lục tự tạo. Chữ trong <pre> chính là nội dung được chép. -->
+<link rel="stylesheet" href="../assets/theme.css">
+<style>
+.site main{max-width:900px}header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.site article h2{margin:0;font-size:19px}h2 small{display:block;font-size:14px;font-weight:400;color:var(--mute)}
+nav .week{font-weight:650}pre{margin:14px 0 0;font:inherit;white-space:pre-wrap;overflow-wrap:anywhere}
+</style></head><body class="site side">
+<nav aria-label="Mục lục nhật ký"><a class="back" href="../index.html">‹ Trang chung</a><h1>Nhật ký</h1></nav>
+<main><p class="lead">Mỗi ngày tính từ 11h hôm trước đến 11h hôm đó. Bấm “Chép” rồi dán vào chỗ báo cáo.</p>
+
+<article id="2026-12-31"><pre>
+Việc đã làm:
+
+- Tách gọn cấu trúc BE thành 2 phần riêng là realtime và game, chỉ nói chuyện qua gRPC.
+
+- Code xong realtime-gateway bằng Go: cấp token kết nối/kênh, gửi tin lẻ và gửi theo lô, lấy danh sách online, gỡ khỏi kênh, duyệt tin chat kèm giới hạn tốc độ qua Redis và mở trang số đo cho Prometheus. Đã viết và chạy pass hết unit test.
+
+- Chỉnh lại hạ tầng máy làm việc giống hệt bản deploy (đủ 2 Centrifugo, Traefik, 4 Redis, 3 Sentinel, PostgreSQL), chỉ bỏ 3 container app để chạy thẳng trên máy.
+
+- Sắp xếp lại thư mục hạ tầng thành infra cho đúng nghĩa, gom mấy file script kiểm tra và cập nhật lại Makefile, config mẫu và docs.
+
+- Setup xong môi trường trên máy công ty và chạy thử luồng gửi nhận tin realtime để test.
+
+Đang dở:
+
+- Phần realtime-gateway và hạ tầng mới: đã chạy thử trên máy, đang kiểm tra lại lần cuối trước khi chốt.
+
+- BE game-api và FE: chưa làm.
+
+Ngày mai:
+
+- Chốt xong phần realtime-gateway và hạ tầng mới.
+
+- Chạy bộ test tích hợp thật và đo thử tải realtime trên máy công ty.
+
+- Bắt đầu dựng khung game-api.
+</pre></article>
+
+<article id="2026-12-29"><pre>
+Việc đã làm:
+
+- Rà lại docs trước khi code, bổ sung cách xử lý khi realtime chết giữa trận và kết quả trận 1v1. Vẽ lại sơ đồ kiến trúc, lấy realtime làm trọng tâm.
+
+- Sửa database: bỏ cột tổng điểm ở bảng user, thêm index. Đã chạy migration trong dự án, đủ 12 bảng.
+
+- Chốt công nghệ: BE gọi gateway bằng gRPC, gateway với Centrifugo dùng HTTP, việc chạy nền dùng River, Kafka để sau.
+
+- Dựng hạ tầng tách riêng dev, test, prod, có thêm trang xem dữ liệu và bộ theo dõi.
+
+- Làm bộ kiểm tra chạy trên máy trước khi gộp code: realtime, migration, ràng buộc dữ liệu, quét lộ khoá. Rớt mạng 10 giây hay khởi động lại Centrifugo, Redis đều không mất tin.
+
+- Viết Dockerfile cho BE và FE, đã chạy thử cả hệ thống bằng code mẫu trên Mac.
+
+Đang dở:
+
+- Gateway Go: đang chuẩn bị, đã có mô tả gRPC, Dockerfile và hạ tầng để chạy, sắp vào code.
+
+- Hạ tầng: đang duyệt lại. Thông số cho máy Ubuntu mới ước lượng, chưa đo trên máy thật.
+
+Ngày mai:
+
+- Duyệt xong phần hạ tầng.
+
+- Code gateway Go bản tối thiểu: cấp token, publish được 1 tin.
+
+- Gửi thử 1 tin chat đi qua gateway.
+</pre></article>
+
+<article id="2026-12-25"><pre>
+Việc đã làm:
+
+- Chốt spec: thêm quên mật khẩu, xác nhận email, xoá và khôi phục tài khoản, giới hạn số lần thử, mỗi người chỉ chơi ở một tab. Đã sửa docs và wireframe theo.
+
+- Thiết kế xong database gồm 12 bảng, vẽ sơ đồ quan hệ và viết migration.
+
+- Viết xong mô tả API: OpenAPI cho REST và tin realtime, proto cho gRPC của gateway. Đã kiểm tra lỗi và sinh thử code Go, TypeScript được.
+
+- Chốt cách vận hành: chạy cả hệ thống bằng Docker Compose, backup, theo dõi. Sửa file Compose lúc code để dùng chung cho Ubuntu và macOS, đã chạy thử trên Mac.
+
+- Đăng PRD, wireframe và spec bản mới lên artifact. Spec có thêm sơ đồ kiến trúc, database, bảo mật, kiểm thử, vận hành.
+
+- Lập danh sách phần mềm cần xin cài trên máy công ty, có link nguồn tải.
+
+Đang dở:
+
+- Migration: đã viết, chưa chạy trong dự án.
+
+- Gateway Go: chưa làm, hôm nay ưu tiên chốt spec và API trước.
+
+Ngày mai:
+
+- Gửi danh sách xin cài phần mềm cho máy công ty.
+
+- Chạy migration trong dự án.
+
+- Dựng gateway Go bản tối thiểu: cấp token, publish được 1 tin.
+
+- Gửi thử 1 tin chat đi qua gateway.
+</pre></article>
+
+<article id="2026-12-24"><pre>
+Việc đã làm:
+
+- Viết xong PRD, gom docs lại thành 2 nhóm: sản phẩm và kỹ thuật.
+
+- Chạy được Centrifugo, Redis, PostgreSQL bằng Docker Compose trong dự án.
+
+- Làm tiếp wireframe: bấm thử được trên web theo từng vai, tách chat người chơi và người xem, thêm màn cho video, tải ảnh/video và các trường hợp lỗi.
+
+- Dựng bộ quy tắc, skill, hook dùng chung cho Claude và Antigravity.
+
+- Rà spec, sửa mấy chỗ thiếu hoặc lệch: quyền gọi API, quyền chat, xoá quiz, hạn của bài tự chơi, mã lỗi...
+
+- Chốt khôi phục trận khi server khởi động lại là phần bắt buộc, ảnh và video để nhóm A. Đã cập nhật docs, config và sơ đồ kiến trúc theo.
+
+Đang dở:
+
+- Spec: đang đọc duyệt lần cuối, gần xong.
+
+- Config mới của Centrifugo và Redis: đã sửa, chưa chạy thử.
+
+Ngày mai:
+
+- Duyệt xong spec.
+
+- Viết gRPC proto, OpenAPI và migration cho phần bắt buộc.
+
+- Dựng gateway Go bản tối thiểu: cấp token, publish được 1 tin.
+
+- Chạy thử config mới, gửi 1 tin chat đi qua gateway.
+</pre></article>
+
+<article id="2026-12-23"><pre>
+Việc đã làm:
+
+- Viết lại docs dự án cho gọn, vẽ lại mấy sơ đồ.
+
+- Chốt cấu trúc thư mục BE, FE, realtime. Đã tạo khung thư mục và Makefile.
+
+- Làm tiếp wireframe: thêm 8 màn còn thiếu cho host và người chơi (theo dõi sảnh, huỷ game, kết quả trận, chế độ tự chơi...).
+
+- Đọc docs Centrifugo phần kênh, JWT, API, presence.
+
+- Chạy thử Centrifugo với Redis ở môi trường tạm: kết nối bằng JWT và publish được, tắt 1 node rồi bật lại thì client vẫn nhận bù đủ tin.
+
+Đang dở:
+
+- PRD: mới rà xong phạm vi, chưa viết.
+
+- Docker Compose (Centrifugo, Redis, PostgreSQL): đang config, chưa chạy trong dự án.
+
+Ngày mai:
+
+- Hoàn tất PRD.
+
+- Chạy Docker Compose trong dự án.
+
+- Dựng gateway Go bản tối thiểu: cấp token, publish được 1 tin.
+</pre></article>
+
+<article id="2026-12-22"><pre>
+Việc đã làm:
+
+- Đọc OJT Plan, chọn làm game Quiz Battle (đố vui realtime kiểu Kahoot).
+
+- Lập kế hoạch 5 tuần, bám theo 2 sprint của OJT.
+
+- Xác định phạm vi: tính năng bắt buộc theo OJT (đăng nhập, tạo phòng bằng PIN, trận 1v1, đồng bộ câu hỏi và đồng hồ, xử lý mất kết nối, lưu lịch sử) và các tính năng nâng cao.
+
+- Đề xuất kiến trúc: FE dùng Vite, BE Go giữ luật và điểm, Centrifugo chỉ truyền tin, thêm Traefik, PostgreSQL, Redis.
+
+- Viết bản nháp docs: yêu cầu, luật chơi, cách tính điểm, dữ liệu, API, realtime, bảo mật.
+
+- Xem mấy repo open-source có thể dùng (SRS, PhotoCraft), chọn áp dụng một phần dạng tuỳ chọn.
+
+Ngày mai:
+
+- Hoàn thiện PRD ngắn và wireframe màn host, màn người chơi.
+
+- Đọc docs Centrifugo (kênh, JWT, API, presence), thử kết nối và publish đơn giản.
+</pre></article>
+
+</main><script>
+async function copy(text){
+  try{await navigator.clipboard.writeText(text);return true}catch{}
+  const t=document.createElement('textarea');t.value=text;document.body.append(t);t.select();
+  const ok=document.execCommand('copy');t.remove();return ok;
+}
+for(const a of document.querySelectorAll('article')){
+  const [y,m,d]=a.id.split('-'),p=new Date(y,m-1,d-1),pre=a.querySelector('pre');
+  const h=document.createElement('header');
+  h.innerHTML=`<h2>Ngày ${d}/${m}/${y}<small>11h ngày ${p.getDate()}/${p.getMonth()+1} đến 11h ngày ${+d}/${+m}</small></h2><button type="button" aria-live="polite">Chép</button>`;
+  a.prepend(h);
+  const b=h.querySelector('button');
+  b.onclick=async()=>{b.textContent=await copy(pre.textContent.trim())?'Đã chép':'Không chép được, hãy bôi đen chữ';setTimeout(()=>b.textContent='Chép',2000)};
+}
+
+// Mục lục: tuần tính từ thứ Hai đến Chủ nhật.
+const arts=[...document.querySelectorAll('article')],nav=document.querySelector('nav');
+const two=n=>String(n).padStart(2,'0'),dm=d=>two(d.getDate())+'/'+two(d.getMonth()+1);
+const names=['Chủ nhật','Thứ Hai','Thứ Ba','Thứ Tư','Thứ Năm','Thứ Sáu','Thứ Bảy'];
+const link=(box,cls,id,text)=>{const l=document.createElement('a');l.className=cls;l.href='#'+id;l.textContent=text;box.append(l)};
+let box,last;
+for(const a of arts){
+  const [y,m,d]=a.id.split('-').map(Number),day=new Date(y,m-1,d),mon=new Date(y,m-1,d-(day.getDay()+6)%7);
+  const week='tuan-'+mon.getFullYear()+'-'+two(mon.getMonth()+1)+'-'+two(mon.getDate());a.dataset.week=week;
+  if(week!==last){last=week;box=document.createElement('div');nav.append(box);
+    link(box,'week',week,'Tuần '+dm(mon)+' – '+dm(new Date(mon.getFullYear(),mon.getMonth(),mon.getDate()+6)))}
+  link(box,'sub',a.id,names[day.getDay()]+', '+dm(day));
+}
+function show(){
+  let id=location.hash.slice(1);
+  if(!arts.some(a=>a.id===id||a.dataset.week===id))id=arts[0].id;
+  for(const a of arts)a.hidden=a.id!==id&&a.dataset.week!==id;
+  for(const l of nav.querySelectorAll('div a'))l.getAttribute('href')==='#'+id?l.setAttribute('aria-current','page'):l.removeAttribute('aria-current');
+  scrollTo(0,0);
+}
+addEventListener('hashchange',show);show();
+</script></body></html>
