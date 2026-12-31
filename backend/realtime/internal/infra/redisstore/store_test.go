@@ -160,8 +160,8 @@ func readCommand(r *bufio.Reader) ([]string, error) {
 }
 
 func TestStorePermissionsAndRateLimit(t *testing.T) {
-	srv := startFakeRedis(t, "secret-pass")
-	store, err := New(Config{Addr: srv.addr(), Password: "secret-pass"})
+	srv := startFakeRedis(t, "dummy-pass")
+	store, err := New(Config{Addr: srv.addr(), Password: "dummy-pass"})
 	if err != nil {
 		t.Fatalf("New: %v", err)
 	}
