@@ -225,7 +225,7 @@ services:
   # 4. Database (PostgreSQL)
   # =========================================================================
   postgres:
-    image: postgres:17-alpine
+    image: postgres:19-alpine
     environment:
       POSTGRES_USER: ${POSTGRES_USER:?}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
@@ -262,7 +262,7 @@ services:
     logging: *logging
 
   app-login:
-    image: postgres:17-alpine
+    image: postgres:19-alpine
     profiles: [local-app]
     command: ["psql", "-h", "postgres", "-q", "-v", "ON_ERROR_STOP=1", "-f", "/app-login.sql"]
     environment:
