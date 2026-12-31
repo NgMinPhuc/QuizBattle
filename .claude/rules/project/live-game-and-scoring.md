@@ -2,9 +2,9 @@
 description: "Read before writing or reviewing: Quiz Battle game loop, answers, scoring and PINs"
 trigger: model_decision
 paths:
-  - "backend/internal/game/**"
-  - "backend/internal/quiz/**"
-  - "backend/migrations/**"
+  - "backend/game/internal/game/**"
+  - "backend/game/internal/quiz/**"
+  - "backend/game/migrations/**"
 ---
 # Quiz Battle game
 

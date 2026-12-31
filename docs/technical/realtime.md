@@ -33,7 +33,7 @@ Ba luồng ở hình trên đi qua các phần này của Centrifugo ([giải th
 - `chat:room.{id}`: chat chung ở sảnh và sau trận. Khi trận đang chạy, người xem chỉ đọc.
 - `chat:watch.{id}`: chat người xem, chỉ dùng khi trận đang chạy (nhóm A). Người chơi không vào được.
 
-Ba kênh đầu chỉ backend được gửi. Hai kênh chat thì người trong trận tự gửi, nhưng gateway duyệt từng tin. Cấu hình nằm ở `deploy/centrifugo/config.yml`.
+Ba kênh đầu chỉ backend được gửi. Hai kênh chat thì người trong trận tự gửi, nhưng gateway duyệt từng tin. Cấu hình nằm ở `infra/centrifugo/config.yml`.
 
 ## Rớt mạng rồi vào lại
 
@@ -151,9 +151,10 @@ Service phải đạt năm điều:
 - **Chạy nhiều bản:** đã thử trên `compose.yaml` với hai Centrifugo sau Traefik, bằng `make failover-check`. Tắt một bản khi đang gửi thì cả 12 người ở hai phòng nhận đủ, đúng thứ tự.
 - **Theo dõi được:** Grafana đã hiện số kết nối, tin mỗi giây và độ trễ. Số tin bị chặn chờ có gateway.
 
-Ngoài ra đã thử một gateway tối thiểu bằng Go: gửi lệnh qua gRPC, gateway gọi Centrifugo, 20 client nhận qua WebSocket. Tất cả chạy trên một máy, engine memory:
+Ngoài ra đã thử `realtime-gateway` thật (gRPC → Centrifugo + Redis Sentinel trong môi trường `make test-up`, chạy qua `go test -race -count=1 -tags=integration ./...`):
 
-- 1.000 tin tới đủ cả 20 client, p95 khoảng 9 ms từ lúc gửi đến lúc nhận.
+- 20 client nhận đủ 100 tin đúng thứ tự, p95 độ trễ khoảng 11 ms từ lúc gửi đến lúc nhận.
 - Gửi lại cùng `id` thì client chỉ nhận một lần.
-- Sai khoá app hoặc sai kênh đều bị chặn.
-- Gateway tắt thì lệnh báo lỗi ngay, không treo. Bật lại thì tự nối lại sau khoảng 1 giây.
+- Hai bản gateway chạy song song, tắt một bản thì bản còn lại vẫn gửi bình thường.
+- Sai khoá app hoặc sai kênh đều bị chặn (`UNAUTHENTICATED` / `PERMISSION_DENIED`).
+- Gateway tắt thì lệnh `Publish` báo lỗi ngay trong deadline trong khi WebSocket client vẫn giữ kết nối; bật lại và gửi lại cùng `id` thì tin chỉ tới một lần.

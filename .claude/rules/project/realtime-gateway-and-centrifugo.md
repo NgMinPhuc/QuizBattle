@@ -2,11 +2,12 @@
 description: "Read before writing or reviewing: Quiz Battle gateway, Centrifugo, channels and web/src/realtime"
 trigger: model_decision
 paths:
-  - "backend/internal/gateway/**"
-  - "backend/internal/game/**"
+  - "backend/realtime/**"
+  - "backend/game/internal/game/**"
   - "web/src/realtime/**"
-  - "deploy/centrifugo/**"
-  - "deploy/docker-compose*"
+  - "infra/centrifugo/**"
+  - "infra/compose*"
+  - "infra/dev/**"
 ---
 # Quiz Battle realtime
 
