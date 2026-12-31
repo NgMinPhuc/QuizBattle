@@ -5,8 +5,8 @@ import { createHmac } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
 
-process.chdir(new URL("..", import.meta.url).pathname);
-const env = Object.fromEntries(readFileSync("deploy/test.env", "utf8").split("\n")
+process.chdir(new URL("../..", import.meta.url).pathname);
+const env = Object.fromEntries(readFileSync("infra/test.env", "utf8").split("\n")
   .filter((l) => /^\w+=/.test(l)).map((l) => [l.slice(0, l.indexOf("=")), l.slice(l.indexOf("=") + 1)]));
 const players = "127.0.0.1:28080"; // through Traefik, like a browser
 const apis = ["127.0.0.1:28001", "127.0.0.1:28002"]; // one per Centrifugo, like the gateway
@@ -14,7 +14,7 @@ const core = ["traefik", "centrifugo-1", "centrifugo-2", "redis-1", "redis-2", "
 
 // The server API is never open in the deploy file, so only this check opens it
 const ports = JSON.stringify({ services: Object.fromEntries(apis.map((a, i) => [`centrifugo-${i + 1}`, { ports: [`${a}:8000`] }])) });
-const compose = (...args) => execFileSync("docker", ["compose", "-p", "quizbattle-failover", "--env-file", "deploy/test.env",
+const compose = (...args) => execFileSync("docker", ["compose", "-p", "quizbattle-failover", "--env-file", "infra/test.env",
   "-f", "compose.yaml", "-f", "compose-draft.yml", "-f", "-", ...args],
 { encoding: "utf8", input: ports, stdio: ["pipe", "pipe", "pipe"], env: { ...process.env, APP_URL: "http://localhost", HTTP_PORT: "28080" } }).trim();
 const sentinels = ["sentinel-1", "sentinel-2", "sentinel-3"];

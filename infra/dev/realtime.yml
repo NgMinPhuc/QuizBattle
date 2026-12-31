@@ -1,8 +1,8 @@
-# Realtime: Centrifugo. Start with `make up`.
+# Realtime: two Centrifugo instances matching deploy. Start with `make up`.
 # Included in ../docker-compose.dev.yml; do not run this file directly.
 
 services:
-  centrifugo:
+  centrifugo-1: &centrifugo
     image: centrifugo/centrifugo:v6.10.6
     command: centrifugo -c /centrifugo/config.yml
     environment:
@@ -15,15 +15,17 @@ services:
       CENTRIFUGO_ENGINE_REDIS_ADDRESS: >-
         redis+sentinel://:${REDIS_PASSWORD:?}@sentinel-1:26379?sentinel_master_name=quizbattle&addr=sentinel-2:26379&addr=sentinel-3:26379
         redis+sentinel://:${REDIS_PASSWORD:?}@sentinel-1:26379?sentinel_master_name=quizbattle-2&addr=sentinel-2:26379&addr=sentinel-3:26379
+      CENTRIFUGO_ENGINE_REDIS_DETECT_LOST_WRITES: "true"
       # Queue for incoming Redis messages in bytes. Drops new ones when full. Tune after load test
       CENTRIFUGO_ENGINE_REDIS_PUB_SUB_QUEUE_MAX_SIZE: ${CENTRIFUGO_PUB_SUB_QUEUE_MAX_SIZE:-67108864}
       CENTRIFUGO_PROMETHEUS_ENABLED: "true"
       CENTRIFUGO_CHANNEL_PROXY_PUBLISH_ENDPOINT: http://host.docker.internal:${GATEWAY_HTTP_PORT:-8081}/publish
-      CENTRIFUGO_PUB_SUB_QUEUE_MAX_SIZE: ${CENTRIFUGO_PUB_SUB_QUEUE_MAX_SIZE:-67108864}
     # Ubuntu lacks host.docker.internal, unlike Docker Desktop on Mac
     extra_hosts: ["host.docker.internal:host-gateway"]
     ports: ["127.0.0.1:${CENTRIFUGO_PORT:-8000}:8000"]
     volumes: ["../centrifugo/config.yml:/centrifugo/config.yml:ro"]
+    # Shared alias for both instances so Prometheus discovers both
+    networks: { default: { aliases: [centrifugo] } }
     depends_on:
       sentinel-1: { condition: service_healthy }
       sentinel-2: { condition: service_healthy }
@@ -36,5 +38,9 @@ services:
     deploy:
       resources:
         reservations: { cpus: "0.1", memory: 64M }
-        # Ubuntu: { cpus: "6.0", memory: 1536M }
-        limits: { cpus: "2.0", memory: 192M }
+        # Ubuntu: { cpus: "3.0", memory: 768M }
+        limits: { cpus: "1.5", memory: 160M }
+
+  centrifugo-2:
+    <<: *centrifugo
+    ports: ["127.0.0.1:${CENTRIFUGO_2_PORT:-8001}:8000"]

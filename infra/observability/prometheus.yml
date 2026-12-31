@@ -1,9 +1,12 @@
-# Add gateway and game-api here once they have /metrics. They run on the host,
-# so the address is host.docker.internal:<port>.
+# Add game-api here once it has /metrics. Services running on the host use
+# host.docker.internal:<port>.
 global:
   scrape_interval: 15s
 
 scrape_configs:
+  - job_name: gateway
+    static_configs:
+      - targets: ["host.docker.internal:8081"]
   # Uses Docker DNS to find all running instances: dev has 1 Centrifugo, deploy has 2;
   # both have 4 Redis instances
   - job_name: centrifugo

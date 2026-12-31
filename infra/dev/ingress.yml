@@ -1,0 +1,22 @@
+# Edge ingress: Traefik matching deploy, routing /api and / to apps running on the host.
+# Included in ../docker-compose.dev.yml; do not run this file directly.
+
+services:
+  traefik:
+    image: traefik:v3.8.3
+    ports: ["127.0.0.1:${HTTP_PORT:-80}:80"]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    volumes:
+      - ../traefik/traefik.yml:/etc/traefik/traefik.yml:ro
+      - ../traefik/routes.dev.yml:/etc/traefik/routes.yml:ro
+    # Don't wait for healthy: if one Centrifugo is down, dev must still work via the other
+    depends_on: [centrifugo-1, centrifugo-2]
+    healthcheck:
+      test: ["CMD", "traefik", "healthcheck"]
+      interval: 30s
+      start_interval: 2s
+      start_period: 60s
+    deploy:
+      resources:
+        # Ubuntu: { cpus: "1.0", memory: 256M }
+        limits: { cpus: "0.5", memory: 128M }

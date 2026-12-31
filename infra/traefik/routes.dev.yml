@@ -1,0 +1,33 @@
+# Dev routes: Centrifugo runs in Docker (2 instances), while game-api (:8080) and web (:5173) run on the host.
+http:
+  routers:
+    # Expose WebSocket only. Centrifugo API and admin stay internal.
+    realtime:
+      rule: "Path(`/connection/websocket`)"
+      entryPoints: [web]
+      service: centrifugo
+    api:
+      rule: "PathPrefix(`/api/`)"
+      entryPoints: [web]
+      service: game-api
+    web:
+      rule: "PathPrefix(`/`)"
+      entryPoints: [web]
+      service: web
+
+  services:
+    centrifugo:
+      loadBalancer:
+        servers:
+          - url: "http://centrifugo-1:8000"
+          - url: "http://centrifugo-2:8000"
+        # Skip any instance that fails to respond until it is healthy again
+        healthCheck: { path: /health, interval: 2s, timeout: 1s }
+    game-api:
+      loadBalancer:
+        servers:
+          - url: "http://host.docker.internal:8080"
+    web:
+      loadBalancer:
+        servers:
+          - url: "http://host.docker.internal:5173"

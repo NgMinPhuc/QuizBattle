@@ -1,6 +1,6 @@
 # Common config for all Centrifugo instances: dev, test, and deploy (centrifugo-1, centrifugo-2).
 # Both deploy instances must match, so they share this file. Secrets and per-environment settings
-# are in CENTRIFUGO_* vars in compose.yaml and deploy/dev/realtime.yml; env vars override this file.
+# are in CENTRIFUGO_* vars in compose.yaml and infra/dev/realtime.yml; env vars override this file.
 # Run `make restart` after editing.
 
 client:

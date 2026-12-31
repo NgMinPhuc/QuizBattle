@@ -83,7 +83,7 @@ services:
     image: traefik:v3.8.3
     # Exposed only on this host; external users cannot reach it yet
     ports: ["127.0.0.1:${HTTP_PORT:-80}:80"]
-    volumes: ["./deploy/traefik:/etc/traefik:ro"]
+    volumes: ["./infra/traefik:/etc/traefik:ro"]
     # Don't wait for healthy: if one Centrifugo is down, web must still work via the other
     depends_on: [centrifugo-1, centrifugo-2]
     restart: unless-stopped
@@ -122,7 +122,7 @@ services:
       CENTRIFUGO_CLIENT_ALLOWED_ORIGINS: ${APP_URL:?}
       CENTRIFUGO_CHANNEL_PROXY_PUBLISH_ENDPOINT: http://gateway:8081/publish
       CENTRIFUGO_ENGINE_REDIS_PUB_SUB_QUEUE_MAX_SIZE: ${CENTRIFUGO_PUB_SUB_QUEUE_MAX_SIZE:-67108864}
-    volumes: ["./deploy/centrifugo/config.yml:/centrifugo/config.yml:ro"]
+    volumes: ["./infra/centrifugo/config.yml:/centrifugo/config.yml:ro"]
     # Shared alias for both instances so Prometheus discovers both
     networks: { default: { aliases: [centrifugo] } }
     depends_on: &wait-sentinel
@@ -256,7 +256,7 @@ services:
       PGUSER: ${POSTGRES_USER:?}
       PGPASSWORD: ${POSTGRES_PASSWORD:?}
       PGDATABASE: ${POSTGRES_DB:?}
-    volumes: ["./backend/migrations:/migrations:ro"]
+    volumes: ["./backend/game/migrations:/migrations:ro"]
     depends_on:
       postgres: { condition: service_healthy }
     logging: *logging
@@ -268,7 +268,7 @@ services:
     environment:
       <<: *db-owner
       POSTGRES_APP_PASSWORD: ${POSTGRES_APP_PASSWORD:?}
-    volumes: ["./deploy/app-login.sql:/app-login.sql:ro"]
+    volumes: ["./infra/postgres/app-login.sql:/app-login.sql:ro"]
     depends_on:
       migrate: { condition: service_completed_successfully }
     logging: *logging
@@ -290,10 +290,15 @@ services:
       CENTRIFUGO_API_KEY: ${CENTRIFUGO_API_KEY:?}
       CENTRIFUGO_HMAC_SECRET: ${CENTRIFUGO_HMAC_SECRET:?}
       CENTRIFUGO_SUB_HMAC_SECRET: ${CENTRIFUGO_SUB_HMAC_SECRET:?}
+      GATEWAY_APPS_FILE: /etc/gateway/apps.yml
+      GATEWAY_APP_KEY_QUIZ: ${GATEWAY_APP_KEY_QUIZ:?}
+      GATEWAY_APP_KEY_CHAT: ${GATEWAY_APP_KEY_CHAT:-${GATEWAY_APP_KEY_QUIZ:?}}
       # Chat permissions live in quizbattle group (redis-1, or redis-standby after failover)
       REDIS_SENTINEL_ADDRS: sentinel-1:26379,sentinel-2:26379,sentinel-3:26379
       REDIS_SENTINEL_MASTER: quizbattle
       REDIS_PASSWORD: ${REDIS_PASSWORD:?}
+    volumes:
+      - ./infra/gateway/apps.yml:/etc/gateway/apps.yml:ro
     depends_on: *wait-sentinel
     restart: unless-stopped
     logging: *logging
@@ -364,7 +369,7 @@ services:
       - --storage.tsdb.path=/prometheus
       - --storage.tsdb.retention.time=7d
     volumes:
-      - ./deploy/observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./infra/observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - prometheus-data:/prometheus
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9090/-/ready"]
@@ -382,7 +387,7 @@ services:
     logging: *logging
     command: ["-config.file=/etc/loki/config.yml"]
     volumes:
-      - ./deploy/observability/loki.yml:/etc/loki/config.yml:ro
+      - ./infra/observability/loki.yml:/etc/loki/config.yml:ro
       - loki-data:/loki
     healthcheck:
       test: ["CMD", "/usr/bin/loki", "-health"]
@@ -400,7 +405,7 @@ services:
     logging: *logging
     command: ["-config.file=/etc/tempo.yml"]
     volumes:
-      - ./deploy/observability/tempo.yml:/etc/tempo.yml:ro
+      - ./infra/observability/tempo.yml:/etc/tempo.yml:ro
       - tempo-data:/var/tempo
     healthcheck:
       test: ["CMD", "/tempo", "-health"]
@@ -419,7 +424,7 @@ services:
     restart: unless-stopped
     logging: *logging
     command: ["--config=/etc/otelcol/config.yml"]
-    volumes: ["./deploy/observability/otel-collector.yml:/etc/otelcol/config.yml:ro"]
+    volumes: ["./infra/observability/otel-collector.yml:/etc/otelcol/config.yml:ro"]
     deploy:
       resources:
         limits: { cpus: "0.5", memory: 512M }
@@ -469,9 +474,9 @@ services:
     # Exposed only on localhost, not through Traefik
     ports: ["127.0.0.1:3000:3000"]
     volumes:
-      - ./deploy/observability/grafana.yml:/etc/grafana/provisioning/datasources/prometheus.yml:ro
-      - ./deploy/observability/dashboards.yml:/etc/grafana/provisioning/dashboards/quizbattle.yml:ro
-      - ./deploy/observability/dashboards:/etc/grafana/dashboards:ro
+      - ./infra/observability/grafana.yml:/etc/grafana/provisioning/datasources/prometheus.yml:ro
+      - ./infra/observability/dashboards.yml:/etc/grafana/provisioning/dashboards/quizbattle.yml:ro
+      - ./infra/observability/dashboards:/etc/grafana/dashboards:ro
       - grafana-data:/var/lib/grafana
     healthcheck:
       test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:3000/api/health"]

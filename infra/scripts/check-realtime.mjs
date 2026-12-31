@@ -7,16 +7,16 @@ import { createServer } from "node:http";
 import { setTimeout as sleep } from "node:timers/promises";
 import { promisify } from "node:util";
 
-process.chdir(new URL("..", import.meta.url).pathname);
+process.chdir(new URL("../..", import.meta.url).pathname);
 const env = Object.fromEntries(
-  readFileSync("deploy/test.env", "utf8").split("\n").filter((l) => /^\w+=/.test(l))
+  readFileSync("infra/test.env", "utf8").split("\n").filter((l) => /^\w+=/.test(l))
     .map((l) => [l.slice(0, l.indexOf("=")), l.slice(l.indexOf("=") + 1)]),
 );
 const host = `127.0.0.1:${env.CENTRIFUGO_PORT}`;
 const run = randomUUID().slice(0, 8); // new channels each run, so old history never matters
 
 const compose = (...args) => promisify(execFile)("docker", [
-  "compose", "-p", "quizbattle-test", "--env-file", "deploy/test.env", "-f", "deploy/docker-compose.dev.yml", ...args]);
+  "compose", "-p", "quizbattle-test", "--env-file", "infra/test.env", "-f", "infra/compose.dev.yml", ...args]);
 
 function jwt(claims, key) {
   const part = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
@@ -260,7 +260,7 @@ async function report(name, body) {
 
 await healthy();
 await Promise.all(Object.entries(cases).map(([name, body]) => report(name, body)));
-await report("Centrifugo restarts: history is intact", () => restarts("centrifugo"));
+await report("Centrifugo restarts: history is intact", () => restarts("centrifugo-1"));
 await report("Redis restarts: history is intact", () => restarts("redis-1", "redis-2")); // the channel may live in either one
 if (!ran) failed++, console.log(`no case matches "${only}"`);
 console.log(failed ? `${failed} realtime checks failed` : "realtime ok");

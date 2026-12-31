@@ -74,8 +74,8 @@ services:
     image: prometheuscommunity/postgres-exporter:v0.21.1
     profiles: [obs]
     environment:
-      DATA_SOURCE_URI: postgres:5432/${POSTGRES_DB:?}?sslmode=disable
-      DATA_SOURCE_USER: ${POSTGRES_USER:?}
+      DATA_SOURCE_URI: postgres:5432/${POSTGRES_DB:-quizbattle}?sslmode=disable
+      DATA_SOURCE_USER: ${POSTGRES_USER:-quiz}
       DATA_SOURCE_PASS: ${POSTGRES_PASSWORD:?}
     depends_on:
       postgres: { condition: service_healthy }

@@ -1,0 +1,14 @@
+# Used for dev (.env) and test (infra/test.env). Makefile commands choose which file.
+# This file only includes the groups; services live in infra/dev/.
+name: quizbattle-dev
+
+# CPU and RAM limits are tuned for a dev laptop; "# Ubuntu:" lines mirror deploy (compose.yaml).
+# Dev mirrors deploy infrastructure (Traefik, 2 Centrifugos, 4 Redises, 3 Sentinels, Postgres,
+# observability) without the 3 app containers (gateway, game-api, web), which run on the host.
+include:
+  - dev/redis.yml
+  - dev/realtime.yml
+  - dev/ingress.yml
+  - dev/database.yml
+  - dev/ui.yml
+  - dev/observability.yml
